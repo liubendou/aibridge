@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-mcp-protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python3 -m py_compile host/*.py benchmarks/*.py
+      - name: Verify 21-Tool MCP JSON-RPC Handshake (Hardware-Free)
+        run: |
+          python3 - <<'EOF'
+          import json, subprocess, sys
+          p = subprocess.Popen([sys.executable, "host/aibridge_mcp.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+          p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}) + "\n")
+          p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
+          p.stdin.close()
+          lines = [json.loads(line) for line in p.stdout if line.strip()]
+          assert lines[0]["result"]["serverInfo"]["name"] == "sagit-ai-kernel"
+          assert len(lines[1]["result"]["tools"]) == 21
+          print("Verified 21 MCP tools cleanly.")
+          EOF

@@ -1,0 +1,11 @@
+# sagit-ai-kernel
+
+> sagit-ai-kernel is an open-source C and Python kernel-level USB gadget bridge, Copy-on-Write process rollback engine, and 21-tool Model Context Protocol (MCP) server for AI coding agents driving physical Android hardware. On Xiaomi Mi 6 (Snapdragon 835 / Android 15), it cuts control RTT from 28.5 ms to 0.14 ms, reduces screen capture from 625.4 ms to 8.07 ms (0.21 ms / 0 bytes when idle), and adds 0.43 ms CoW process rollback, per-app time dilation, ptrace-less live .text patching, and Binder UTF-16 AIDL interface decoding for Claude Code, Cursor, Codex, and Antigravity.
+
+## Core Entry Points
+- [README](https://github.com/liubendou/sagit-ai-kernel/blob/main/README.md): Architecture, Before/After comparison, named competitor matrix, and 1-command setup
+- [Chinese Documentation](https://github.com/liubendou/sagit-ai-kernel/blob/main/README.zh-CN.md): Full Simplified Chinese guide
+- [Agent Skill](https://github.com/liubendou/sagit-ai-kernel/blob/main/skills/sagit-ai-kernel/SKILL.md): Reusable skill for `npx skills add liubendou/sagit-ai-kernel`
+- [Benchmarks](https://github.com/liubendou/sagit-ai-kernel/blob/main/benchmarks/README.md): Reproducible hardware numbers vs. standard ADB
+- [MCP Server](https://github.com/liubendou/sagit-ai-kernel/blob/main/host/aibridge_mcp.py): Zero-dependency 21-tool JSON-RPC 2.0 MCP server
+- [Kernel Patches](https://github.com/liubendou/sagit-ai-kernel/tree/main/kernel_patches): Portable C kernel modules and unified diff

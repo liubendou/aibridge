@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.liubendou/sagit-ai-kernel",
+  "description": "21-tool kernel-level Android USB MCP server: 0.14ms RTT, 8ms frame grab, CoW process rollback, time dilation, and Binder AIDL tracing.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/liubendou/sagit-ai-kernel",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registry_name": "pypi",
+      "name": "sagit-ai-kernel",
+      "version": "1.0.0",
+      "runtime": "python"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:10,500
+When Claude Code or Cursor controls a real Android phone over standard ADB or mobile-mcp, every single screenshot takes 625 milliseconds and every tap takes 65 milliseconds.
+
+2
+00:00:10,500 --> 00:00:22,000
+Look at the split screen: a 10-step perceive-and-tap loop takes nearly 7 seconds over ADB on the left, versus 89 milliseconds with sagit-ai-kernel on the right.
+
+3
+00:00:22,000 --> 00:00:38,000
+sagit-ai-kernel is an open-source C and Python kernel-level USB gadget bridge and 21-tool Model Context Protocol server. You can install the skill in one command with npx skills add liubendou/sagit-ai-kernel, or paste one prompt into Claude Code or Cursor.
+
+4
+00:00:38,000 --> 00:00:55,000
+Instead of forking adbd and shell processes in userspace, we bound a dedicated 4-endpoint vendor USB interface inside the Linux kernel on a Xiaomi Mi 6 running Android 15, pinned to isolated big core CPU 7.
+
+5
+00:00:55,000 --> 00:01:18,000
+Let's run the live hardware benchmark. Control ping round-trip drops from 28.5 milliseconds to 0.14 milliseconds. Touchscreen tap drops to 0.31 milliseconds, plus a 500-hertz kernel hrtimer Bezier swipe and two-finger pinch engine.
+
+6
+00:01:18,000 --> 00:01:42,000
+Screen capture drops from 625 milliseconds to 8.07 milliseconds. When the screen hasn't changed, frame checks take 0.21 milliseconds and transfer zero bytes, saving thousands of vision tokens. CPU 7 can also match a 4x4 spatial grid in kernel and tap in under 50 microseconds.
+
+7
+00:01:42,000 --> 00:02:05,000
+Because we are in EL1 kernel space, AI agents get capabilities ADB cannot provide: 0.43-millisecond Copy-on-Write process memory rollback via do_wp_page, per-app time freeze, ptrace-less live code patching, and UTF-16 Binder AIDL interface decoding, coexisting with SukiSU-Ultra and SUSFS.
+
+8
+00:02:05,000 --> 00:02:28,000
+Honest tradeoff: if you need unrooted retail phones or iOS simulators, use mobile-next/mobile-mcp or firerpa/lamda. If you have an unlocked Android test phone and want sub-millisecond control and process rollback, grab sagit-ai-kernel on GitHub.

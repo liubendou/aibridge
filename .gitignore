@@ -1,0 +1,15 @@
+# Heavy local kernel source trees, toolchains, build outputs, and private dumps
+/kernel_src/
+/toolchain/
+/third_party/
+/out/
+/device_dump/
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+*.ppm

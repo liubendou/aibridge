@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "sagit-ai-kernel",
+  "description": "Open-source C and Python kernel-level USB gadget bridge, Copy-on-Write process rollback engine, and 21-tool MCP server (`sagit-ai-kernel`) for AI agents controlling physical Android hardware without ADB bottlenecks.",
+  "folders": ["host", "kernel_patches", "benchmarks", "skills"],
+  "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump"],
+  "excludeFiles": [],
+  "rules": [
+    "Always invoke CLI commands with --json --yes for non-interactive machine-readable output.",
+    "Use since_seq with aib_frame_grab or arm aib_reflex_arm + aib_wait_async_event instead of busy-polling full screen captures.",
+    "Start host/aibridge_muxd.py when sharing the USB interface across multiple concurrent host processes."
+  ]
+}
