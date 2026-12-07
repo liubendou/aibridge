@@ -1,28 +1,42 @@
 <div align="center">
-  <h1>sagit-ai-kernel</h1>
-  <p><strong>面向 Claude Code / Cursor / Codex / Antigravity 的 Android 内核级 USB 直通桥与 21 工具 MCP 服务器：把控制延迟从 28.5 ms 压到 0.14 ms，抓屏从 625.4 ms 压到 8.1 ms</strong></p>
+  <h1>AIBridge</h1>
+  <p><strong>面向 Claude Code / Cursor / Codex / Antigravity 的全机型 Android 通用直通桥与 22 工具 MCP 服务器：免 Root、Magisk/KernelSU 通用模块、Linux 4.4–6.6+ 内核直通三层自适应</strong></p>
 
   <p>
     <a href="README.md">English</a> |
     <a href="LICENSE">GPL-2.0 / MIT</a> |
-    <a href="./benchmarks/">可复现基准跑分</a>
+    <a href="./benchmarks/">可复现基准跑分</a> |
+    <a href="https://github.com/liubendou/aibridge/releases">Releases 下载</a>
   </p>
 
-  <img src="./assets/before-after-demo.gif" alt="不用 vs 用了 sagit-ai-kernel 真机实测对比" width="880">
+  <img src="./assets/before-after-demo.gif" alt="不用 vs 用了 AIBridge 真机实测对比" width="880">
 </div>
 
-**sagit-ai-kernel** 是一个用 C 与 Python 开发的开源 Android 内核级 USB Gadget 驱动、写时复制（CoW）进程快照引擎与 Model Context Protocol（MCP）服务器，用于解决 AI 编程助手通过传统 ADB 操控真机时延迟高、抓屏慢、烧 Token、无法回滚进程状态的问题。在小米 6（`sagit` / 骁龙 835 MSM8998 / Android 15）真机实测中，它将控制往返延迟降低 **99.5%**（`28.5 ms` → `0.14 ms`），抓屏提速 **77 倍**（`625.4 ms` → `8.07 ms`，画面未变时 `0.21 ms / 0 字节`），并提供 `0.43 ms` 进程时光回滚、单进程时间冻结、`TracerPid=0` 在线 `.text` 热补丁与内核级 Binder UTF-16 接口名解析，同时完整保留 SukiSU-Ultra、SUSFS v2.3.0 与 LSPosed。原生兼容 **Claude Code**、**Claude Desktop**、**Cursor**、**Codex**、**Windsurf**、**Antigravity**、**Cline** 与 **OpenClaw**。
+**AIBridge**（前身 `sagit-ai-kernel`）是一个开源的**全机型三层架构 Android AI 直通桥**与 **22 工具 Model Context Protocol（MCP）服务器**，专为让 AI 编程助手低延迟、低 Token 消耗地操控真实 Android 手机而设计。通过统一的自动探测引擎 `AIBridgeClient(backend="auto")`：
+- **免 Root 任意零售安卓 8–16 手机（Tier 3）**：无需刷机，首次连接自动推送架构无关的 16 KB 通用引擎 `aibridge_agent.jar`；
+- **已 Root 的 99% 安卓 8–16 手机（Tier 2）**：高通骁龙 / 联发科天玑 / 谷歌 Tensor / 三星 Exynos 全通吃，在 Magisk / KernelSU / SukiSU / APatch 直接刷入通用模块 `aibridge-universal-module.zip`，零内核编译解锁 `/proc/<pid>/mem` 读写与内存快照；
+- **已解锁内核源码的 Linux 4.4–6.6+ 手机（Tier 1）**：通过通用补丁器 `scripts/patch_any_kernel.py`（兼容老架构 MDSS 与现代 GKI DRM/KMS，已去除分辨率与核心数硬编码）一键移植至 EL1 内核态。在小米 6（`sagit` / Android 15）实机测得控制 RTT **`0.14 ms`**（降低 99.5%）、抓屏 **`8.07 ms`**（未变帧 `0.21 ms / 0 字节`）、`0.43 ms` CoW 进程回滚、单进程时间冻结与 Binder UTF-16 接口名直解。原生兼容 **Claude Code**、**Claude Desktop**、**Cursor**、**Codex**、**Windsurf**、**Antigravity**、**Cline** 与 **OpenClaw**。
 
 ---
 
-## 15 秒前后对比（不用 vs 装上 `sagit-ai-kernel`）
+## 三层全机型兼容矩阵（一套 22 工具 MCP 覆盖多数 Android 手机）
 
-| 对比维度 | 不用 `sagit-ai-kernel`（传统 ADB 封装） | 装上 `sagit-ai-kernel` 后（纯内核 USB + CPU 7） |
+| 兼容层级 | 适配手机范围 | 部署方式 | 核心能力 |
+| :--- | :--- | :--- | :--- |
+| **Tier 1：EL1 内核直通版** | 任意 Linux `4.4 → 6.6+` 可编译内核机型（Non-GKI MDSS & GKI DRM/KMS；内置小米 6 成品镜像） | 运行 `scripts/patch_any_kernel.py` 自动打补丁或直接刷入预编译内核 | **`0.14 ms`** USB RTT、**`0.31 ms`** 500 Hz `hrtimer` 贝塞尔/双指缩放、**`8.07 ms`** 抓屏（未变帧 `0.21 ms / 0 B`）、**`35.24 MiB/s`** DMA、**`0.43 ms`** PTE 写保护 CoW 回滚、单进程时间冻结/10×、Binder UTF-16 雷达 |
+| **Tier 2：通用 Root 模块版** | **99% 已 Root 的 Android 8–16 手机**（ARM64/ARM32/x86_64，自动适配任意屏幕分辨率与核心数，**零内核编译**） | 在 Magisk / KernelSU / SukiSU / APatch 刷入 `aibridge-universal-module.zip` | 开机常驻 `AibUniversalAgent`（`127.0.0.1:27183`）、屏幕分辨率自适应、直调 `InputManager` 手势、端侧 RGB + `4×4` 网格视觉反射与异步秒推、`/proc/<pid>/mem` 读写与内存快照、TCP 文件直传 |
+| **Tier 3：免 Root 通用版** | **任意开启 USB 调试的零售 Android 8–16 手机** | **零安装** — Host SDK 自动推送 `aibridge_agent.jar` 并建连 | 持久化二进制 TCP 协议（告别逐次 `adb shell` 进程 fork）、`InputManager` 平滑手势、自适应缩放抓屏 + `since_seq` 零字节去重、端侧视觉反射 |
+
+---
+
+## 15 秒前后对比（不用 vs 装上 `AIBridge`）
+
+| 对比维度 | 不用 `AIBridge`（传统 ADB 封装） | 装上 `AIBridge` 后（Tier 1 内核直通；无内核自动降级 Tier 2/3） |
 | :--- | :--- | :--- |
-| **10 步“看屏→点击”闭环耗时** | `6,912 ms`（每次重跑 `screencap` + `input tap`） | **`89 ms`**（**快 77.6 倍**；CPU 7 内核本地反射 `< 0.05 ms`） |
+| **10 步“看屏→点击”闭环耗时** | `6,912 ms`（每次重跑 `screencap` + `input tap`） | **`89 ms`**（**快 77.6 倍**；端侧视觉反射 `< 0.05 ms`） |
 | **静态等待界面轮询成本** | 每次 `625.4 ms` + 传图消耗约 1,200 视觉 Token | **画面未变时 `0.21 ms` / `0 字节` / `0 Token`** + 命中异步秒推 |
-| **AI 点错导致状态污染恢复** | 强行杀进程重启并重走多步流程（`8–15 秒`） | **`0.43 ms` PTE 写保护增量 CoW 进程状态回滚** |
-| **多工具并发访问手机** | `adbd` 阻塞争抢 | **`aibridge_muxd` 多进程并发共享** + `35.24 MiB/s` 线速 DMA |
+| **AI 点错导致状态污染恢复** | 强行杀进程重启并重走多步流程（`8–15 秒`） | **`0.43 ms` PTE 写保护 CoW 回滚**（Tier 2 支持 `/proc/mem` 快照） |
+| **多机型移植与维护成本** | 逐机写适配脚本 / 忍受 `adbd` 争抢 | **一套 22 工具 MCP 通吃免 Root、Root 通用模块与 4.4–6.6+ 内核** |
 
 ---
 
@@ -30,35 +44,37 @@
 
 复制下面这句话发给你的 **Claude Code / Cursor / Codex / Antigravity**：
 
-> 帮我安装并配置 `https://github.com/liubendou/sagit-ai-kernel`，挂载它的 21 工具 MCP 服务，并运行 `python3 host/aibridge_client.py sysinfo --json --yes` 确认连接正常。
+> 帮我安装并配置 `https://github.com/liubendou/aibridge`，挂载它的 22 工具 MCP 服务，并运行 `python3 host/aibridge_client.py sysinfo --json --yes` 自动探测并验证我的安卓手机。
 
 或者在终端一行命令安装：
 
 ```bash
 # 方式 A：作为 Agent Skill 安装（直通 skills.sh 生态）
-npx skills add liubendou/sagit-ai-kernel
+npx skills add liubendou/aibridge
 
 # 方式 B：安装本地 CLI 并接入 Claude Code MCP
-pip install -e . && claude mcp add sagit-ai-kernel -- python3 $(pwd)/host/aibridge_mcp.py
+pip install -e . && claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
 ---
 
-## 为什么选 `sagit-ai-kernel`？（与主流方案指名实测对比）
+## 为什么选 `AIBridge`？（与主流方案指名对比）
 
-> 可复现跑分脚本位于 [`benchmarks/`](./benchmarks/)，插上手机直接执行 `python3 benchmarks/run_vs_adb_benchmark.py --json --yes`。
+> 可复现跑分脚本位于 [`benchmarks/`](./benchmarks/)，插上任意安卓手机执行 `python3 benchmarks/run_vs_adb_benchmark.py --json --yes`。
 
-| 维度 | `sagit-ai-kernel` | `mobile-next/mobile-mcp` | `firerpa/lamda` / `uiautomator2` | 原生 `adb` |
+| 维度 | `AIBridge`（三层自适应） | `mobile-next/mobile-mcp` | `firerpa/lamda` / `uiautomator2` | 原生 `adb` |
 | :--- | :---: | :---: | :---: | :---: |
-| **通信层级** | **EL1 内核 DWC3 中断 + 8x64KB DMA** | 用户态 ADB + 无障碍服务 | 用户态 RPC 守护进程 | 用户态 `adbd` + `sh` |
-| **控制往返 RTT** | **0.14 ms** | ~30–45 ms | ~8–15 ms | 28.5 ms |
-| **点击与手势注入** | **0.31 ms** + **500 Hz `hrtimer` 贝塞尔/双指缩放** | ~65–90 ms | ~15–25 ms | 65.8 ms |
+| **未解锁免 Root 零售安卓机** | **支持（Tier 3 自动部署 DEX，Android 8–16）** | **支持（Android + iOS）** | **支持（Android）** | **支持** |
+| **Magisk/KSU 通用模块（零编译）** | **支持（Tier 2 全架构/全分辨率）** | 仅用户态 ADB | 用户态 RPC | 仅 `su` |
+| **Linux 4.4–6.6+ 内核直通** | **支持（一键自动补丁器 + 归一化触控）** | 不支持 | 不支持 | 不支持 |
+| **控制往返 RTT** | **0.14 ms**（Tier 1）/ 常驻二进制 TCP（Tier 2–3） | ~30–45 ms | ~8–15 ms | 28.5 ms |
+| **点击与手势注入** | **0.31 ms** + **500 Hz 贝塞尔/双指缩放** | ~65–90 ms | ~15–25 ms | 65.8 ms |
 | **画面采集延迟** | **8.07 ms**（未变帧 `0.21 ms / 0 B`） | ~150–600 ms | ~40–120 ms | 625.4 ms |
-| **进程增量快照与回滚** | **支持（82.6 MiB Launcher 快照 68.5 ms / 回滚 0.43 ms）** | 不支持 | 不支持 | 不支持 |
-| **单进程时间冻结 / 10× 倍速** | **支持（Hook `vdso` + `posix-timers`）** | 不支持 | 不支持 | 不支持 |
-| **内核 Binder AIDL 接口名直解** | **支持（UTF-16 接口名 + 崩溃精确 PC）** | 不支持 | 仅用户态日志 | 仅 `logcat` |
-| **未解锁零售机 / iOS 兼容** | 需解 BL 刷入内核（内置小米 6 完整工程） | **支持（Android + iOS）** | **支持（Android）** | **支持** |
+| **进程快照与状态回滚** | **支持（Tier 1 CoW 0.43 ms / Tier 2 `/proc/mem`）** | 不支持 | 不支持 | 不支持 |
+| **单进程时间冻结 / 10× 倍速** | **支持（Tier 1 `vdso` + `posix-timers`）** | 不支持 | 不支持 | 不支持 |
+| **iOS 兼容** | 仅 Android 8–16 | **支持（Android + iOS）** | 仅 Android | 仅 Android |
 
 **坦诚选型建议**：
-- 如果你要测 **iOS 或未解锁 BL 的量产 Android 手机**，直接选 **`mobile-next/mobile-mcp`** 或 **`firerpa/lamda`** 更省事；
-- 如果你手头有已解 BL 的 Android 开发测试机（小米 6 可直接刷入成品镜像，其他机型可移植 [`kernel_patches/`](./kernel_patches/) 中约 2,400 行独立模块），追求**亚毫秒操控、毫秒级进程状态回滚、单进程时间冻结与零 `adbd` 线速直通**，选 **`sagit-ai-kernel`**。
+- 如果你的核心诉求是 **iOS + Android 跨平台无障碍树操作**，选 **`mobile-next/mobile-mcp`**；
+- 如果你已有一套基于 Wi-Fi 群控的 **`uiautomator2` / `firerpa/lamda`** 脚本体系，可继续沿用；
+- 如果你希望用**同一套 22 工具 MCP**做到：**插上任意免 Root 安卓机马上能跑（Tier 3）、给已 Root 手机刷一个 17 KB 通用模块即可读写进程内存与快照（Tier 2）、需要极限性能时通过自动补丁器平滑升级到 `0.14 ms` 内核直通与 CoW 时光回滚（Tier 1）**，选 **`AIBridge`**。

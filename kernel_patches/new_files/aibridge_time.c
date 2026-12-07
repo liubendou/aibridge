@@ -21,6 +21,7 @@
 #include <linux/signal.h>
 #include <linux/ktime.h>
 #include <linux/math64.h>
+#include <linux/aibridge_compat.h>
 #include <linux/aibridge_time.h>
 
 #define AIB_TIME_MAX_SLOTS 16

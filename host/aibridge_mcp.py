@@ -62,7 +62,8 @@ TOOLS = [
     {"name": "aib_gesture_swipe", "description": "In-kernel 500Hz hrtimer smooth quadratic Bezier swipe or drag-and-drop (single USB packet).", "inputSchema": {"type": "object", "properties": {"x0": {"type": "integer"}, "y0": {"type": "integer"}, "x1": {"type": "integer"}, "y1": {"type": "integer"}, "cx": {"type": "integer", "default": -1}, "cy": {"type": "integer", "default": -1}, "duration_ms": {"type": "integer", "default": 250}, "hold_end_ms": {"type": "integer", "default": 0}}, "required": ["x0", "y0", "x1", "y1"]}},
     {"name": "aib_gesture_pinch", "description": "In-kernel 500Hz hrtimer 2-finger simultaneous pinch/zoom gesture.", "inputSchema": {"type": "object", "properties": {"f0_x0": {"type": "integer"}, "f0_y0": {"type": "integer"}, "f0_x1": {"type": "integer"}, "f0_y1": {"type": "integer"}, "f1_x0": {"type": "integer"}, "f1_y0": {"type": "integer"}, "f1_x1": {"type": "integer"}, "f1_y1": {"type": "integer"}, "duration_ms": {"type": "integer", "default": 300}}, "required": ["f0_x0", "f0_y0", "f0_x1", "f0_y1", "f1_x0", "f1_y0", "f1_x1", "f1_y1"]}},
     {"name": "aib_fs_stat", "description": "Exact kernel file stat (exists, size, mode, mtime_ns) with FBE support.", "inputSchema": {"type": "object", "properties": {"remote_path": {"type": "string"}}, "required": ["remote_path"]}},
-    {"name": "aib_wait_async_event", "description": "Zero-polling wait for unsolicited kernel EP1 IN push events (REFLEX_HIT, CRASH, GESTURE_DONE).", "inputSchema": {"type": "object", "properties": {"timeout_ms": {"type": "integer", "default": 3000}}}},
+    {"name": "aib_wait_async_event", "description": "Zero-polling wait for unsolicited push events (REFLEX_HIT, CRASH, GESTURE_DONE).", "inputSchema": {"type": "object", "properties": {"timeout_ms": {"type": "integer", "default": 3000}}}},
+    {"name": "aib_display_set_size", "description": "Configure physical display width/height for resolution-independent touch scaling on any Android phone.", "inputSchema": {"type": "object", "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}, "rotation": {"type": "integer", "default": 0}}, "required": ["width", "height"]}},
 ]
 
 
@@ -161,6 +162,9 @@ def handle_tool(cli: AIBridgeClient, name: str, args: dict):
         return {"started": True}
     if name == "aib_wait_async_event":
         return cli.wait_async_event(int(args.get("timeout_ms", 3000)))
+    if name == "aib_display_set_size":
+        cli.display_set_size(int(args["width"]), int(args["height"]), int(args.get("rotation", 0)))
+        return {"ok": True, "width": int(args["width"]), "height": int(args["height"])}
     raise ValueError(f"Unknown tool: {name}")
 
 
@@ -175,7 +179,7 @@ def main():
         method = req.get("method")
         try:
             if method == "initialize":
-                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "sagit-ai-kernel", "version": "5.0.0"}}
+                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "2.0.0"}}
             elif method == "tools/list":
                 res = {"tools": TOOLS}
             elif method == "tools/call":

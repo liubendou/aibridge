@@ -21,39 +21,44 @@ import os
 import pickle
 import socket
 import struct
+import subprocess
 import sys
 import time
 
 MUX_SOCK_PATH = "/tmp/aibridge_mux.sock"
+UNIVERSAL_TCP_PORT = 27183
 
 AIBRIDGE_MAGIC = 0x41494252
 AIBRIDGE_PROTO_VER = 5
 AIB_ASYNC_SEQ = 0xFFFFFFFF
 
-AIB_OP_PING            = 0x0001
-AIB_OP_PONG            = 0x0002
-AIB_OP_SYS_INFO        = 0x0003
-AIB_OP_ASYNC_EVENT     = 0x00F0
-AIB_OP_ERR             = 0x00FF
-AIB_OP_INPUT_TOUCH     = 0x0101
-AIB_OP_INPUT_KEY       = 0x0102
-AIB_OP_INPUT_GESTURE   = 0x0103
-AIB_OP_TIME_FREEZE     = 0x0201
-AIB_OP_TIME_RESUME     = 0x0202
-AIB_OP_TIME_SCALE      = 0x0203
-AIB_OP_TIME_RESET      = 0x0204
-AIB_OP_SNAP_CREATE     = 0x0301
-AIB_OP_SNAP_RESTORE    = 0x0302
-AIB_OP_SNAP_DROP       = 0x0303
-AIB_OP_MEM_READ        = 0x0401
-AIB_OP_MEM_WRITE       = 0x0402
-AIB_OP_MEM_PATCH_EXEC  = 0x0403
-AIB_OP_FS_OPEN         = 0x0501
-AIB_OP_FS_CLOSE        = 0x0502
-AIB_OP_FS_STAT         = 0x0503
-AIB_OP_BULK_PUSH_ARM   = 0x0510
-AIB_OP_BULK_PULL_ARM   = 0x0511
-AIB_OP_BULK_SINK_BENCH = 0x0512
+AIB_OP_PING             = 0x0001
+AIB_OP_PONG             = 0x0002
+AIB_OP_SYS_INFO         = 0x0003
+AIB_OP_ASYNC_EVENT      = 0x00F0
+AIB_OP_ERR              = 0x00FF
+AIB_OP_INPUT_TOUCH      = 0x0101
+AIB_OP_INPUT_KEY        = 0x0102
+AIB_OP_INPUT_GESTURE    = 0x0103
+AIB_OP_DISPLAY_SET_SIZE = 0x0104
+AIB_OP_TIME_FREEZE      = 0x0201
+AIB_OP_TIME_RESUME      = 0x0202
+AIB_OP_TIME_SCALE       = 0x0203
+AIB_OP_TIME_RESET       = 0x0204
+AIB_OP_SNAP_CREATE      = 0x0301
+AIB_OP_SNAP_RESTORE     = 0x0302
+AIB_OP_SNAP_DROP        = 0x0303
+AIB_OP_MEM_READ         = 0x0401
+AIB_OP_MEM_WRITE        = 0x0402
+AIB_OP_MEM_PATCH_EXEC   = 0x0403
+AIB_OP_FS_OPEN          = 0x0501
+AIB_OP_FS_CLOSE         = 0x0502
+AIB_OP_FS_STAT          = 0x0503
+AIB_OP_BULK_PUSH_ARM    = 0x0510
+AIB_OP_BULK_PULL_ARM    = 0x0511
+AIB_OP_BULK_SINK_BENCH  = 0x0512
+AIB_OP_FS_TCP_PUSH      = 0x0520
+AIB_OP_FS_TCP_PULL      = 0x0521
 AIB_OP_TELEM_SUBSCRIBE = 0x0601
 AIB_OP_TELEM_POLL      = 0x0602
 AIB_OP_FRAME_GRAB      = 0x0701
@@ -182,24 +187,54 @@ class LibusbConfigDescriptor(ctypes.Structure):
 
 
 class AIBridgeClient:
-    def __init__(self, use_mux: bool = True):
+    def __init__(self, use_mux: bool = True, backend: str = "auto", serial: str = ""):
+        """
+        backend:
+          - "auto"      : Mux -> Tier 1 Kernel USB (0xFF/0xA1/0x01) -> Tier 2/3 Universal Android Agent
+          - "kernel"    : Require Tier 1 EL1 Kernel USB Gadget interface
+          - "universal" : Force Tier 2/3 Universal Agent (works on ANY Android 8-16 phone, Root or Unrooted)
+        """
         self.mux_sock = None
+        self.tcp_sock = None
+        self.backend = "unknown"
+        self.serial = serial or os.environ.get("ANDROID_SERIAL", "")
         self.async_queue = collections.deque(maxlen=256)
         self.lib = None
         self.ctx = None
         self.handle = None
         self.intf_num = -1
+        self.ctrl_in = self.ctrl_out = self.data_in = self.data_out = 0
+        self.seq = 1
+        self.rx_buf = None
 
-        if use_mux and os.path.exists(MUX_SOCK_PATH):
+        if use_mux and backend == "auto" and os.path.exists(MUX_SOCK_PATH):
             try:
                 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 s.connect(MUX_SOCK_PATH)
                 self.mux_sock = s
-                print(f"[AIBridge v5] Connected via Multiplexer {MUX_SOCK_PATH}")
+                self.backend = "mux"
+                print(f"[AIBridge] Connected via Multiplexer {MUX_SOCK_PATH}")
                 return
             except OSError:
                 pass
 
+        if backend in ("auto", "kernel"):
+            try:
+                self._init_libusb()
+                self._connect_kernel_usb()
+                self.backend = "kernel_usb"
+                return
+            except Exception:
+                self._cleanup_libusb()
+                if backend == "kernel":
+                    raise
+
+        if backend in ("auto", "universal"):
+            self._connect_universal_tcp()
+            return
+        raise RuntimeError(f"Unsupported backend: {backend}")
+
+    def _init_libusb(self):
         self.lib = ctypes.CDLL("libusb-1.0.so.0")
         self.lib.libusb_init.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
         self.lib.libusb_get_device_list.argtypes = [
@@ -243,12 +278,94 @@ class AIBridgeClient:
         assert self.lib.libusb_init(ctypes.byref(self.ctx)) == 0
         self.handle = ctypes.c_void_p()
         self.intf_num = -1
-        self.ctrl_in = self.ctrl_out = self.data_in = self.data_out = 0
-        self.seq = 1
         self.rx_buf = ctypes.create_string_buffer(65536)
-        self._connect()
 
-    def _connect(self):
+    def _cleanup_libusb(self):
+        if self.lib and self.handle:
+            if self.intf_num >= 0:
+                self.lib.libusb_release_interface(self.handle, self.intf_num)
+            self.lib.libusb_close(self.handle)
+            self.handle = None
+        if self.lib and self.ctx:
+            self.lib.libusb_exit(self.ctx)
+            self.ctx = None
+
+    def _adb_cmd(self, *args):
+        base = ["adb"]
+        if self.serial:
+            base += ["-s", self.serial]
+        return base + list(args)
+
+    def _tcp_recv_exact(self, n: int) -> bytes:
+        buf = bytearray()
+        while len(buf) < n:
+            chunk = self.tcp_sock.recv(n - len(buf))
+            if not chunk:
+                raise RuntimeError("Universal agent TCP connection closed")
+            buf.extend(chunk)
+        return bytes(buf)
+
+    def _try_connect_tcp(self, port: int = UNIVERSAL_TCP_PORT) -> bool:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(1.0)
+            s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            s.connect(("127.0.0.1", port))
+            self.tcp_sock = s
+            self.ctrl_rpc(AIB_OP_PING, b"hi", timeout_ms=1000)
+            s.settimeout(5.0)
+            return True
+        except Exception:
+            if self.tcp_sock:
+                try:
+                    self.tcp_sock.close()
+                except Exception:
+                    pass
+                self.tcp_sock = None
+            return False
+
+    def _connect_universal_tcp(self, port: int = UNIVERSAL_TCP_PORT):
+        subprocess.run(self._adb_cmd("forward", f"tcp:{port}", f"tcp:{port}"),
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        if not self._try_connect_tcp(port):
+            jar_local = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "device", "prebuilt", "aibridge_agent.jar",
+            )
+            if not os.path.isfile(jar_local):
+                raise RuntimeError(f"Universal agent jar not found: {jar_local}")
+            subprocess.run(self._adb_cmd("push", jar_local, "/data/local/tmp/aibridge_agent.jar"),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            # Try root launch first (Tier 2: unlocks /proc/mem + FLAG_SECURE + /data);
+            # fall back cleanly to unrooted shell UID 2000 (Tier 3: works on ANY stock phone!).
+            has_su = subprocess.run(
+                self._adb_cmd("shell", "su -c id"),
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False
+            ).stdout.find("uid=0") >= 0
+            launch = (
+                f"su -c 'nohup sh -c \"CLASSPATH=/data/local/tmp/aibridge_agent.jar "
+                f"/system/bin/app_process / AibUniversalAgent 270 {port} /proc/aibridge_frame "
+                f">/dev/null 2>&1\" </dev/null >/dev/null 2>&1 &'"
+                if has_su else
+                f"nohup sh -c 'CLASSPATH=/data/local/tmp/aibridge_agent.jar "
+                f"/system/bin/app_process / AibUniversalAgent 270 {port} /proc/aibridge_frame "
+                f">/dev/null 2>&1' </dev/null >/dev/null 2>&1 &"
+            )
+            subprocess.Popen(self._adb_cmd("shell", launch),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            for _ in range(30):
+                time.sleep(0.15)
+                if self._try_connect_tcp(port):
+                    break
+            else:
+                raise RuntimeError("Failed to start AibUniversalAgent on device")
+
+        _, _, _, body = self.ctrl_rpc(AIB_OP_SYS_INFO)
+        _, _, _, feat, _ = struct.unpack(SYSINFO_FMT, body)
+        self.backend = "universal_root" if (feat & 0xF0) == 0xF0 else "universal_shell"
+        print(f"[AIBridge] Connected Universal Android Agent ({self.backend}) on 127.0.0.1:{port}")
+
+    def _connect_kernel_usb(self):
         dev_list = ctypes.POINTER(ctypes.c_void_p)()
         cnt = self.lib.libusb_get_device_list(self.ctx, ctypes.byref(dev_list))
         assert cnt >= 0
@@ -331,14 +448,11 @@ class AIBridgeClient:
             self.mux_sock.close()
             self.mux_sock = None
             return
-        if self.handle:
-            if self.intf_num >= 0:
-                self.lib.libusb_release_interface(self.handle, self.intf_num)
-            self.lib.libusb_close(self.handle)
-            self.handle = None
-        if self.ctx:
-            self.lib.libusb_exit(self.ctx)
-            self.ctx = None
+        if self.tcp_sock:
+            self.tcp_sock.close()
+            self.tcp_sock = None
+            return
+        self._cleanup_libusb()
 
     @staticmethod
     def _parse_async(ts_ns: int, body: bytes) -> dict:
@@ -354,6 +468,15 @@ class AIBridgeClient:
         }
 
     def _recv_ctrl_raw(self, timeout_ms: int = 5000):
+        if self.tcp_sock:
+            self.tcp_sock.settimeout(max(0.05, timeout_ms / 1000.0))
+            hdr_b = self._tcp_recv_exact(HDR_SIZE)
+            magic, ver, r_op, r_seq, plen, ts_ns = struct.unpack_from(HDR_FMT, hdr_b, 0)
+            if magic != AIBRIDGE_MAGIC:
+                raise RuntimeError(f"bad magic: 0x{magic:08x}")
+            body = self._tcp_recv_exact(plen) if plen > 0 else b""
+            return r_op, r_seq, ts_ns, body
+
         rx_len = ctypes.c_int(0)
         rc = self.lib.libusb_bulk_transfer(
             self.handle, self.ctrl_in, self.rx_buf, 4096, ctypes.byref(rx_len), timeout_ms
@@ -409,6 +532,9 @@ class AIBridgeClient:
             )
             + payload
         )
+        if self.tcp_sock:
+            self.tcp_sock.sendall(pkt)
+            return self._recv_ctrl(timeout_ms)
         tx_len = ctypes.c_int(0)
         rc = self.lib.libusb_bulk_transfer(
             self.handle, self.ctrl_out, pkt, len(pkt), ctypes.byref(tx_len), timeout_ms
@@ -421,12 +547,19 @@ class AIBridgeClient:
         _, _, _, body = self.ctrl_rpc(AIB_OP_SYS_INFO)
         wcpu, online, tslots, feat, uptime = struct.unpack(SYSINFO_FMT, body)
         return {
+            "backend": self.backend,
             "worker_cpu": wcpu,
             "online_cpus": online,
             "time_active_slots": tslots,
             "features": hex(feat),
             "uptime_s": round(uptime / 1e9, 3),
         }
+
+    def display_set_size(self, width: int, height: int, rotation: int = 0):
+        return self.ctrl_rpc(
+            AIB_OP_DISPLAY_SET_SIZE,
+            struct.pack("<IIII", width, height, rotation, 0),
+        )
 
     def bench_ping(self, count: int = 500):
         for _ in range(10):
@@ -588,6 +721,13 @@ class AIBridgeClient:
             data = f.read()
         path_b = remote_path.encode()[:255].ljust(256, b"\x00")
         t0 = time.perf_counter()
+        if self.tcp_sock:
+            _, _, _, body = self.ctrl_rpc(
+                AIB_OP_FS_TCP_PUSH, struct.pack("<I256s", mode, path_b) + data, timeout_ms=15000
+            )
+            done, _ = struct.unpack(BULK_DONE_FMT, body)
+            dt = time.perf_counter() - t0
+            return done, dt * 1000.0, (done / 1048576.0) / max(dt, 1e-6)
         self.ctrl_rpc(AIB_OP_FS_OPEN, struct.pack(FS_OPEN_FMT, 1, mode, path_b))
         try:
             self.ctrl_rpc(AIB_OP_BULK_PUSH_ARM, struct.pack(BULK_ARM_FMT, len(data), 0))
@@ -611,6 +751,10 @@ class AIBridgeClient:
     def fs_pull(self, remote_path: str, max_bytes: int = 0) -> bytes:
         if self.mux_sock:
             return self._mux_call("fs_pull", remote_path, max_bytes)
+        if self.tcp_sock:
+            path_b = remote_path.encode()[:255].ljust(256, b"\x00")
+            _, _, _, body = self.ctrl_rpc(AIB_OP_FS_TCP_PULL, path_b, timeout_ms=15000)
+            return body[:max_bytes] if max_bytes > 0 else body
         st = self.fs_stat(remote_path)
         if not st["exists"]:
             raise FileNotFoundError(remote_path)
@@ -643,22 +787,26 @@ class AIBridgeClient:
             return self._mux_call("frame_grab", last_seq)
         t0 = time.perf_counter()
         _, _, _, body = self.ctrl_rpc(AIB_OP_FRAME_GRAB, struct.pack(FRAME_REQ_FMT, last_seq))
-        w, h, fmt, blen, changed, fseq, mseq, ts_ns = struct.unpack(FRAME_REP_FMT, body)
+        hdr_sz = struct.calcsize(FRAME_REP_FMT)
+        w, h, fmt, blen, changed, fseq, mseq, ts_ns = struct.unpack_from(FRAME_REP_FMT, body, 0)
         pixels = b""
         if changed and blen > 0:
-            buf = bytearray()
-            rx_len = ctypes.c_int(0)
-            while len(buf) < blen:
-                want = min(65536, blen - len(buf))
-                rc = self.lib.libusb_bulk_transfer(
-                    self.handle, self.data_in, self.rx_buf, want, ctypes.byref(rx_len), 3000
-                )
-                if rc != 0:
-                    raise RuntimeError(f"EP2 frame bulk IN failed rc={rc}")
-                buf.extend(self.rx_buf.raw[: rx_len.value])
-                if rx_len.value == 0:
-                    break
-            pixels = bytes(buf)
+            if self.tcp_sock:
+                pixels = body[hdr_sz : hdr_sz + blen]
+            else:
+                buf = bytearray()
+                rx_len = ctypes.c_int(0)
+                while len(buf) < blen:
+                    want = min(65536, blen - len(buf))
+                    rc = self.lib.libusb_bulk_transfer(
+                        self.handle, self.data_in, self.rx_buf, want, ctypes.byref(rx_len), 3000
+                    )
+                    if rc != 0:
+                        raise RuntimeError(f"EP2 frame bulk IN failed rc={rc}")
+                    buf.extend(self.rx_buf.raw[: rx_len.value])
+                    if rx_len.value == 0:
+                        break
+                pixels = bytes(buf)
         dt_ms = (time.perf_counter() - t0) * 1000.0
         meta = {
             "width": w,
@@ -728,17 +876,19 @@ class AIBridgeClient:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="sagit-ai-kernel Pure-Kernel USB CLI")
+    ap = argparse.ArgumentParser(description="AIBridge Universal Android AI Control CLI")
     ap.add_argument("cmd", choices=["bench", "sysinfo", "telem", "push", "stat"], default="bench", nargs="?")
     ap.add_argument("--src", default="")
     ap.add_argument("--dst", default="")
+    ap.add_argument("--backend", choices=["auto", "kernel", "universal"], default="auto")
+    ap.add_argument("--serial", default="")
     ap.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Run non-interactively")
     args = ap.parse_args()
 
     out_sink = sys.stderr if args.json else sys.stdout
     with contextlib.redirect_stdout(out_sink):
-        cli = AIBridgeClient()
+        cli = AIBridgeClient(backend=args.backend, serial=args.serial)
     try:
         if args.cmd == "sysinfo":
             res = cli.sysinfo()
@@ -746,9 +896,9 @@ def main() -> int:
         elif args.cmd == "bench":
             with contextlib.redirect_stdout(out_sink):
                 si = cli.sysinfo()
-                ping_ms = cli.bench_ping(500)
-                tap_ms = cli.bench_touch(200)
-                mbps = cli.bulk_sink_bench(8)
+                ping_ms = cli.bench_ping(200 if cli.tcp_sock else 500)
+                tap_ms = cli.bench_touch(50 if cli.tcp_sock else 200)
+                mbps = 0.0 if cli.tcp_sock else cli.bulk_sink_bench(8)
             if args.json:
                 print(json.dumps({"sysinfo": si, "ping_avg_ms": round(ping_ms, 3), "tap_avg_ms": round(tap_ms, 3), "dma_sink_mib_s": round(mbps, 2)}))
         elif args.cmd == "telem":

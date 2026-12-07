@@ -3,9 +3,9 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sagit-ai-kernel"
-version = "1.0.0"
-description = "Kernel-level USB bridge, CoW process rollback engine, and 21-tool MCP server for AI coding agents driving physical Android hardware at 0.14ms RTT."
+name = "aibridge"
+version = "2.0.0"
+description = "Universal 3-tier Android bridge & 22-tool MCP server (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4-6.6+ EL1 Kernel USB): 0.14ms RTT, 8ms frame grab, and CoW rollback."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT AND GPL-2.0-only" }
@@ -15,14 +15,17 @@ keywords = [
   "mcp-server",
   "android",
   "android-kernel",
+  "android-15",
+  "gki",
+  "magisk",
+  "kernelsu",
   "ai-agent",
   "claude-code",
   "cursor",
   "adb-alternative",
   "mobile-automation",
   "usb-gadget",
-  "copy-on-write",
-  "xiaomi-mi6"
+  "copy-on-write"
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -30,14 +33,15 @@ classifiers = [
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Programming Language :: C",
+  "Programming Language :: Java",
   "Topic :: Software Development :: Testing",
   "Topic :: System :: Operating System Kernels :: Linux"
 ]
 
 [project.urls]
-Homepage = "https://github.com/liubendou/sagit-ai-kernel"
-Repository = "https://github.com/liubendou/sagit-ai-kernel"
-Issues = "https://github.com/liubendou/sagit-ai-kernel/issues"
+Homepage = "https://github.com/liubendou/aibridge"
+Repository = "https://github.com/liubendou/aibridge"
+Issues = "https://github.com/liubendou/aibridge/issues"
 
 [project.scripts]
 aibridge = "host.aibridge_client:main"

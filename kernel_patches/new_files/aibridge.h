@@ -30,10 +30,11 @@ enum aibridge_opcode {
 	AIB_OP_ASYNC_EVENT      = 0x00F0,
 	AIB_OP_ERR              = 0x00FF,
 
-	/* 0x01xx: In-IRQ Direct Input & Kernel hrtimer Smooth Gestures */
+	/* 0x01xx: In-IRQ Direct Input, Normalized Panel Scaling & hrtimer Gestures */
 	AIB_OP_INPUT_TOUCH      = 0x0101,
 	AIB_OP_INPUT_KEY        = 0x0102,
 	AIB_OP_INPUT_GESTURE    = 0x0103,
+	AIB_OP_DISPLAY_SET_SIZE = 0x0104,
 
 	/* 0x02xx: EL1 Time Control (Per-PID/UID Time Freeze & Time Dilation) */
 	AIB_OP_TIME_FREEZE      = 0x0201,
@@ -139,6 +140,13 @@ struct aib_gesture_req {
 	__s32 y1;
 	__s32 x2;
 	__s32 y2;
+} __attribute__((packed));
+
+struct aib_display_info {
+	__u32 width;
+	__u32 height;
+	__u32 rotation;
+	__u32 reserved;
 } __attribute__((packed));
 
 struct aib_time_ctrl {

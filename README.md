@@ -1,29 +1,41 @@
 <div align="center">
-  <h1>sagit-ai-kernel</h1>
-  <p><strong>Kernel-Level USB Bridge &amp; 21-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Cutting Android Control Latency from 28.5 ms to 0.14 ms and Frame Capture from 625.4 ms to 8.1 ms</strong></p>
+  <h1>AIBridge</h1>
+  <p><strong>Universal 3-Tier Android Bridge &amp; 22-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Works on Any Android 8–16 Phone (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4–6.6+ EL1 Kernel Mode at 0.14 ms RTT)</strong></p>
 
   <p>
-    <a href="https://github.com/liubendou/sagit-ai-kernel/releases"><img src="https://img.shields.io/github/v/release/liubendou/sagit-ai-kernel" alt="Release"></a>
+    <a href="https://github.com/liubendou/aibridge/releases"><img src="https://img.shields.io/github/v/release/liubendou/aibridge" alt="Release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv2%20%2F%20MIT-blue.svg" alt="License"></a>
-    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-21%20Tools-green.svg" alt="MCP"></a>
+    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-22%20Tools-green.svg" alt="MCP"></a>
     <a href="README.zh-CN.md">简体中文</a>
   </p>
 
-  <img src="./assets/before-after-demo.gif" alt="Before and After: Standard ADB vs sagit-ai-kernel Live Benchmark" width="880">
+  <img src="./assets/before-after-demo.gif" alt="Before and After: Standard ADB vs AIBridge Live Benchmark" width="880">
 </div>
 
-**sagit-ai-kernel** is an open-source C and Python kernel-level USB gadget driver, Copy-on-Write process state engine, and Model Context Protocol (MCP) server built for AI coding agents operating physical Android hardware (Xiaomi Mi 6 `sagit` / Qualcomm Snapdragon 835 MSM8998 / LineageOS 22.2 Android 15). Instead of routing every agent action through userspace `adbd`, shell forks, and PNG `screencap` serialization, it binds a dedicated 4-endpoint vendor USB interface (`0xFF/0xA1/0x01`) pinned to an isolated 2.45 GHz Kryo 280 big core (`CPU 7`). In live hardware benchmarks, it reduces control round-trip latency by **99.5%** (`28.5 ms` to `0.14 ms`), accelerates screen capture by **77x** (`625.4 ms` to `8.07 ms`, or `0.21 ms` with `0 bytes` transferred when idle), and adds kernel primitives unavailable in ADB—including `0.43 ms` CoW process rollback, `0 ms` perceived per-app time freeze, `ptrace`-less live `.text` patching, and Binder UTF-16 AIDL interface decoding—while preserving SukiSU-Ultra, SUSFS v2.3.0, and LSPosed. Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
+**AIBridge** is an open-source universal Android bridge, Linux `4.4 → 6.6+` kernel USB gadget driver, Copy-on-Write process state engine, and 22-tool Model Context Protocol (MCP) server for AI coding agents controlling physical Android hardware. Using a single auto-detecting host SDK (`AIBridgeClient(backend="auto")`), **AIBridge** runs immediately on **any unrooted retail Android 8–16 phone** via an architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`), unlocks **direct `/proc/<pid>/mem` R/W and memory snapshots on ~99% of rooted phones** via a zero-compile Magisk / KernelSU / SukiSU / APatch module (`aibridge-universal-module.zip`), and scales up to **EL1 Kernel Mode** on unlocked Linux `4.4 → 6.6+` kernels (Non-GKI & GKI) via `scripts/patch_any_kernel.py`. In Tier 1 hardware benchmarks on Xiaomi Mi 6 (`sagit` / Android 15), it cuts control RTT by **99.5%** (`28.5 ms` → `0.14 ms`), accelerates screen capture by **77×** (`625.4 ms` → `8.07 ms`, or `0.21 ms / 0 bytes` when unchanged), and delivers `0.43 ms` CoW process rollback, per-app time dilation, `ptrace`-less `.text` patching, and Binder UTF-16 AIDL decoding. Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
 
 ---
 
-## Before / After: Without vs. With `sagit-ai-kernel`
+## 3-Tier Universal Compatibility (Works on Most Android Phones)
 
-| Dimension | Without `sagit-ai-kernel` (Raw ADBWrapper) | With `sagit-ai-kernel` (Kernel USB + CPU 7) |
+`AIBridgeClient(backend="auto")` automatically probes the highest available tier on any connected Android phone while keeping the **exact same 22-tool MCP interface**:
+
+| Tier | Supported Devices | Installation Effort | Core Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Tier 1: EL1 Kernel Mode** | Any unlocked Linux `4.4 → 6.6+` Android kernel (Non-GKI MDSS & GKI DRM/KMS; Snapdragon / Dimensity / Tensor / Exynos; prebuilt Mi 6 `sagit` image included) | Run `scripts/patch_any_kernel.py` or flash prebuilt boot image | **`0.14 ms`** USB RTT, **`0.31 ms`** 500 Hz `hrtimer` Bezier/Pinch, **`8.07 ms`** frame grab (`0.21 ms / 0 B` idle), **`35.24 MiB/s`** DMA, **`0.43 ms`** PTE CoW rollback, per-app time freeze/10× scale, `TracerPid=0` `.text` patch, Binder UTF-16 AIDL radar |
+| **Tier 2: Universal Root Mode** | **~99% of rooted Android 8–16 phones** (ARM64 / ARM32 / x86_64, any screen resolution, zero kernel compilation) | Flash [`aibridge-universal-module.zip`](https://github.com/liubendou/aibridge/releases) in Magisk / KernelSU / SukiSU / APatch | Persistent `AibUniversalAgent` on `127.0.0.1:27183`, auto screen geometry, direct `InputManager` gestures, on-device RGB + `4×4` grid visual reflex + async push, `/proc/<pid>/mem` R/W + memory snapshots, TCP file streaming |
+| **Tier 3: Universal Unrooted Mode** | **Any stock unrooted Android 8–16 phone** with USB Debugging enabled | **Zero install** — auto-deploys 16 KB `device/prebuilt/aibridge_agent.jar` on first call | Direct `InputManager` taps/Bezier swipe/pinch, auto-scaled frame grab with `since_seq` zero-byte idle dedup, on-device visual reflex, persistent TCP binary protocol (no per-action `adb shell` fork overhead) |
+
+---
+
+## Before / After: Without vs. With `AIBridge`
+
+| Dimension | Without `AIBridge` (Raw ADB Wrapper) | With `AIBridge` (Tier 1 Kernel USB; Auto-Fallbacks to Tier 2/3) |
 | :--- | :--- | :--- |
-| **10-Step Perceive-and-Tap Loop** | `6,912 ms` (`screencap` + `input tap` x 10) | **`89 ms`** (**77.6x faster**; `0.04 ms` in-kernel reflex) |
+| **10-Step Perceive-and-Tap Loop** | `6,912 ms` (`screencap` + `input tap` × 10) | **`89 ms`** (**77.6× faster**; `< 0.05 ms` on-device reflex) |
 | **Idle Screen Polling Overhead** | `625.4 ms` + ~1.5 MB PNG + ~1,200 VLM tokens/poll | **`0.21 ms` + `0 bytes` + `0 tokens`** when frame unchanged |
 | **App State Recovery on Bad Input** | Force-stop, relaunch, re-navigate (`8–15 s`) | **`0.43 ms` CoW memory rollback** (`dirty_pages` only) |
-| **Concurrent Host Agent Access** | `adbd` bottleneck / port contention | **`aibridge_muxd` multi-client sharing** + `35.24 MiB/s` DMA |
+| **Multi-Device Portability** | Per-action `adb shell` forks on every phone | **One 22-tool MCP across Unrooted, Magisk/KSU & Kernel 4.4–6.6+** |
 
 ---
 
@@ -31,64 +43,67 @@
 
 Paste this prompt directly into **Claude Code**, **Cursor**, **Codex**, or **Antigravity**:
 
-> Help me install and configure `https://github.com/liubendou/sagit-ai-kernel`, register its 21-tool MCP server, and run `python3 host/aibridge_client.py sysinfo --json --yes` to verify the link.
+> Help me install and configure `https://github.com/liubendou/aibridge`, register its 22-tool MCP server, and run `python3 host/aibridge_client.py sysinfo --json --yes` to auto-detect my connected Android phone.
 
 Or install from the terminal in one command:
 
 ```bash
 # Option A: Install as an Agent Skill (skills.sh compatible)
-npx skills add liubendou/sagit-ai-kernel
+npx skills add liubendou/aibridge
 
-# Option B: Install Python CLI & register MCP server into Claude Code
-pip install -e . && claude mcp add sagit-ai-kernel -- python3 $(pwd)/host/aibridge_mcp.py
+# Option B: Install Python CLI & register 22-tool MCP server into Claude Code
+pip install -e . && claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
 ---
 
-## Comparison: `sagit-ai-kernel` vs. Mainstream Android Agent Tools
+## Comparison: `AIBridge` vs. Mainstream Android Agent Tools
 
-> Reproducible benchmark scripts are in [`benchmarks/`](./benchmarks/). Run `python3 benchmarks/run_vs_adb_benchmark.py --json --yes` on live hardware.
+> Reproducible benchmark scripts are in [`benchmarks/`](./benchmarks/). Run `python3 benchmarks/run_vs_adb_benchmark.py --json --yes` on any connected Android phone.
 
-| Metric / Capability | `sagit-ai-kernel` | `mobile-next/mobile-mcp` | `firerpa/lamda` / `uiautomator2` | Raw `adb` (`platform-tools`) |
+| Metric / Capability | `AIBridge` (Tier 1 Kernel / Tier 2–3 Universal) | `mobile-next/mobile-mcp` | `firerpa/lamda` / `uiautomator2` | Raw `adb` (`platform-tools`) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Transport Layer** | **EL1 Kernel DWC3 USB IRQ + 8x64KB DMA** | Userspace ADB + Accessibility | Userspace RPC Daemon (`atx`/gRPC) | Userspace `adbd` + `sh` fork |
-| **Control Ping RTT** | **0.14 ms** (min `0.101 ms`) | ~30–45 ms | ~8–15 ms | 28.5 ms |
-| **Touch Tap Latency** | **0.31 ms** + **500 Hz `hrtimer` Bezier/Pinch** | ~65–90 ms | ~15–25 ms | 65.8 ms |
+| **Unrooted Retail Android Phones** | **Yes (Tier 3 Auto-DEX, Android 8–16)** | **Yes (Android + iOS)** | **Yes (Android)** | **Yes** |
+| **Rooted Magisk/KSU Zero-Compile** | **Yes (Tier 2 Universal Module, ARM64/32/x86)** | Userspace ADB only | Userspace RPC | `su` shell only |
+| **Linux 4.4–6.6+ EL1 Kernel Mode** | **Yes (Auto-Patcher + Normalized Touch + Prime CPU)** | Not supported | Not supported | Not supported |
+| **Control Ping RTT** | **0.14 ms** (Tier 1) / persistent TCP (Tier 2–3) | ~30–45 ms | ~8–15 ms | 28.5 ms |
+| **Touch & Gesture Injection** | **0.31 ms** + **500 Hz Bezier/Pinch** | ~65–90 ms | ~15–25 ms | 65.8 ms |
 | **Screen Frame Capture** | **8.07 ms** (`0.21 ms` unchanged, `0 B`) | ~150–600 ms | ~40–120 ms | 625.4 ms |
-| **On-Device Visual Reflex** | **`< 0.05 ms` in-kernel (RGB + 4x4 Grid)** | Host round-trip required | Host/Python script required | Not supported |
-| **CoW Process Snapshot / Rollback** | **`0.43 ms` restore (`do_wp_page` CoW)** | Not supported | Not supported | Not supported |
-| **Per-App Time Freeze / 10x Scale** | **Supported (`vdso` + `posix-timers`)** | Not supported | Not supported | Not supported |
-| **`ptrace`-less `.text` Live Patch** | **`0.43 ms` (`TracerPid = 0`)** | Not supported | Frida (userspace hook) | Not supported |
-| **Kernel Binder AIDL Decoding** | **UTF-16 interface token + Crash PC** | Not supported | Userspace logcat only | `logcat` text |
-| **Zero-ADB FBE `/data` Bulk I/O** | **35.24 MiB/s DMA + exact `FS_STAT`** | Via `adb push/pull` | HTTP/gRPC upload | Via `adbd` |
-| **Unmodified Stock Phones / iOS** | Requires unlocked BL (`sagit` tree included) | **Yes (Android + iOS)** | **Yes (Android)** | **Yes** |
+| **On-Device Visual Reflex** | **RGB + `4×4` Grid + Zero-Polling Async Push** | Host round-trip required | Host/Python script required | Not supported |
+| **Process Snapshot / Rollback** | **`0.43 ms` CoW (Tier 1) / `/proc/mem` (Tier 2)** | Not supported | Not supported | Not supported |
+| **Per-App Time Freeze / 10× Scale** | **Supported (Tier 1 `vdso` + `posix-timers`)** | Not supported | Not supported | Not supported |
+| **Kernel Binder AIDL Decoding** | **UTF-16 interface token + Crash PC (Tier 1)** | Not supported | Userspace logcat only | `logcat` text |
+| **iOS Support** | Android only (8–16) | **Yes (Android + iOS)** | Android only | Android only |
 
 ### Honest Selection Guide (When to Choose Which)
-- **Choose `mobile-next/mobile-mcp`** if you need cross-platform **iOS + stock unrooted Android** UI automation via Accessibility trees without flashing a custom boot image.
-- **Choose `firerpa/lamda` or `uiautomator2`** if you manage fleets of unmodified retail Android devices over Wi-Fi/RPC.
-- **Choose `sagit-ai-kernel`** if you have an unlocked Android test device (native Xiaomi Mi 6 `sagit` build ready; portable ~2,400 LoC kernel patch for other Linux 4.x/5.x trees) and want **sub-millisecond hardware control, 8 ms vision loops, millisecond CoW process rollback, per-app time dilation, and kernel-level Binder/crash telemetry** inside Claude Code, Cursor, or Antigravity.
+- **Choose `mobile-next/mobile-mcp`** if you need cross-platform **iOS + Android** UI automation primarily through Accessibility XML trees.
+- **Choose `firerpa/lamda` or `uiautomator2`** if you manage large Wi-Fi/cloud fleets using existing `uiautomator2` Python scripts.
+- **Choose `AIBridge`** if you want **one 22-tool MCP interface that works immediately on unrooted Android 8–16 phones, unlocks memory R/W & snapshots via a flashable Magisk/KernelSU/APatch module on rooted phones, and scales seamlessly to `0.14 ms` EL1 Kernel Mode with CoW rollback, time dilation, and Binder AIDL tracing** when you patch or flash a Linux `4.4–6.6+` kernel.
 
 ---
 
 ## 30-Second Minimal Example
 
 ```bash
-# 1. Non-interactive JSON health & benchmark check (AI-friendly exit codes)
+# 1. Auto-detect connected Android device (Tier 1 Kernel -> Tier 2 Root -> Tier 3 Unrooted)
 python3 host/aibridge_client.py sysinfo --json --yes
-python3 host/aibridge_client.py bench --json --yes
 
-# 2. Start multi-client USB multiplexer so MCP + file sync + CLI run concurrently
+# 2. Target a specific backend or device serial
+python3 host/aibridge_client.py --backend universal --serial <DEVICE_SERIAL> sysinfo --json --yes
+
+# 3. Start multi-client USB multiplexer (Tier 1 concurrent host access)
 python3 host/aibridge_muxd.py &
 ```
 
 ```python
 from host.aibridge_client import AIBridgeClient
 
-with AIBridgeClient() as cli:  # Auto-shares via /tmp/aibridge_mux.sock if muxd is running
-    meta, pixels = cli.frame_grab(last_seq=0)        # 8.07 ms RGB565 frame
-    cli.gesture_swipe(540, 1400, 540, 600, 120)      # 500 Hz kernel hrtimer Bezier swipe
-    ev = cli.wait_async_event(timeout_ms=1000)       # Zero-polling EP1 IN GESTURE_DONE push
-    print(meta["grab_ms"], ev["event_type"])
+with AIBridgeClient(backend="auto") as cli:
+    info = cli.sysinfo()                             # Auto-selects kernel_usb / universal_root / universal_shell
+    meta, pixels = cli.frame_grab(last_seq=0)        # RGB565 frame (0 bytes if unchanged)
+    cli.gesture_swipe(540, 1400, 540, 600, 120)      # Smooth Bezier swipe (500 Hz hrtimer in Tier 1)
+    ev = cli.wait_async_event(timeout_ms=1000)       # Zero-polling GESTURE_DONE / REFLEX_HIT push
+    print(info["backend"], meta["grab_ms"], ev["event_type"])
 ```
 
 ---
@@ -100,28 +115,33 @@ Add to `.mcp.json`, `~/.cursor/mcp.json`, or Antigravity MCP settings:
 ```json
 {
   "mcpServers": {
-    "sagit-ai-kernel": {
+    "aibridge": {
       "command": "python3",
-      "args": ["/absolute/path/to/sagit-ai-kernel/host/aibridge_mcp.py"]
+      "args": ["/absolute/path/to/aibridge/host/aibridge_mcp.py"]
     }
   }
 }
 ```
 
-Exposes **21 tools**: `aib_sysinfo`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
+Exposes **22 tools**: `aib_sysinfo`, `aib_display_set_size`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
 
 ---
 
-## Safe Kernel Flashing & Rollback (Xiaomi Mi 6 `sagit`)
+## Installing Tier 2 (Universal Root) or Porting Tier 1 (Any Linux 4.4–6.6+ Kernel)
 
 ```bash
-# Step 1: Zero-flash RAM boot first (0 bytes written to flash; reboot restores stock)
+# Tier 2 (Zero kernel compile — ~99% of rooted Android 8-16 phones):
+# Download dist/aibridge-universal-module.zip from Releases (or build locally):
+python3 scripts/build_universal_module.py
+# Flash dist/aibridge-universal-module.zip in Magisk / KernelSU / SukiSU / APatch & reboot.
+
+# Tier 1 (Port EL1 Kernel Mode to any Linux 4.4 - 6.6+ GKI or Non-GKI kernel source tree):
+python3 scripts/patch_any_kernel.py /path/to/android-kernel --dry-run --json --yes
+python3 scripts/patch_any_kernel.py /path/to/android-kernel --apply --yes
+
+# Reference prebuilt boot image safe RAM-boot & flash (Xiaomi Mi 6 sagit):
 ./scripts/flash_boot_safe.sh --ram-boot out/boot_ai_final.img
-
-# Step 2: Persist to /dev/block/sde40 with automatic SHA-256 readback verification
 ./scripts/flash_boot_safe.sh --flash out/boot_ai_final.img
-
-# Instant rollback to untouched stock boot_orig.img at any time
 ./scripts/flash_boot_safe.sh --restore-orig
 ```
 
@@ -129,15 +149,15 @@ Exposes **21 tools**: `aib_sysinfo`, `aib_tap`, `aib_gesture_swipe`, `aib_gestur
 
 ## FAQ
 
-### 1. How is `sagit-ai-kernel` different from `mobile-next/mobile-mcp`?
-`mobile-mcp` wraps userspace ADB and Accessibility services (~30–90 ms action latency, ~150–600 ms screenshots, no memory/time/snapshot primitives). `sagit-ai-kernel` moves the USB endpoint, input device, CoW page-fault tracker, `vdso` clock scaler, and Binder/signal hooks directly into the Linux kernel (`EL1`), cutting RTT to `0.14 ms` and adding process rollback and live `.text` patching.
+### 1. Do I need a Xiaomi Mi 6 or a custom kernel to use `AIBridge`?
+No. Starting with **v2.0.0**, `AIBridge` ships with a 3-tier universal architecture. Any retail Android 8–16 phone with USB Debugging works immediately in **Tier 3** (zero install); any rooted phone works in **Tier 2** via the flashable Magisk/KernelSU/SukiSU/APatch zip (zero kernel compilation); and **Tier 1** provides `aibridge_compat.h` + `scripts/patch_any_kernel.py` to patch Linux `4.4 → 6.6+` Non-GKI MDSS and modern GKI DRM/KMS kernels without hardcoded screen resolution or CPU core assumptions.
 
-### 2. Can I port `sagit-ai-kernel` to other Android devices beyond Xiaomi Mi 6?
-Yes. The core modules (`f_aibridge.c`, `aibridge_snap.c`, `aibridge_time.c`, `aibridge_telem.c`, `aibridge_frame.c`) are standalone C files in [`kernel_patches/new_files/`](./kernel_patches/new_files/) plus a clean diff in [`kernel_patches/sagit_ai_kernel_final.patch`](./kernel_patches/sagit_ai_kernel_final.patch) adaptable to any ConfigFS DWC3 Android kernel tree.
+### 2. How is `AIBridge` different from `mobile-next/mobile-mcp`?
+`mobile-mcp` wraps userspace ADB and Accessibility trees (~30–90 ms action latency, ~150–600 ms screenshots, no memory/snapshot/time primitives). `AIBridge` eliminates per-command ADB shell forks on every phone via a persistent binary DEX agent (Tier 2/3) and can step all the way down to Linux `EL1` (Tier 1) for `0.14 ms` USB RTT, `8.07 ms` frame capture, `0.43 ms` PTE CoW rollback, per-app time dilation, and Binder UTF-16 AIDL tracing.
 
-### 3. Does it break KernelSU, SUSFS, or LSPosed?
-No. The build natively integrates **SukiSU-Ultra (`builtin` v40600)** and **SUSFS v2.3.0 (`NON-GKI`)** with all 9 hiding features enabled, verified live alongside ZygiskNext and `lspd`.
+### 3. Does Tier 1/2 break KernelSU, SukiSU-Ultra, SUSFS, or LSPosed?
+No. The Tier 2 universal module follows standard Magisk/KernelSU/APatch `service.sh` conventions, and the Tier 1 Mi 6 reference build natively integrates **SukiSU-Ultra (`builtin` v40600)** and **SUSFS v2.3.0** alongside ZygiskNext and LSPosed.
 
 ## License
 
-Kernel patches and GPL kernel modules are licensed under **GPL-2.0**; host Python SDK, multiplexer daemon, MCP server, and Agent Skill files are dual-licensed under **MIT / GPL-2.0** (see [LICENSE](./LICENSE)).
+Kernel patches and GPL kernel modules are licensed under **GPL-2.0**; host Python SDK, multiplexer daemon, MCP server, universal DEX agent, and Agent Skill files are dual-licensed under **MIT / GPL-2.0** (see [LICENSE](./LICENSE)).

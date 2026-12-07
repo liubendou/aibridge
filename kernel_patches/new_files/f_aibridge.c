@@ -42,6 +42,7 @@
 #include <linux/input/mt.h>
 #include <linux/usb/composite.h>
 #include <linux/usb/gadget.h>
+#include <linux/aibridge_compat.h>
 #include <linux/aibridge_time.h>
 #include <linux/aibridge_telem.h>
 #include <linux/aibridge_frame.h>
@@ -89,14 +90,18 @@ static void aib_fs_exit(const struct cred *old_c, const struct cred *init_c)
 static struct f_aibridge *g_active_aib;
 
 #define AIB_MAX_SLOTS       10
-#define AIB_SCREEN_W        1080
-#define AIB_SCREEN_H        1920
+#define AIB_ABS_MAX         32767 /* Resolution-independent normalized touch space */
+#define AIB_DEFAULT_W       1080
+#define AIB_DEFAULT_H       1920
 #define AIB_CTRL_BUF_SIZE   4096
 #define AIB_MAX_FAST_MEM    3840
 #define AIB_DATA_BUF_SIZE   65536 /* 64KB DMA transfers on EP2 DATA */
 #define AIB_DATA_Q_DEPTH    8     /* 8x64KB = 512KB multi-URB DWC3 pipeline */
 #define AIB_CTRL_Q_DEPTH    16
-#define AIB_ISOLATED_CPU    7
+
+static int aib_worker_cpu = -1; /* -1 = auto-select highest online prime core */
+module_param(aib_worker_cpu, int, 0644);
+MODULE_PARM_DESC(aib_worker_cpu, "Pinned worker CPU index (-1 = auto prime core)");
 
 enum aib_bulk_mode {
 	BULK_MODE_IDLE = 0,
@@ -167,6 +172,8 @@ struct f_aibridge {
 	struct file        *open_file;
 
 	struct input_dev *input_dev;
+	u32 screen_w;
+	u32 screen_h;
 	struct workqueue_struct *cpu7_wq;
 };
 
@@ -369,8 +376,8 @@ static int aib_init_input_dev(struct f_aibridge *aib)
 	for (k = 1; k < KEY_MAX; k++)
 		__set_bit(k, idev->keybit);
 
-	input_set_abs_params(idev, ABS_MT_POSITION_X, 0, AIB_SCREEN_W - 1, 0, 0);
-	input_set_abs_params(idev, ABS_MT_POSITION_Y, 0, AIB_SCREEN_H - 1, 0, 0);
+	input_set_abs_params(idev, ABS_MT_POSITION_X, 0, AIB_ABS_MAX, 0, 0);
+	input_set_abs_params(idev, ABS_MT_POSITION_Y, 0, AIB_ABS_MAX, 0, 0);
 	input_set_abs_params(idev, ABS_MT_PRESSURE, 0, 255, 0, 0);
 	input_set_abs_params(idev, ABS_MT_TOUCH_MAJOR, 0, 255, 0, 0);
 
@@ -388,6 +395,20 @@ static int aib_init_input_dev(struct f_aibridge *aib)
 	return 0;
 }
 
+static inline s32 aib_scale_x(const struct f_aibridge *aib, s32 x)
+{
+	u32 w = max_t(u32, READ_ONCE(aib->screen_w), 2);
+	s32 cx = clamp_t(s32, x, 0, (s32)(w - 1));
+	return (s32)(((s64)cx * AIB_ABS_MAX) / (s64)(w - 1));
+}
+
+static inline s32 aib_scale_y(const struct f_aibridge *aib, s32 y)
+{
+	u32 h = max_t(u32, READ_ONCE(aib->screen_h), 2);
+	s32 cy = clamp_t(s32, y, 0, (s32)(h - 1));
+	return (s32)(((s64)cy * AIB_ABS_MAX) / (s64)(h - 1));
+}
+
 static inline void aib_inject_touch_irq(struct f_aibridge *aib,
 					const struct aib_input_touch *ev)
 {
@@ -401,8 +422,8 @@ static inline void aib_inject_touch_irq(struct f_aibridge *aib,
 		input_mt_report_slot_state(idev, MT_TOOL_FINGER, false);
 	} else {
 		input_mt_report_slot_state(idev, MT_TOOL_FINGER, true);
-		input_report_abs(idev, ABS_MT_POSITION_X, ev->x);
-		input_report_abs(idev, ABS_MT_POSITION_Y, ev->y);
+		input_report_abs(idev, ABS_MT_POSITION_X, aib_scale_x(aib, ev->x));
+		input_report_abs(idev, ABS_MT_POSITION_Y, aib_scale_y(aib, ev->y));
 		input_report_abs(idev, ABS_MT_PRESSURE,
 				 ev->pressure ? ev->pressure : 128);
 		input_report_abs(idev, ABS_MT_TOUCH_MAJOR, 10);
@@ -515,15 +536,15 @@ static enum hrtimer_restart aib_gesture_timer_fn(struct hrtimer *timer)
 
 		input_mt_slot(idev, 0);
 		input_mt_report_slot_state(idev, MT_TOOL_FINGER, true);
-		input_report_abs(idev, ABS_MT_POSITION_X, clamp_t(s32, f0x, 0, AIB_SCREEN_W - 1));
-		input_report_abs(idev, ABS_MT_POSITION_Y, clamp_t(s32, f0y, 0, AIB_SCREEN_H - 1));
+		input_report_abs(idev, ABS_MT_POSITION_X, aib_scale_x(aib, f0x));
+		input_report_abs(idev, ABS_MT_POSITION_Y, aib_scale_y(aib, f0y));
 		input_report_abs(idev, ABS_MT_PRESSURE, 128);
 		input_report_abs(idev, ABS_MT_TOUCH_MAJOR, 10);
 
 		input_mt_slot(idev, 1);
 		input_mt_report_slot_state(idev, MT_TOOL_FINGER, true);
-		input_report_abs(idev, ABS_MT_POSITION_X, clamp_t(s32, f1x, 0, AIB_SCREEN_W - 1));
-		input_report_abs(idev, ABS_MT_POSITION_Y, clamp_t(s32, f1y, 0, AIB_SCREEN_H - 1));
+		input_report_abs(idev, ABS_MT_POSITION_X, aib_scale_x(aib, f1x));
+		input_report_abs(idev, ABS_MT_POSITION_Y, aib_scale_y(aib, f1y));
 		input_report_abs(idev, ABS_MT_PRESSURE, 128);
 		input_report_abs(idev, ABS_MT_TOUCH_MAJOR, 10);
 	} else {
@@ -532,8 +553,8 @@ static enum hrtimer_restart aib_gesture_timer_fn(struct hrtimer *timer)
 
 		input_mt_slot(idev, 0);
 		input_mt_report_slot_state(idev, MT_TOOL_FINGER, true);
-		input_report_abs(idev, ABS_MT_POSITION_X, clamp_t(s32, bx, 0, AIB_SCREEN_W - 1));
-		input_report_abs(idev, ABS_MT_POSITION_Y, clamp_t(s32, by, 0, AIB_SCREEN_H - 1));
+		input_report_abs(idev, ABS_MT_POSITION_X, aib_scale_x(aib, bx));
+		input_report_abs(idev, ABS_MT_POSITION_Y, aib_scale_y(aib, by));
 		input_report_abs(idev, ABS_MT_PRESSURE, 128);
 		input_report_abs(idev, ABS_MT_TOUCH_MAJOR, 10);
 	}
@@ -718,6 +739,19 @@ static void aib_cpu7_worker(struct work_struct *w)
 		break;
 	}
 
+	case AIB_OP_DISPLAY_SET_SIZE: {
+		const struct aib_display_info *di = (const void *)item->payload;
+
+		if (plen < sizeof(*di) || di->width < 64 || di->height < 64) {
+			aib_send_err(aib, seq, op, -EINVAL);
+			break;
+		}
+		WRITE_ONCE(aib->screen_w, di->width);
+		WRITE_ONCE(aib->screen_h, di->height);
+		aib_send_ctrl_reply(aib, AIB_OP_PONG, seq, NULL, 0);
+		break;
+	}
+
 	case AIB_OP_MEM_READ: {
 		const struct aib_mem_req *mr = (const void *)item->payload;
 		struct task_struct *tsk;
@@ -739,8 +773,8 @@ static void aib_cpu7_worker(struct work_struct *w)
 			aib_send_err(aib, seq, op, -ENOMEM);
 			break;
 		}
-		copied = access_process_vm(tsk, (unsigned long)mr->addr,
-					   kbuf, mr->len, 0);
+		copied = aib_access_process_vm(tsk, (unsigned long)mr->addr,
+					       kbuf, mr->len, false);
 		put_task_struct(tsk);
 		if (copied <= 0)
 			aib_send_err(aib, seq, op, -EFAULT);
@@ -766,8 +800,8 @@ static void aib_cpu7_worker(struct work_struct *w)
 			aib_send_err(aib, seq, op, -ESRCH);
 			break;
 		}
-		written = access_process_vm(tsk, (unsigned long)mr->addr,
-					    (void *)(mr + 1), mr->len, 1);
+		written = aib_access_process_vm(tsk, (unsigned long)mr->addr,
+						(void *)(mr + 1), mr->len, true);
 		put_task_struct(tsk);
 		if (written <= 0) {
 			aib_send_err(aib, seq, op, -EFAULT);
@@ -932,14 +966,14 @@ static void aib_cpu7_worker(struct work_struct *w)
 			aib_fs_enter(&old_c, &init_c);
 			rc = kern_path(path, LOOKUP_FOLLOW, &p);
 			if (rc == 0) {
-				rc = vfs_getattr(&p, &st);
+				rc = aib_vfs_getattr(&p, &st);
 				path_put(&p);
 			}
 			aib_fs_exit(old_c, init_c);
 		}
 		if (rc == 0) {
 			rep.size     = (u64)st.size;
-			rep.mtime_ns = (u64)timespec_to_ns(&st.mtime);
+			rep.mtime_ns = aib_kstat_mtime_ns(&st);
 			rep.mode     = st.mode;
 			rep.exists   = 1;
 		}
@@ -1032,16 +1066,18 @@ static void aib_cpu7_worker(struct work_struct *w)
 			}
 			{
 				const struct cred *old_c, *init_c;
+				loff_t lpos = (loff_t)pos;
 				aib_fs_enter(&old_c, &init_c);
-				wr = kernel_write(aib->open_file, aib->data_rx_req->buf,
-						  aib->bulk_actual, pos);
+				wr = aib_kernel_write(aib->open_file, aib->data_rx_req->buf,
+						      aib->bulk_actual, &lpos);
 				aib_fs_exit(old_c, init_c);
+				if (wr >= 0)
+					pos = (u64)lpos;
 			}
 			if (wr < 0) {
 				rc = (int)wr;
 				break;
 			}
-			pos  += wr;
 			done += aib->bulk_actual;
 		}
 		aib->bulk_mode = BULK_MODE_IDLE;
@@ -1088,10 +1124,14 @@ static void aib_cpu7_worker(struct work_struct *w)
 			int rd;
 			{
 				const struct cred *old_c, *init_c;
+				loff_t lpos = (loff_t)pos;
 				aib_fs_enter(&old_c, &init_c);
-				rd = kernel_read(aib->open_file, pos,
-						 aib->data_tx_req->buf, chunk);
+				rd = (int)aib_kernel_read(aib->open_file,
+							  aib->data_tx_req->buf,
+							  chunk, &lpos);
 				aib_fs_exit(old_c, init_c);
+				if (rd > 0)
+					pos = (u64)lpos;
 			}
 			if (rd <= 0) {
 				rc = rd;
@@ -1113,7 +1153,6 @@ static void aib_cpu7_worker(struct work_struct *w)
 				rc = aib->bulk_status;
 				break;
 			}
-			pos  += rd;
 			done += rd;
 		}
 		aib->bulk_mode = BULK_MODE_IDLE;
@@ -1268,8 +1307,7 @@ static void aib_ctrl_rx_complete(struct usb_ep *ep, struct usb_request *req)
 					if (hdr->payload_len)
 						memcpy(item->payload, body,
 						       hdr->payload_len);
-					cpu = cpu_online(AIB_ISOLATED_CPU) ?
-						AIB_ISOLATED_CPU : WORK_CPU_UNBOUND;
+					cpu = aib_select_prime_cpu(aib_worker_cpu);
 					queue_work_on(cpu, aib->cpu7_wq, &item->work);
 				} else {
 					aib_send_err(aib, hdr->seq, hdr->opcode,
@@ -1613,6 +1651,8 @@ static struct usb_function *aib_alloc_func(struct usb_function_instance *fi)
 	if (!aib)
 		return ERR_PTR(-ENOMEM);
 
+	aib->screen_w = AIB_DEFAULT_W;
+	aib->screen_h = AIB_DEFAULT_H;
 	spin_lock_init(&aib->tx_lock);
 	spin_lock_init(&aib->gesture_lock);
 	mutex_init(&aib->fs_lock);

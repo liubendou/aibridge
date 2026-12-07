@@ -15,8 +15,17 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile Python modules
-        run: python3 -m py_compile host/*.py benchmarks/*.py
-      - name: Verify 21-Tool MCP JSON-RPC Handshake (Hardware-Free)
+        run: python3 -m py_compile host/*.py benchmarks/*.py scripts/*.py
+      - name: Verify Universal Android DEX Agent & Module Packager
+        run: |
+          python3 - <<'EOF'
+          import zipfile
+          with zipfile.ZipFile("device/prebuilt/aibridge_agent.jar") as zf:
+              assert "classes.dex" in zf.namelist(), "classes.dex missing in aibridge_agent.jar"
+          print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
+          EOF
+          python3 scripts/build_universal_module.py
+      - name: Verify 22-Tool MCP JSON-RPC Handshake (Hardware-Free)
         run: |
           python3 - <<'EOF'
           import json, subprocess, sys
@@ -25,7 +34,27 @@ jobs:
           p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
           p.stdin.close()
           lines = [json.loads(line) for line in p.stdout if line.strip()]
-          assert lines[0]["result"]["serverInfo"]["name"] == "sagit-ai-kernel"
-          assert len(lines[1]["result"]["tools"]) == 21
-          print("Verified 21 MCP tools cleanly.")
+          assert lines[0]["result"]["serverInfo"]["name"] == "aibridge", lines[0]
+          assert len(lines[1]["result"]["tools"]) == 22, len(lines[1]["result"]["tools"])
+          print("Verified 22 AIBridge MCP tools cleanly.")
+          EOF
+      - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
+        run: |
+          python3 - <<'EOF'
+          import json, os, subprocess, sys, tempfile
+          with tempfile.TemporaryDirectory() as tmp:
+              for rel in ("drivers/usb/gadget/function", "drivers/gpu/drm", "kernel/time", "mm", "include/uapi/linux", "include/linux"):
+                  os.makedirs(os.path.join(tmp, rel), exist_ok=True)
+              open(os.path.join(tmp, "Makefile"), "w").write("VERSION = 6\nPATCHLEVEL = 1\nSUBLEVEL = 99\n")
+              open(os.path.join(tmp, "drivers/usb/gadget/Kconfig"), "w").write("config USB_CONFIGFS_F_FS\n\tbool\n")
+              open(os.path.join(tmp, "drivers/usb/gadget/function/Makefile"), "w").write("obj-$(CONFIG_USB_F_FS) += usb_f_fs.o\n")
+              open(os.path.join(tmp, "kernel/time/Makefile"), "w").write("obj-y += time.o\n")
+              open(os.path.join(tmp, "mm/memory.c"), "w").write("static vm_fault_t do_wp_page(struct vm_fault *vmf)\n{\n\treturn 0;\n}\n")
+              open(os.path.join(tmp, "drivers/gpu/drm/drm_atomic_helper.c"), "w").write("#include <drm/drm_atomic_helper.h>\nvoid drm_atomic_helper_commit_hw_done(struct drm_atomic_state *old_state)\n{\n}\n")
+              out = subprocess.check_output([sys.executable, "scripts/patch_any_kernel.py", tmp, "--apply", "--json", "--yes"], text=True)
+              res = json.loads(out)
+              assert res["ok"] is True and res["kernel_version"] == "6.1.99" and res["gki_era"] is True, res
+              assert res["hooks"]["usb_kconfig"] == "patched", res["hooks"]
+              assert res["hooks"]["display_tracker"]["hook"] == "patched", res["hooks"]
+              print("Verified universal kernel patcher cleanly on synthetic GKI 6.1.99 tree.")
           EOF

@@ -15,6 +15,7 @@
 #include <linux/ktime.h>
 #include <linux/string.h>
 #include <asm/ptrace.h>
+#include <linux/aibridge_compat.h>
 #include <linux/aibridge_telem.h>
 
 #define AIB_TELEM_RING_SIZE 1024

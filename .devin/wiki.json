@@ -1,8 +1,8 @@
 {
-  "repo_notes": "sagit-ai-kernel provides a pure-kernel Linux USB Gadget bridge (f_aibridge.c), CoW process snapshot engine (aibridge_snap.c), per-process clock scaler (aibridge_time.c), Binder UTF-16 AIDL telemetry radar (aibridge_telem.c), MDSS/VirtualDisplay frame & 4x4 grid visual reflex engine (aibridge_frame.c), and a zero-dependency 21-tool Python MCP server (host/aibridge_mcp.py).",
+  "repo_notes": "AIBridge is a universal 3-tier Android bridge and 22-tool MCP server for Android 8-16. Tier 1 provides a portable Linux 4.4-6.6+ kernel USB gadget driver (f_aibridge.c + aibridge_compat.h), CoW snapshot engine (aibridge_snap.c), per-process clock scaler (aibridge_time.c), Binder UTF-16 AIDL radar (aibridge_telem.c), and visual reflex engine (aibridge_frame.c) with an automated kernel patcher (scripts/patch_any_kernel.py). Tier 2/3 provides an architecture-independent Android 8-16 DEX agent (device/AibUniversalAgent.java -> device/prebuilt/aibridge_agent.jar) and flashable Magisk/KernelSU/APatch module builder (scripts/build_universal_module.py) exposed through a unified 22-tool Python MCP server (host/aibridge_mcp.py).",
   "pages": [
-    { "title": "Architecture Overview", "purpose": "Explain EL1 USB IRQ fast path, isolated CPU 7 worker, and CoW page-fault snapshot engine." },
-    { "title": "Host SDK & 21 MCP Tools", "purpose": "Document host/aibridge_client.py, host/aibridge_mcp.py, and host/aibridge_muxd.py." },
-    { "title": "Porting to Other Android Kernels", "purpose": "Guide developers applying kernel_patches/sagit_ai_kernel_final.patch to other DWC3 ConfigFS trees." }
+    { "title": "3-Tier Universal Architecture", "purpose": "Explain Tier 1 EL1 Kernel Mode (Linux 4.4-6.6+), Tier 2 Magisk/KernelSU/APatch Root Module, and Tier 3 Unrooted Android 8-16 Mode." },
+    { "title": "Host SDK & 22 MCP Tools", "purpose": "Document host/aibridge_client.py auto-fallback, host/aibridge_mcp.py, and host/aibridge_muxd.py." },
+    { "title": "Porting to Any Android Kernel (4.4-6.6+)", "purpose": "Guide developers running scripts/patch_any_kernel.py on both Non-GKI MDSS and modern GKI DRM/KMS trees." }
   ]
 }

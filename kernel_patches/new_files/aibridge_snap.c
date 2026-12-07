@@ -30,6 +30,7 @@
 #include <asm/pgtable.h>
 #include <asm/tlbflush.h>
 #include <asm/ptrace.h>
+#include <linux/aibridge_compat.h>
 #include <uapi/linux/aibridge.h>
 
 #define AIB_SNAP_MAX_SLOTS        8
@@ -160,7 +161,7 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 	struct vm_area_struct *vma;
 	u32 tracked = 0;
 
-	down_read(&mm->mmap_sem);
+	aib_mmap_read_lock(mm);
 	for (vma = mm->mmap; vma; vma = vma->vm_next) {
 		unsigned long addr;
 
@@ -204,8 +205,8 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 				addr = next_pmd;
 				continue;
 			}
-			pud = pud_offset(pgd, addr);
-			if (pud_none(*pud) || pud_bad(*pud)) {
+			pud = aib_pud_offset(pgd, addr);
+			if (!pud || pud_none(*pud) || pud_bad(*pud)) {
 				addr = next_pmd;
 				continue;
 			}
@@ -241,7 +242,7 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 		}
 	}
 	flush_tlb_mm(mm);
-	up_read(&mm->mmap_sem);
+	aib_mmap_read_unlock(mm);
 	return tracked;
 }
 
@@ -438,8 +439,8 @@ int aibridge_snap_restore(pid_t tgid, u32 snap_id, u32 flags,
 			memset(kbuf, 0, PAGE_SIZE);
 		}
 
-		if (access_process_vm(leader, slot->nodes[i].vaddr,
-				      kbuf, PAGE_SIZE, 1) == PAGE_SIZE)
+		if (aib_access_process_vm(leader, slot->nodes[i].vaddr,
+					  kbuf, PAGE_SIZE, true) == PAGE_SIZE)
 			restored_pages++;
 	}
 

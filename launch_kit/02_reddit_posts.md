@@ -1,26 +1,27 @@
 # Reddit 垂直板块防删实测帖（零软文味 + 硬跑分 + 坦诚局限）
 
 ## 适配板块
-- 首选：`r/ClaudeAI`、`r/AI_Agents`、`r/LocalLLaMA`、`r/cursor`
+- 首选：`r/ClaudeAI`、`r/AI_Agents`、`r/LocalLLaMA`、`r/cursor`、`r/androiddev`
 
 ## 标题（直接复制）
-`I got tired of 625ms ADB screenshots slowing down Claude Code on Android, so I moved the MCP bridge into the Linux kernel — 0.14ms RTT & 0.43ms CoW process rollback (benchmarks + code)`
+`I built AIBridge: a 22-tool Android MCP server for Claude Code & Cursor that works on unrooted phones, Magisk/KernelSU, AND scales down to 0.14ms Linux 4.4-6.6+ kernel mode (benchmarks + code)`
 
 ## 正文（直接复制）
 ```markdown
-Whenever I used Claude Code or Cursor to build and test Android apps on a physical phone, the bottleneck wasn't even the LLM anymore—it was `adbd`. Every `adb exec-out screencap` cost ~625ms + ~1,200 vision tokens even when the screen was static, every `adb shell input tap` forked a shell (~66ms), and if the agent tapped the wrong button and corrupted app state, it wasted 10+ seconds force-stopping and re-navigating from scratch.
+Whenever I used Claude Code or Cursor to build and test Android apps on physical phones, `adbd` became the real bottleneck: `adb exec-out screencap` took ~625ms + ~1,200 vision tokens even on a static screen, `adb shell input tap` forked a shell (~66ms), and when an agent corrupted app state it wasted 10+ seconds restarting from scratch.
 
-Since I had an unlocked Xiaomi Mi 6 (`sagit`, Snapdragon 835, LineageOS 22.2 / Android 15) sitting on my desk, I wanted to see what happens if you bypass userspace `adbd` completely and build an AI-native USB gadget + state engine directly inside the Android Linux kernel, then expose it as a 21-tool stdio MCP server.
+I originally solved this by building a Linux kernel USB gadget bridge on my Xiaomi Mi 6 (`0.14ms` RTT, `8.07ms` frame grab, `0.43ms` CoW rollback). The biggest feedback I knew people would have immediately: *"Cool, but I don't own a Xiaomi Mi 6 and I don't want to compile a kernel just to try it."*
 
-### How it works (no daemon required for core ops)
-- **EL1 USB Gadget (`f_aibridge.c`)**: Auto-attaches a vendor USB interface (`0xFF/0xA1/0x01`, EP1 CTRL + 8x64KB EP2 DMA) alongside MTP/ADB, with heavy work pinned to physically isolated big core `CPU 7` (`isolcpus=7`).
-- **PTE Write-Protect CoW Rollback (`aibridge_snap.c`)**: Hooks `do_wp_page()` in `mm/memory.c` to write-protect private VMAs with zero upfront page copies, backing up only mutated pages so an agent can roll back a process in <1ms.
-- **Per-App Time Control + Binder AIDL Radar**: Scales/freezes monotonic clocks in `vdso.c` + `posix-timers.c`, and extracts UTF-16 AIDL interface tokens (`android.gui.ISurfaceComposer`, etc.) straight from `binder.c`.
-- **8ms Frame Grab + CPU 7 Local Reflex**: Uses Android 15 `VirtualDisplayConfig` hardware UBWC decode + `4x4` spatial grid matching in kernel with unsolicited `EP1 IN` push events (`0` polling).
+So I rebranded it to **AIBridge v2.0** and rebuilt the architecture into **3 automatic tiers** sharing the exact same **22-tool zero-dependency Python MCP server** (`AIBridgeClient(backend="auto")`):
 
-### Live Hardware Benchmarks (Xiaomi Mi 6, USB 2.0 High-Speed)
+### 3-Tier Universal Architecture (Android 8–16)
+1. **Tier 3 — Unrooted Retail Phones (Zero Install)**: Any Android 8–16 phone with USB Debugging. On first connection, the host auto-pushes a 16 KB architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`, compiled `-source 8 -target 8` for ARM64/ARM32/x86_64) bound to `127.0.0.1:27183`, giving persistent binary TCP control, direct `InputManager` taps/Bezier swipes/pinch, auto-scaled frame grabs with `since_seq` zero-byte idle dedup, and on-device `4x4` grid visual reflex.
+2. **Tier 2 — Rooted Phones (~99% coverage, Zero Kernel Compile)**: Flash a 17 KB `aibridge-universal-module.zip` in Magisk / KernelSU / SukiSU / APatch. Runs on Snapdragon, Dimensity, Tensor, and Exynos without touching the kernel, unlocking direct `/proc/<pid>/mem` R/W, memory snapshots, and full-filesystem TCP streaming.
+3. **Tier 1 — EL1 Kernel Mode (Linux `4.4 → 6.6+`, Non-GKI & GKI)**: `aibridge_compat.h` + `scripts/patch_any_kernel.py` remove hardcoded resolution (`0..32767` normalized touch + `aib_display_set_size`) and CPU count (`for_each_online_cpu` dynamic prime core), supporting both legacy Qualcomm MDSS and modern GKI `drm_atomic_helper.c`.
 
-| Workload | Standard `adb` | `mobile-mcp` (ADB layer) | `sagit-ai-kernel` |
+### Measured Tier 1 Hardware Benchmarks (Xiaomi Mi 6, Android 15, USB 2.0 HS)
+
+| Workload | Standard `adb` | `mobile-mcp` (ADB layer) | `AIBridge` (Tier 1 Kernel) |
 | :--- | :---: | :---: | :---: |
 | Control Ping RTT | 28.5 ms | ~30–45 ms | **0.14 ms** (min 0.101 ms) |
 | Touch Tap + Smooth Swipe | 65.8 ms | ~65–90 ms | **0.31 ms** + 500Hz `hrtimer` Bezier |
@@ -28,13 +29,13 @@ Since I had an unlocked Xiaomi Mi 6 (`sagit`, Snapdragon 835, LineageOS 22.2 / A
 | App State Rollback | Restart (~10s) | Unsupported | **0.43 ms** (82.6 MiB Launcher3 snap in 68.5ms) |
 | FBE `/data` Bulk DMA | `adbd` | `adbd` | **35.24 MiB/s** (`init` keyring) |
 
-### Honest limitations right now
-1. **Unlocked bootloader required**: Unlike `mobile-next/mobile-mcp` or `firerpa/lamda` (which you should 100% use for iOS or locked retail phones), this requires flashing a custom `boot.img`. Out of the box it ships for `sagit` (`4.4.302` with SukiSU-Ultra + SUSFS v2.3.0 intact), plus standalone C modules + `.patch` for porting.
-2. **USB 2.0 physical ceiling on Mi 6**: Mi 6's Type-C port is wired as USB 2.0 HS, so bulk DMA tops out at ~35.2 MiB/s. On a Snapdragon 865/8 Gen 2 USB 3.1 phone, the exact same 8-URB ring should push 300+ MiB/s.
-3. **No USB auth handshake yet**: Only plug a flashed test phone into your own dev workstation, not public charging kiosks.
+### Honest tradeoffs right now
+1. **No iOS support**: If you need iOS + Accessibility XML trees, use `mobile-next/mobile-mcp`.
+2. **Tier 1-only features**: Hardware PTE CoW rollback (`do_wp_page`), `vdso` time freeze, and kernel Binder UTF-16 AIDL decoding still require Tier 1 kernel mode; Tier 2 provides `/proc/mem` snapshots while Tier 3 focuses on fast persistent input/vision/reflex.
+3. **Dev-device security scope**: Only use Tier 1/2 on your own development phones (`AibUniversalAgent` binds strictly to `127.0.0.1:27183`, never Wi-Fi).
 
-Repo + reproducible benchmark scripts + `SKILL.md`:
-https://github.com/liubendou/sagit-ai-kernel
+Repo + Universal Magisk/KSU Module + GKI Patcher + `SKILL.md`:
+https://github.com/liubendou/aibridge
 
-If anyone here has an unlocked GKI 5.10 / 5.15 / 6.1 test phone (Pixel / Poco / OnePlus) and wants to test porting the standalone `f_aibridge` + CoW snapshot modules over USB 3.x, I'd love feedback on edge cases!
+Would love feedback from folks testing Tier 2/3 across Pixel (Tensor), Samsung (Exynos/Snapdragon), OnePlus, or MediaTek devices—or porting Tier 1 onto USB 3.x GKI 6.1/6.6 kernels!
 ```

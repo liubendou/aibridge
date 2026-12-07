@@ -20,6 +20,7 @@
 #include <linux/mutex.h>
 #include <linux/atomic.h>
 #include <linux/ktime.h>
+#include <linux/aibridge_compat.h>
 #include <linux/aibridge_frame.h>
 
 #define AIB_FRAME_MAX_BYTES (2 * 1024 * 1024)
@@ -275,11 +276,18 @@ static ssize_t aib_frame_write(struct file *filp, const char __user *ubuf,
 	return count;
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0)
+static const struct proc_ops aib_frame_fops = {
+	.proc_write  = aib_frame_write,
+	.proc_lseek  = noop_llseek,
+};
+#else
 static const struct file_operations aib_frame_fops = {
 	.owner  = THIS_MODULE,
 	.write  = aib_frame_write,
 	.llseek = noop_llseek,
 };
+#endif
 
 int aibridge_frame_init(void (*tap_cb)(int x, int y),
 			void (*async_cb)(const struct aib_async_event *ev))

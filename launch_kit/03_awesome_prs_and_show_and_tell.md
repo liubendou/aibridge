@@ -3,12 +3,12 @@
 ## 1. `punkpeye/awesome-mcp-servers`（98.9k Stars，分类：`Embedded System` 或 `Developer Tools`）
 - **插入的一行格式**：
 ```markdown
-- [liubendou/sagit-ai-kernel](https://github.com/liubendou/sagit-ai-kernel) 🐍 🏎️ 🐧 - Kernel-level Android USB gadget bridge and 21-tool MCP server delivering 0.14ms RTT, 8ms frame capture, Copy-on-Write process rollback, per-app time dilation, and Binder AIDL tracing.
+- [liubendou/aibridge](https://github.com/liubendou/aibridge) 🐍 🏎️ 🐧 - Universal 3-tier Android bridge and 22-tool MCP server for Android 8–16 (unrooted DEX, Magisk/KernelSU/APatch module, and Linux 4.4–6.6+ EL1 kernel USB delivering 0.14ms RTT, 8ms frame grab, and 0.43ms CoW process rollback).
 ```
-- **PR Title**：`Add sagit-ai-kernel (Kernel-level Android USB MCP server)`
+- **PR Title**：`Add AIBridge (Universal 3-tier Android & Linux 4.4-6.6+ kernel MCP server)`
 - **PR Body**：
 ```markdown
-Adds `sagit-ai-kernel`, an open-source kernel-space Android USB bridge and zero-dependency 21-tool Python stdio MCP server (`host/aibridge_mcp.py`) for controlling, snapshotting/rolling back, and tracing physical Android hardware at sub-millisecond latency.
+Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-tool Python stdio MCP server (`host/aibridge_mcp.py`) supporting Android 8–16 across three automatic tiers: zero-install unrooted DEX mode, a universal Magisk/KernelSU/APatch root module, and a portable Linux 4.4–6.6+ EL1 USB gadget kernel mode (`0.14ms` RTT, `8.07ms` frame capture, `0.43ms` CoW rollback).
 - License: MIT / GPL-2.0
 - Tested with Claude Code, Cursor, Codex, and Antigravity.
 ```
@@ -18,7 +18,7 @@ Adds `sagit-ai-kernel`, an open-source kernel-space Android USB bridge and zero-
 ## 2. `sickn33/agentic-awesome-skills`（50.9k Stars）& `VoltAgent/awesome-agent-skills`
 - **插入的一行格式**：
 ```markdown
-- **[sagit-ai-kernel](https://github.com/liubendou/sagit-ai-kernel)** (`npx skills add liubendou/sagit-ai-kernel`) - Sub-millisecond kernel-level Android control, 8ms screen capture, and Copy-on-Write process rollback skill for Claude Code, Cursor, Codex, and Antigravity.
+- **[AIBridge](https://github.com/liubendou/aibridge)** (`npx skills add liubendou/aibridge`) - Universal 3-tier Android control skill & 22-tool MCP server (unrooted Android 8–16, Magisk/KernelSU module, and 0.14ms Linux 4.4–6.6+ EL1 kernel USB with CoW process rollback).
 ```
 
 ---
@@ -26,7 +26,7 @@ Adds `sagit-ai-kernel`, an open-source kernel-space Android USB bridge and zero-
 ## 3. `ComposioHQ/awesome-claude-skills`（81.1k Stars）
 - **插入的一行格式**：
 ```markdown
-- [sagit-ai-kernel](https://github.com/liubendou/sagit-ai-kernel) - Let Claude Code drive physical Android hardware via a pure-kernel USB bridge (0.14ms RTT, 8ms frame grab, 0.43ms process rollback, and 21 MCP tools).
+- [AIBridge](https://github.com/liubendou/aibridge) - Let Claude Code drive any Android 8–16 phone via a 22-tool MCP server (auto-adapting across unrooted DEX, Magisk/KernelSU/APatch, and 0.14ms EL1 kernel USB with 0.43ms CoW rollback).
 ```
 
 ---
@@ -34,7 +34,7 @@ Adds `sagit-ai-kernel`, an open-source kernel-space Android USB bridge and zero-
 ## 4. `Arindam200/awesome-ai-apps`（17.3k Stars）
 - **插入的一行格式**：
 ```markdown
-- **[sagit-ai-kernel](https://github.com/liubendou/sagit-ai-kernel)** - AI-native Linux kernel USB gadget + 21-tool MCP server that replaces slow ADB loops on physical Android devices (77x faster frame capture + CoW time-travel process rollback).
+- **[AIBridge](https://github.com/liubendou/aibridge)** - Universal Android 8–16 bridge & 22-tool MCP server replacing slow ADB loops across unrooted phones, Magisk/KernelSU root modules, and Linux 4.4–6.6+ kernels.
 ```
 
 ---
@@ -42,22 +42,21 @@ Adds `sagit-ai-kernel`, an open-source kernel-space Android USB bridge and zero-
 ## 5. `WenyuChiou/awesome-agentic-ai-zh`（9.2k Stars，中文 Agent 合集）
 - **插入的一行格式**：
 ```markdown
-- [sagit-ai-kernel](https://github.com/liubendou/sagit-ai-kernel) - 绕过传统 ADB 的 Android 内核级 USB 直通桥与 21 工具 MCP / Skill（0.14ms 控制延迟、8ms 抓屏、0.43ms 写时复制进程状态回滚与 Binder 接口解析）。
+- [AIBridge](https://github.com/liubendou/aibridge) - 覆盖免 Root、Magisk/KernelSU 通用模块与 Linux 4.4–6.6+ 内核直通的三层全机型 Android 22 工具 MCP / Skill（最高 0.14ms 控制延迟、8ms 抓屏与 0.43ms CoW 进程状态回滚）。
 ```
 
 ---
 
 ## 6. 顶流宿主仓库 `Show and Tell` 讨论帖（发在 `modelcontextprotocol/servers` Discussions）
-- **Title**：`Show & Tell: Kernel-Space Android USB MCP Server (0.14ms RTT + CoW Process Rollback)`
+- **Title**：`Show & Tell: AIBridge – Universal 3-Tier Android MCP Server (Unrooted, Magisk/KSU & 0.14ms Linux 4.4-6.6+ Kernel Mode)`
 - **Body**：
 ```markdown
-Sharing an experiment pushing MCP below userspace on Android: **sagit-ai-kernel** (`https://github.com/liubendou/sagit-ai-kernel`).
+Sharing **AIBridge v2.0** (`https://github.com/liubendou/aibridge`), a zero-dependency 22-tool Python stdio MCP server (`host/aibridge_mcp.py`) designed to eliminate slow ADB polling loops when AI coding agents test physical Android hardware.
 
-Most mobile MCP servers wrap `adb shell` + `screencap` (~625ms/frame). By implementing a dedicated ConfigFS DWC3 USB function (`f_aibridge.c`) pinned to an isolated big core (`CPU 7`) and hooking `do_wp_page()`, `vdso.c`, and `binder.c`, our zero-dependency Python stdio MCP server (`host/aibridge_mcp.py`, 21 tools) achieves:
-- `0.14 ms` control ping RTT & `0.31 ms` touch injection + 500 Hz `hrtimer` Bezier/pinch gestures
-- `8.07 ms` frame capture (`0.21 ms` / `0 bytes` when unchanged) + `< 50 us` in-kernel `4x4` spatial grid reflex
-- `0.43 ms` Copy-on-Write process rollback (`aib_snap_create` / `aib_snap_restore`)
-- Multi-client sharing via `host/aibridge_muxd.py`
+A single `AIBridgeClient(backend="auto")` interface automatically adapts across three tiers:
+1. **Tier 3 (Unrooted Android 8–16)**: Zero-install 16 KB architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`) over a persistent loopback TCP binary protocol (`127.0.0.1:27183`) with `since_seq` zero-byte idle frame dedup and on-device `4x4` grid visual reflex.
+2. **Tier 2 (Rooted Phones — Zero Kernel Compile)**: Flashable 17 KB Magisk/KernelSU/SukiSU/APatch module adding `/proc/<pid>/mem` R/W and memory snapshots across Snapdragon, Dimensity, Tensor, and Exynos.
+3. **Tier 1 (EL1 Kernel Mode — Linux `4.4 → 6.6+`, Non-GKI & GKI)**: Automated `scripts/patch_any_kernel.py` + `aibridge_compat.h` delivering `0.14 ms` USB RTT, `0.31 ms` 500 Hz `hrtimer` Bezier/pinch gestures, `8.07 ms` frame capture (`0.21 ms / 0 B` idle), `0.43 ms` CoW process rollback, per-app time freeze, and UTF-16 Binder AIDL tracing.
 
-All C kernel modules and Python MCP code are open-source!
+All C kernel modules, Java universal agent, and Python MCP code are open-source!
 ```

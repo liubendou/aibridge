@@ -2,23 +2,26 @@
 
 ## Common Commands (Run Directly)
 - Install Python CLI & MCP entrypoints: `pip install -e .`
-- Non-interactive device health check: `python3 host/aibridge_client.py sysinfo --json --yes`
-- Run live vs-ADB benchmark: `python3 benchmarks/run_vs_adb_benchmark.py --json --yes`
-- Start multi-client USB multiplexer: `python3 host/aibridge_muxd.py &`
-- Run full v5 hardware regression suite: `python3 scripts/verify_v5_upgrades.py`
-- Incremental kernel build (~11s): `./scripts/build_kernel.sh`
+- Auto-detect active tier (`kernel_usb` / `universal_root` / `universal_shell`) & health check: `python3 host/aibridge_client.py sysinfo --json --yes`
+- Run live vs-ADB benchmark on any connected Android phone: `python3 benchmarks/run_vs_adb_benchmark.py --json --yes`
+- Start multi-client USB multiplexer (Tier 1): `python3 host/aibridge_muxd.py &`
+- Dry-run universal kernel patcher on any Linux 4.4–6.6+ tree: `python3 scripts/patch_any_kernel.py /path/to/kernel --dry-run --json --yes`
+- Build universal Magisk/KernelSU/SukiSU/APatch zip (Tier 2): `python3 scripts/build_universal_module.py`
+- Run full Tier 1 v5 hardware regression suite: `python3 scripts/verify_v5_upgrades.py`
+- Incremental kernel build (Mi 6 reference tree, ~14s): `./scripts/build_kernel.sh`
 - Zero-flash RAM boot test: `./scripts/flash_boot_safe.sh --ram-boot out/boot_ai_final.img`
 
 ## Directory Map
-- `host/`: Zero-dependency Python `libusb` SDK (`aibridge_client.py`), 21-tool MCP server (`aibridge_mcp.py`), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and Zero-ADB workspace sync (`pc_workspace_sync.py`).
-- `kernel_patches/`: Portable standalone kernel modules (`new_files/`) and unified patch (`sagit_ai_kernel_final.patch`).
-- `device/`: Android 15 `VirtualDisplayConfig` hardware frame feeder (`AibFrameFeeder.java`) and boot auto-start script (`aibridge_boot_service.sh`).
+- `host/`: Zero-dependency 3-tier auto-detecting Python SDK (`aibridge_client.py`), 22-tool MCP server (`aibridge_mcp.py`), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
+- `device/`: Architecture-independent Android 8–16 universal DEX agent (`AibUniversalAgent.java`, prebuilt `prebuilt/aibridge_agent.jar`), Android 15 hardware frame feeder (`AibFrameFeeder.java`), and dynamic prime-core boot service (`aibridge_boot_service.sh`).
+- `kernel_patches/`: Portable Linux 4.4–6.6+ compat header (`new_files/aibridge_compat.h`), standalone EL1 kernel modules (`new_files/`), and universal kernel patch (`aibridge_universal_kernel.patch`).
+- `scripts/`: Automated GKI & Non-GKI kernel patcher (`patch_any_kernel.py`), Magisk/KernelSU/APatch module packager (`build_universal_module.py`), safe flash/RAM-boot/restore scripts, and verification suites.
 - `benchmarks/`: Reproducible side-by-side latency & throughput benchmarks against standard `adb`.
-- `skills/sagit-ai-kernel/`: Distributable Agent Skill (`npx skills add liubendou/sagit-ai-kernel`).
-- `scripts/`: Safe flash/RAM-boot/restore scripts and live hardware verification suites.
+- `skills/aibridge/`: Distributable Agent Skill (`npx skills add liubendou/aibridge`).
 
 ## Engineering Guardrails
 - Keep all CLI commands compatible with `--json` and `-y` / `--yes` / `--non-interactive`.
 - Keep `host/aibridge_mcp.py` `stdout` strictly pure JSON-RPC 2.0 frames (route any diagnostic logs to `stderr`).
-- Always verify kernel changes via `--ram-boot` before writing to `/dev/block/sde40`.
-- Whenever UAPI opcodes or MCP tool schemas change, update `README.md`, `README.zh-CN.md`, and `skills/sagit-ai-kernel/SKILL.md` together.
+- Keep `device/prebuilt/aibridge_agent.jar` compiled with `-source 8 -target 8` DEX bytecode so it runs across ARM64, ARM32, and x86_64 Android 8–16 phones without recompilation.
+- Always verify kernel changes via `--ram-boot` before writing to a boot partition.
+- Whenever UAPI opcodes or MCP tool schemas change, update `README.md`, `README.zh-CN.md`, and `skills/aibridge/SKILL.md` together.

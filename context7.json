@@ -1,13 +1,15 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "sagit-ai-kernel",
-  "description": "Open-source C and Python kernel-level USB gadget bridge, Copy-on-Write process rollback engine, and 21-tool MCP server (`sagit-ai-kernel`) for AI agents controlling physical Android hardware without ADB bottlenecks.",
-  "folders": ["host", "kernel_patches", "benchmarks", "skills"],
-  "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump"],
+  "projectTitle": "AIBridge",
+  "description": "Open-source universal Android bridge, Linux 4.4-6.6+ kernel USB gadget driver, Magisk/KernelSU/APatch module, and 22-tool MCP server (`aibridge`) for AI coding agents driving any Android 8-16 phone.",
+  "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts"],
+  "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump", "dist"],
   "excludeFiles": [],
   "rules": [
     "Always invoke CLI commands with --json --yes for non-interactive machine-readable output.",
+    "Use AIBridgeClient(backend='auto') to automatically select Tier 1 EL1 Kernel USB, Tier 2 Universal Root, or Tier 3 Unrooted Shell mode on any Android 8-16 device.",
     "Use since_seq with aib_frame_grab or arm aib_reflex_arm + aib_wait_async_event instead of busy-polling full screen captures.",
-    "Start host/aibridge_muxd.py when sharing the USB interface across multiple concurrent host processes."
+    "Call aib_display_set_size(width, height) when adapting to non-1080p or foldable displays.",
+    "Use scripts/patch_any_kernel.py --dry-run --json --yes before applying Tier 1 kernel patches to any Linux 4.4-6.6+ tree."
   ]
 }
