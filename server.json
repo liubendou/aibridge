@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.liubendou/aibridge",
-  "description": "Zero-pitfall 2026 Android indie dev studio & 32-tool MCP server across 4 editions: Virtual (AVD/Redroid + VM snapshots), Lite (Locked-BL Unrooted + Wi-Fi wireless), Root (17KB Magisk/KSU), and Kernel (0.14ms EL1 USB).",
-  "version": "3.2.0",
+  "description": "Zero-pitfall 2026 Android indie dev studio, 60-library OSS arsenal (UI/Animation/Motion/Audio/AI) & 33-tool MCP server across 4 editions: Virtual (AVD/Redroid + VM snapshots), Lite (Locked-BL Unrooted + Wi-Fi wireless), Root (17KB Magisk/KSU), and Kernel (0.14ms EL1 USB).",
+  "version": "3.3.0",
   "repository": {
     "url": "https://github.com/liubendou/aibridge",
     "source": "github"
@@ -11,7 +11,7 @@
     {
       "registry_name": "pypi",
       "name": "aibridge",
-      "version": "3.2.0",
+      "version": "3.3.0",
       "runtime": "python"
     }
   ]

@@ -1,11 +1,11 @@
 ---
 name: aibridge
-description: Zero-pitfall 2026 Android indie dev studio & 32-tool MCP server across 4 editions: Virtual (AVD/Redroid + 1-2s VM snapshots), Lite (Locked-BL Unrooted + Wi-Fi wireless + OEM fallback), Root (17KB Magisk/KSU), and Kernel (0.14ms EL1 USB).
+description: Zero-pitfall 2026 Android indie dev studio, 60-library OSS arsenal (UI/Animation/Motion/Micro-UX/Audio/AI) & 33-tool MCP server across 4 editions: Virtual (AVD/Redroid + 1-2s VM snapshots), Lite (Locked-BL Unrooted + Wi-Fi wireless + OEM fallback), Root (17KB Magisk/KSU), and Kernel (0.14ms EL1 USB).
 ---
 
-# AIBridge Skill (4 Editions · 32 MCP Tools)
+# AIBridge Skill (4 Editions · 60-Lib OSS Arsenal · 33 MCP Tools)
 
-`AIBridge` gives AI coding agents (Claude Code, Cursor, Codex, Windsurf, Antigravity, Cline, OpenClaw) a unified **32-tool MCP interface** built around **Fast · Comprehensive · Accurate · Safe** 2026 Android development across **4 standard editions**:
+`AIBridge` gives AI coding agents (Claude Code, Cursor, Codex, Windsurf, Antigravity, Cline, OpenClaw) a unified **33-tool MCP interface** built around **Fast · Comprehensive · Accurate · Safe** 2026 Android development, a **60-library 2026 OSS Arsenal (`aib_oss_catalog` + 8 `--packs`)**, and **4 standard editions**:
 
 | Edition | Target Devices | Setup Required | Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -34,17 +34,20 @@ python3 scripts/aib_vm.py snapshot-save --serial emulator-5554 --tag clean_state
 
 # 4. Run zero-pitfall environment doctor (zero-sudo JDK 21 + daemon cleaner + VM & mirror check)
 python3 scripts/aib_doctor.py --auto-fix --json --yes
+# 5. Recommend or inject 60+ 2026 UI/Animation/Micro-UX/Audio/AI libraries into any project
+python3 scripts/aib_catalog.py recommend --prompt "Podcast app with frosted glass, haptics, and waveform" --json --yes
+python3 scripts/aib_catalog.py install --project ./MyApp --packs ui_delight,motion_fx,micro_ux,audio_pro --json --yes
 ```
 
-## MCP Registration (32 Tools)
+## MCP Registration (33 Tools)
 
 ```bash
 pip install -e .
 claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
-Exposed tools (`serverInfo.name = "aibridge"`, `v3.2.0`):
-- **Zero-Pitfall Starter, Security, 16KB Binary & Virtual VM Edition (5)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_security_audit`, `aib_apk_audit`, `aib_vm_manage`
+Exposed tools (`serverInfo.name = "aibridge"`, `v3.3.0`):
+- **Zero-Pitfall Starter, 60-Lib OSS Arsenal, 24-Point Audit, 16KB Binary & Virtual VM Edition (6)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_oss_catalog`, `aib_security_audit`, `aib_apk_audit`, `aib_vm_manage`
 - **Android Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
 - **System & Display (2)**: `aib_sysinfo`, `aib_display_set_size`
 - **Input & Gestures (3)**: `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`

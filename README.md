@@ -1,33 +1,57 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>Zero-Pitfall 2026 Android Indie Dev Studio &amp; 32-Tool MCP Server (4 Editions: Virtual AVD/Redroid · Lite Locked-BL Unrooted · Root Magisk/KSU · 0.14 ms Kernel) — Fast · Comprehensive · Accurate · Safe</strong></p>
+  <p><strong>Zero-Pitfall 2026 Android Indie Dev Studio, 60-Library OSS Arsenal &amp; 33-Tool MCP Server (4 Editions: Virtual AVD/Redroid · Lite Locked-BL Unrooted · Root Magisk/KSU · 0.14 ms Kernel) — Fast · Comprehensive · Accurate · Safe</strong></p>
 
   <p>
     <a href="https://github.com/liubendou/aibridge/releases"><img src="https://img.shields.io/github/v/release/liubendou/aibridge" alt="Release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv2%20%2F%20MIT-blue.svg" alt="License"></a>
-    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-32%20Tools-green.svg" alt="MCP"></a>
+    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-33%20Tools-green.svg" alt="MCP"></a>
+    <a href="docs/OSS_LIBRARY_ARSENAL.md"><img src="https://img.shields.io/badge/2026%20OSS%20Arsenal-60%20Libs-blue.svg" alt="60 Libs"></a>
     <a href="README.zh-CN.md">简体中文</a>
   </p>
 
   <img src="./assets/before-after-demo.gif" alt="Before and After: Standard ADB vs AIBridge Live Benchmark" width="880">
 </div>
 
-**AIBridge v3.2** is an open-source **Zero-Pitfall 2026 Android Indie Dev Studio** and **32-tool Model Context Protocol (MCP) server** designed around **Fast · Comprehensive · Accurate · Safe** Android development so even first-time builders avoid environment traps, version conflicts, blind AI rewrites, and security/store-rejection bugs. It integrates a zero-sudo JDK 21 / SDK / daemon RAM / mirror environment doctor (`aib_env_doctor`), a 2-second Golden Version Matrix Compose + Material 3 + Edge-to-Edge + Android 16/17 scaffolder (`aib_project_scaffold`, verified live on Gradle 9.2 + AGP 9.0.1), a 20-point static security, concurrency, privacy & Android 14–17 pitfall auditor (`aib_security_audit`), a pure-Python ELF64 16KB memory page-alignment & APK/AAB release checker (`aib_apk_audit`), a 20-pitfall playbook ([ANDROID_PITFALL_PLAYBOOK.md](./docs/ANDROID_PITFALL_PLAYBOOK.md)), the Indie-4 spec-first workflow (`skills/android-indie-flow/`), curated official Google `android/skills` syncing, 5 Gradle/APK/UI-tree/Logcat dev-loop tools, and 22 device bridge primitives spanning **4 standard editions** (`AIBridgeClient(backend="auto")` across **Virtual** AVD/Redroid with 1–2s VM snapshots via `aib_vm_manage`, **Lite** locked-BL unrooted Android 8–16 USB/Wi-Fi DEX with OEM fallback, **Root** 17 KB Magisk/KernelSU/SukiSU/APatch universal module, and **Kernel** Linux `4.4 → 6.6+` EL1 USB at `0.14 ms` RTT, `8.07 ms` frame capture, and `0.43 ms` CoW rollback). Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
+**AIBridge v3.3** is an open-source **Zero-Pitfall 2026 Android Indie Dev Studio**, **60-Library Open-Source Arsenal & Auto-Injector**, and **33-tool Model Context Protocol (MCP) server** designed around **Fast · Comprehensive · Accurate · Safe** Android development so even first-time builders avoid environment traps, outdated Maven coordinates, blind AI rewrites, and security/store-rejection bugs. It integrates a zero-sudo JDK 21 / SDK / daemon RAM / mirror environment doctor (`aib_env_doctor`), a 2-second Golden Version Matrix Compose + Material 3 + Edge-to-Edge + Android 16/17 scaffolder with one-command OSS packs (`aib_project_scaffold`), a curated 60-library 2026 UI/Animation/Motion/Micro-Interaction/Audio/AI catalog & idempotent injector (`aib_oss_catalog` — see [OSS_LIBRARY_ARSENAL.md](./docs/OSS_LIBRARY_ARSENAL.md)), a 24-point static security, concurrency, Compose stability, audio leak, privacy & Android 14–17 pitfall auditor (`aib_security_audit`), a pure-Python ELF64 16KB memory page-alignment & APK/AAB release checker (`aib_apk_audit`), a 20-pitfall playbook ([ANDROID_PITFALL_PLAYBOOK.md](./docs/ANDROID_PITFALL_PLAYBOOK.md)), the Indie-4 spec-first workflow (`skills/android-indie-flow/`), curated official Google `android/skills` syncing, 5 Gradle/APK/UI-tree/Logcat dev-loop tools, and 22 device bridge primitives spanning **4 standard editions** (`AIBridgeClient(backend="auto")` across **Virtual** AVD/Redroid with 1–2s VM snapshots via `aib_vm_manage`, **Lite** locked-BL unrooted Android 8–16 USB/Wi-Fi DEX with OEM fallback, **Root** 17 KB Magisk/KernelSU/SukiSU/APatch universal module, and **Kernel** Linux `4.4 → 6.6+` EL1 USB at `0.14 ms` RTT, `8.07 ms` frame capture, and `0.43 ms` CoW rollback). Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
+
+---
+
+## 2026 Open-Source Library Arsenal (60 Verified Libraries · 8 One-Click Packs)
+
+Stop letting AI hallucinate dead Accompanist modules, deprecated ExoPlayer 2, or mismatched Maven coordinates. **`aib_oss_catalog`** ([full 60-library matrix](./docs/OSS_LIBRARY_ARSENAL.md)) recommends and idempotently injects 2026-verified dependencies into `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`, and `settings.gradle.kts` — plus drops in runnable Kotlin micro-interaction (`MicroMotion.kt`), lifecycle-safe audio (`UiSoundEngine.kt`), and expressive motion (`ExpressiveTokens.kt`) starters:
+
+| Preset Pack (`--packs`) | Included Highlights (2026 Latest Stable) |
+| :--- | :--- |
+| **`ui_delight`** | **Haze 2.1** frosted glass, **Squircle 2.0** Apple-curvature corners, **Lucide** 1,500+ icons, **Sonner** stacked toasts, **MaterialKolor 6.1**, **SplashScreen 1.2** + `ExpressiveTokens.kt` |
+| **`motion_fx`** | **Lottie Compose 6.7**, **Konfetti 2.2** particles, **Compose Shimmer 1.5**, **Graphics Shapes 1.1** morphing, **Orbital 0.4** shared transitions (plus **Rive 11.17**, **Compottie 2.3**, **Backdrop 2.0** AGSL Liquid Glass) |
+| **`micro_ux`** | **Reorderable 3.1** drag-sort, **Swipe2 1.3**, **Cascade 2.3**, **DynamicAnimation 1.1**, **Immutable Collections 0.5** + runnable **`MicroMotion.kt`** (`pressBounce`, `shakeOnTrigger`, `HapticPreset`) |
+| **`audio_pro`** | **Media3 1.11** (ExoPlayer + Native Compose UI + Session + Transformer/Effect/HLS), **Compose AudioWaveform 1.1**, **Oboe 1.11** C++ low-latency, **Vosk 0.3.75** offline ASR + **`UiSoundEngine.kt`** |
+| **`ai_chat` / `data_pro` / `media_camera` / `perf_qa`** | **Markdown M3**, **Ktor 3.4**, **Vico 3.4** charts, **Calendar 2.10**, **Room 2.8**, **DataStore 1.3**, **Coil 3.7**, **Telephoto 0.19**, **CameraX Compose 1.7**, **Quickie**, **LiteRT 2.4**, **MediaPipe GenAI**, **MapLibre 13.8**, **ProfileInstaller 1.4**, **LeakCanary 2.14**, **Turbine 1.2** |
+
+```bash
+# Scaffold a polished Android app with UI Glass, Motion FX, Tactile Micro-UX & Pro Audio in 2 seconds:
+python3 scripts/aib_scaffold.py --name SonicGlass --package com.indie.sonicglass --out ./SonicGlass --packs ui_delight,motion_fx,micro_ux,audio_pro --json --yes
+
+# Or ask the recommender & inject into any existing Android project:
+python3 scripts/aib_catalog.py recommend --prompt "Podcast app with frosted glass, haptics, and waveform" --json --yes
+python3 scripts/aib_catalog.py install --project ./MyApp --packs ui_delight,micro_ux,audio_pro --json --yes
+```
 
 ---
 
 ## 4 Pillars of Zero-Pitfall Android Development (Fast · Comprehensive · Accurate · Safe)
 
-| Pillar | What Pitfall It Eliminates | Built-In `AIBridge v3.2` Tooling |
+| Pillar | What Pitfall It Eliminates | Built-In `AIBridge v3.3` Tooling |
 | :--- | :--- | :--- |
 | **Fast** | JRE-only `javac` mismatch, JDK 25 vs Gradle 8 crashes, Gradle Daemon RAM pile-up, slow Maven downloads | **`aib_env_doctor(auto_fix=True)`** (zero-sudo Temurin JDK 21 + zombie daemon cleaner + Aliyun latency probe) + **`aib_project_scaffold`** (2s Golden Matrix Compose+M3+Android 16/17 project) + `error_signature` build-loop circuit breaker |
 | **Comprehensive** | Android 14–17 FGS/reflection/large-screen breaks, Edge-to-Edge overlap, `collectAsState` background drain, Nav2/Nav3 mixing, China privacy SDK-before-consent redline | **[2026 Playbook](./docs/ANDROID_PITFALL_PLAYBOOK.md)** + **`sync_official_android_skills.py`** (official Google `jetpack-compose-performance`, `navigation-3`, `edge-to-edge`, `testing-setup`, `anr-audit-and-fix`) + starter `PrivacyConsentGate.kt` |
 | **Accurate** | AI blind-coding the wrong app, `GlobalScope`/`!!`/swallowed `CancellationException`, fake `Context` mock tests | **`android-indie-flow`** (6-question interview → 1-page `APP_SPEC.md` sign-off before coding) + live-compiled Golden Version Catalog + **`aib_ui_tree` + `aib_frame_grab`** dual verification |
-| **Safe** | Leaked API keys / `.jks` keystores, 4KB `.so` Play Store 16KB rejection, cleartext HTTP, exported components, R8 Release crashes | **`aib_security_audit`** (20-point `0–100` static audit) + **`aib_apk_audit`** (pure-Python ELF64 16KB page-alignment & APK/AAB asset scanner) + **Virtual** 1–2s VM snapshots (`aib_vm_manage`) & **Root / Kernel** `aib_snap_create/restore` rollback |
+| **Safe** | Leaked API keys / `.jks` keystores, 4KB `.so` Play Store 16KB rejection, audio/media leaks, unstable Compose UiState, R8 Release crashes | **`aib_security_audit`** (24-point `0–100` static audit) + **`aib_apk_audit`** (pure-Python ELF64 16KB page-alignment & APK/AAB asset scanner) + **Virtual** 1–2s VM snapshots (`aib_vm_manage`) & **Root / Kernel** `aib_snap_create/restore` rollback |
 
 ---
 
-## 4 Editions — One Unified 32-Tool MCP (Zero Phone → Locked-BL → Root → Kernel)
+## 4 Editions — One Unified 33-Tool MCP (Zero Phone → Locked-BL → Root → Kernel)
 
 `AIBridgeClient(backend="auto")` automatically detects your environment and selects the best edition with **zero code changes**:
 
@@ -47,7 +71,7 @@
 | **10-Step Perceive-and-Tap Loop** | `6,912 ms` (`screencap` + `input tap` × 10) | **`89 ms`** (**77.6× faster**; `< 0.05 ms` on-device reflex) |
 | **Idle Screen Polling Overhead** | `625.4 ms` + ~1.5 MB PNG + ~1,200 VLM tokens/poll | **`0.21 ms` + `0 bytes` + `0 tokens`** when frame unchanged |
 | **App State Recovery on Bad Input** | Force-stop, relaunch, re-navigate (`8–15 s`) | **`0.43 ms` CoW rollback (`Kernel`) / `/proc/mem` (`Root`) / 1–2s VM snapshots (`Virtual`)** |
-| **Multi-Device Portability** | Per-action `adb shell` forks on every phone | **One 32-tool MCP across Build/QA & 4 Editions (`Virtual` · `Lite` · `Root` · `Kernel`)** |
+| **Multi-Device Portability** | Per-action `adb shell` forks on every phone | **One 33-tool MCP across 60-Lib Arsenal, Build/QA & 4 Editions (`Virtual` · `Lite` · `Root` · `Kernel`)** |
 
 ---
 
@@ -55,7 +79,7 @@
 
 Paste this prompt directly into **Claude Code**, **Cursor**, **Codex**, or **Antigravity**:
 
-> Help me install and configure `https://github.com/liubendou/aibridge`, register its 32-tool MCP server, and run `python3 host/aibridge_client.py sysinfo --json --yes` to auto-detect my connected Android phone or emulator.
+> Help me install and configure `https://github.com/liubendou/aibridge`, register its 33-tool MCP server, and run `python3 host/aibridge_client.py sysinfo --json --yes` to auto-detect my connected Android phone or emulator.
 
 Or install from the terminal in one command:
 
@@ -63,7 +87,7 @@ Or install from the terminal in one command:
 # Option A: Install as an Agent Skill (skills.sh compatible)
 npx skills add liubendou/aibridge
 
-# Option B: Install Python CLI & register 32-tool MCP server into Claude Code
+# Option B: Install Python CLI & register 33-tool MCP server into Claude Code
 pip install -e . && claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
@@ -140,8 +164,8 @@ Add to `.mcp.json`, `~/.cursor/mcp.json`, or Antigravity MCP settings:
 }
 ```
 
-Exposes **32 tools** (5 zero-pitfall/VM + 5 Android build/QA + 22 device bridge):
-- **Zero-Pitfall Starter, Security, 16KB Binary & VM Edition (5)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_security_audit`, `aib_apk_audit`, `aib_vm_manage`
+Exposes **33 tools** (6 zero-pitfall/OSS-arsenal/VM + 5 Android build/QA + 22 device bridge):
+- **Zero-Pitfall Starter, 60-Lib OSS Arsenal, 24-Point Audit, 16KB Binary & VM Edition (6)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_oss_catalog`, `aib_security_audit`, `aib_apk_audit`, `aib_vm_manage`
 - **Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
 - **4-Edition Device Bridge (22)**: `aib_sysinfo`, `aib_display_set_size`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
 

@@ -9,8 +9,10 @@
 - Start multi-client USB multiplexer (`Kernel` Edition): `python3 host/aibridge_muxd.py &`
 - Dry-run universal kernel patcher on any Linux 4.4–6.6+ tree: `python3 scripts/patch_any_kernel.py /path/to/kernel --dry-run --json --yes`
 - Zero-pitfall Android env doctor (auto-fixes missing JDK 21 with zero sudo): `python3 scripts/aib_doctor.py --auto-fix --json --yes`
-- Scaffold a 100/100 audited Compose+M3+Edge-to-Edge app in 2s: `python3 scripts/aib_scaffold.py --name MyApp --package com.indie.myapp --out ./MyApp --json --yes`
-- Run 20-point 2026 Android security/concurrency/privacy/Android 14–17 audit: `python3 scripts/aib_security_audit.py ./MyApp --json --yes`
+- Scaffold a 100/100 audited Compose+M3+Edge-to-Edge app in 2s (with optional OSS packs): `python3 scripts/aib_scaffold.py --name MyApp --package com.indie.myapp --out ./MyApp --packs ui_delight,motion_fx,micro_ux,audio_pro --json --yes`
+- Recommend or inject 60+ 2026 Android/Compose OSS libraries (UI/Glass/Animation/Micro-UX/Audio/AI): `python3 scripts/aib_catalog.py recommend --prompt "..." --json --yes` / `python3 scripts/aib_catalog.py install --project ./MyApp --packs ui_delight,micro_ux,audio_pro --json --yes`
+- Run 24-point 2026 Android security/concurrency/perf/audio-leak/privacy/Android 14–17 audit: `python3 scripts/aib_security_audit.py ./MyApp --json --yes`
+- Run full Python studio regression suite: `python3 -m unittest discover -s tests -v`
 - Run pure-Python 16KB ELF64 page-alignment & release APK/AAB binary audit: `python3 scripts/aib_apk_check.py ./MyApp/app/build/outputs/apk/debug/app-debug.apk --json --yes`
 - Sync curated official Google Android skills (`android/skills`, Apache-2.0): `python3 scripts/sync_official_android_skills.py --json --yes`
 - Build universal Magisk/KernelSU/SukiSU/APatch zip (`Root` Edition): `python3 scripts/build_universal_module.py`
@@ -19,10 +21,11 @@
 - Zero-flash RAM boot test: `./scripts/flash_boot_safe.sh --ram-boot out/boot_ai_final.img`
 
 ## Directory Map
-- `host/`: Zero-dependency 4-edition auto-detecting Python SDK (`aibridge_client.py` supporting `Virtual`, `Lite` USB/Wi-Fi + OEM fallback, `Root`, and `Kernel`), 32-tool MCP server (`aibridge_mcp.py`, incl. env doctor + daemon RAM guard, Android 16/17 scaffolder, 20-point auditor, 16KB ELF APK/AAB checker, `aib_vm_manage`, Gradle build with loop breaker, APK install, app launch, logcat, and UI tree), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
+- `host/`: Zero-dependency 4-edition auto-detecting Python SDK (`aibridge_client.py` supporting `Virtual`, `Lite` USB/Wi-Fi + OEM fallback, `Root`, and `Kernel`), 33-tool MCP server (`aibridge_mcp.py`, incl. env doctor + daemon RAM guard, Android 16/17 scaffolder with `--packs`/`--libs`, `aib_oss_catalog` 60-lib arsenal & injector, 24-point auditor, 16KB ELF APK/AAB checker, `aib_vm_manage`, Gradle build with loop breaker, APK install, app launch, logcat, and UI tree), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
+- `data/`: Machine-readable 60-library 2026 Android/Compose open-source catalog & 8 preset packs (`oss_catalog.json`).
 - `device/`: Architecture-independent Android 8–16 universal DEX agent (`AibUniversalAgent.java`, prebuilt `prebuilt/aibridge_agent.jar`), Android 15 hardware frame feeder (`AibFrameFeeder.java`), and dynamic prime-core boot service (`aibridge_boot_service.sh`).
 - `kernel_patches/`: Portable Linux 4.4–6.6+ compat header (`new_files/aibridge_compat.h`), standalone EL1 kernel modules (`new_files/`), and universal kernel patch (`aibridge_universal_kernel.patch`).
-- `scripts/`: Zero-pitfall studio CLIs (`aib_doctor.py`, `aib_scaffold.py`, `aib_security_audit.py`, `aib_apk_check.py`, `aib_vm.py`), automated GKI & Non-GKI kernel patcher (`patch_any_kernel.py`), Magisk/KernelSU/APatch module packager (`build_universal_module.py`), safe flash/RAM-boot/restore scripts, and verification suites.
+- `scripts/`: Zero-pitfall studio CLIs (`aib_doctor.py`, `aib_scaffold.py`, `aib_catalog.py`, `aib_security_audit.py`, `aib_apk_check.py`, `aib_vm.py`), automated GKI & Non-GKI kernel patcher (`patch_any_kernel.py`), Magisk/KernelSU/APatch module packager (`build_universal_module.py`), safe flash/RAM-boot/restore scripts, and verification suites.
 - `benchmarks/`: Reproducible side-by-side latency & throughput benchmarks against standard `adb`.
 - `skills/`: Distributable Agent Skills (`aibridge`, `android-indie-flow` Indie-4 spec-first workflow, and `android-aibridge-qa` live verification loop) via `npx skills add liubendou/aibridge`.
 - `templates/`: 1-page `APP_SPEC_TEMPLATE.md` sign-off sheet for solo/indie Android projects.

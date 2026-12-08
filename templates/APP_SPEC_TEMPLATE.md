@@ -38,12 +38,12 @@
 ## 6. 开源技术栈选型（已锁定）
 - **路线选择**：`路线 A（纯原生 Kotlin + Jetpack Compose + Material 3）` / `路线 B（KMP + Compose Multiplatform）` / `路线 C（Flutter + Riverpod）`
 - **架构精简策略**：源自 Google *Now in Android* 单向数据流（`UiState` + `StateFlow` + `ViewModel`），独立开发起步采用**单模块按 Feature 分包**（`ui/`、`data/`、`feature/<name>/`），拒绝过早拆分多模块拖慢编译。
-- **核心开源库**：
-  - UI：`Jetpack Compose + Material 3` / `Navigation 3`
-  - 存储：`Room` + `DataStore`
-  - 依赖注入：`Koin`（轻量零重型编译税）或 `Hilt`
-  - 网络 / 图片（按需）：`Ktor Client` + `kotlinx.serialization` + `Coil 3`
-  - 后端 BaaS（按需）：`无` / `Supabase` / `PocketBase` / `Firebase`
+- **核心开源库与一键武库预设包**（通过 `aib_oss_catalog` 检索/自动注入 60+ 2026 验证库）：
+  - **推荐预设包（`--packs`）**：`ui_delight`（毛玻璃/超椭圆/Lucide/Sonner） / `motion_fx`（Lottie/粒子礼花/骨架屏/形态变形） / `micro_ux`（拖拽排序/侧滑/弹性按压+触觉 `MicroMotion.kt`） / `audio_pro`（Media3/波形/`UiSoundEngine.kt` 微音效） / `ai_chat` / `data_pro` / `media_camera` / `perf_qa`
+  - **UI 与质感**：`Jetpack Compose + Material 3 (1.5 Expressive)` / `Navigation 3` / `Haze 2.1` / `Squircle`
+  - **动画、微交互与音频（按需）**：`Lottie / Compottie / Rive` · `Konfetti` · `Reorderable / Swipe2` · `Media3 / Oboe / AudioWaveform / Vosk`
+  - **存储与网络**：`Room` + `DataStore` · `Koin` · `Ktor 3` + `kotlinx.serialization` + `Coil 3`
+  - **后端 BaaS（按需）**：`无` / `Supabase` / `PocketBase` / `Firebase`
 
 ## 7. 垂直切片交付计划（每次做完 1 个完整可用切片）
 1. **Slice 1**：工程脚手架 + 主题/导航 + 首页静态与本地假数据 → **AIBridge 真机装包截图确认风格**

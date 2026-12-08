@@ -46,9 +46,10 @@ End Phase 2 by explicitly asking the user to **confirm or adjust** `APP_SPEC.md`
 
 Once the user approves `APP_SPEC.md`:
 1. **Auto-check & auto-fix environment (快速)**: call `aib_env_doctor(auto_fix=True)`. If the host has JRE-only Java (missing `javac`) or JDK < 17, `aib_env_doctor` auto-installs portable Eclipse Temurin JDK 21 into `~/.aibridge/jdks/jdk-21` with zero `sudo` and detects whether `--china-mirror` is faster.
-2. **Generate a 100/100 audited starter project in 2 seconds (零报错起手)**: call `aib_project_scaffold(app_name, package_name, out_dir, china_mirror=<from doctor>)` to scaffold a Golden Version Matrix (AGP 9.0.1 + Gradle 9.2.0 built-in Kotlin, or AGP 8.7.3 on JDK 17) Material 3 + Edge-to-Edge + UDF + R8 project with `APP_SPEC.md` and strict `.gitignore`.
-3. **Activate relevant official Android skills** on demand (`jetpack-compose-performance`, `navigation-3`, `edge-to-edge`, `testing-setup`, `anr-audit-and-fix`) and consult `docs/ANDROID_PITFALL_PLAYBOOK.md` when adding permissions, foreground services, Room migrations, or WebViews.
-4. **Build slice-by-slice**: compile with `aib_gradle_build` after every slice, and run both `aib_security_audit(project_dir)` (20-point audit, **0 CRITICAL / 0 HIGH**) and `aib_apk_audit(artifact_path)` (Google Play 16KB ELF64 page-alignment verification) before shipping.
+2. **Recommend & lock 2026 OSS Library Packs**: call `aib_oss_catalog(action="recommend", prompt=<app summary>)` to match the best curated UI/Glass, Animation, Visual FX, Micro-Interaction/Haptics, Audio/Waveform, Charts, and AI packs (`--packs ui_delight,motion_fx,micro_ux,audio_pro,...`) into `APP_SPEC.md`.
+3. **Generate a 100/100 audited starter project in 2 seconds (零报错起手)**: call `aib_project_scaffold(app_name, package_name, out_dir, china_mirror=<from doctor>, packs=<approved packs>)` to scaffold a Golden Version Matrix (AGP 9.0.1 + Gradle 9.2.0 built-in Kotlin, or AGP 8.7.3 on JDK 17) Material 3 + Edge-to-Edge + UDF + R8 project with `APP_SPEC.md`, verified Version Catalog entries, R8 keep rules, runnable `MicroMotion.kt` / `UiSoundEngine.kt` / `ExpressiveTokens.kt` helpers, and strict `.gitignore`.
+4. **Activate relevant official Android skills** on demand (`jetpack-compose-performance`, `navigation-3`, `edge-to-edge`, `testing-setup`, `anr-audit-and-fix`) and consult `docs/ANDROID_PITFALL_PLAYBOOK.md` & `docs/OSS_LIBRARY_ARSENAL.md`.
+5. **Build slice-by-slice**: compile with `aib_gradle_build` after every slice, and run `aib_security_audit(project_dir)` (24-point audit, **0 CRITICAL / 0 HIGH**), `aib_oss_catalog(action="inspect", project_dir=...)` (legacy dep check), and `aib_apk_audit(artifact_path)` (Google Play 16KB ELF64 page-alignment verification) before shipping.
 
 ---
 

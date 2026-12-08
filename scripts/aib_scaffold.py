@@ -24,6 +24,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 sys.path.insert(0, str(SCRIPT_DIR))
 import aib_doctor  # noqa: E402
+import aib_catalog  # noqa: E402
 
 GOLDEN_PROFILES = {
     "agp9_gradle9": {
@@ -84,6 +85,8 @@ def scaffold_project(
     profile_name: str = "auto",
     china_mirror: bool = False,
     bootstrap_wrapper: bool = True,
+    packs: list[str] | None = None,
+    libs: list[str] | None = None,
 ) -> dict:
     if not re.match(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", package_name):
         raise ValueError(f"Invalid Android package_name: '{package_name}' (example: com.indie.myapp)")
@@ -439,6 +442,45 @@ class HomeViewModel : ViewModel() {{
 """,
     )
 
+    has_micro_ux = "micro_ux" in (packs or [])
+    micro_imports = (
+        f"import {package_name}.ui.motion.HapticPreset\n"
+        f"import {package_name}.ui.motion.pressBounce\n"
+        f"import {package_name}.ui.motion.rememberHapticTrigger\n"
+        if has_micro_ux
+        else ""
+    )
+    haptic_init = "    val haptic = rememberHapticTrigger()\n" if has_micro_ux else ""
+    inc_btn = (
+        """                Button(
+                    modifier = Modifier.pressBounce(),
+                    onClick = {
+                        haptic(HapticPreset.Confirm)
+                        viewModel.onIncrement()
+                    },
+                ) {
+                    Text("Tap +1")
+                }"""
+        if has_micro_ux
+        else """                Button(onClick = viewModel::onIncrement) {
+                    Text("Tap +1")
+                }"""
+    )
+    rst_btn = (
+        """                OutlinedButton(
+                    modifier = Modifier.pressBounce(enableHaptic = false),
+                    onClick = {
+                        haptic(HapticPreset.Tick)
+                        viewModel.onReset()
+                    },
+                ) {
+                    Text("Reset")
+                }"""
+        if has_micro_ux
+        else """                OutlinedButton(onClick = viewModel::onReset) {
+                    Text("Reset")
+                }"""
+    )
     _write(
         java_root / "feature" / "home" / "HomeScreen.kt",
         f"""package {package_name}.feature.home
@@ -463,7 +505,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-
+{micro_imports}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -471,7 +513,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
 ) {{
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Scaffold(
+{haptic_init}    Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {{ CenterAlignedTopAppBar(title = {{ Text(appName) }}) }},
     ) {{ innerPadding ->
@@ -500,12 +542,8 @@ fun HomeScreen(
                 }}
             }}
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {{
-                Button(onClick = viewModel::onIncrement) {{
-                    Text("Tap +1")
-                }}
-                OutlinedButton(onClick = viewModel::onReset) {{
-                    Text("Reset")
-                }}
+{inc_btn}
+{rst_btn}
             }}
         }}
     }}
@@ -621,6 +659,18 @@ zipStorePath=wrapper/dists
         else:
             wrapper_note = "No local gradle binary found; open in Android Studio or run 'gradle wrapper' once."
 
+    # 15. Optional 2026 OSS Library Arsenal packs / libs injection
+    catalog_result = None
+    if packs or libs:
+        catalog_result = aib_catalog.install_into_project(
+            project_dir=out_dir,
+            packs=packs or [],
+            libs=libs or [],
+            write_starters=True,
+        )
+        if not catalog_result.get("ok"):
+            raise ValueError(catalog_result.get("error", "Failed to inject requested OSS packs/libs"))
+
     return {
         "ok": True,
         "app_name": app_name,
@@ -632,6 +682,7 @@ zipStorePath=wrapper/dists
         "china_mirror": china_mirror,
         "wrapper_bootstrapped": wrapper_bootstrapped,
         "wrapper_note": wrapper_note,
+        "oss_catalog_injection": catalog_result,
     }
 
 
@@ -642,11 +693,15 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="Output directory path")
     ap.add_argument("--profile", choices=["auto", "agp9_gradle9", "agp8_gradle8"], default="auto", help="Golden version profile")
     ap.add_argument("--china-mirror", action="store_true", help="Pre-configure Aliyun Maven mirrors in settings.gradle.kts")
+    ap.add_argument("--packs", default="", help="Comma-separated OSS preset packs (e.g. ui_delight,motion_fx,micro_ux,audio_pro)")
+    ap.add_argument("--libs", default="", help="Comma-separated individual OSS library IDs from data/oss_catalog.json")
     ap.add_argument("--no-wrapper-bootstrap", action="store_true", help="Skip invoking local gradle wrapper bootstrap")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Non-interactive mode")
     args = ap.parse_args()
 
+    packs = [x.strip() for x in args.packs.split(",") if x.strip()]
+    libs = [x.strip() for x in args.libs.split(",") if x.strip()]
     res = scaffold_project(
         app_name=args.name,
         package_name=args.package_name,
@@ -654,6 +709,8 @@ def main() -> int:
         profile_name=args.profile,
         china_mirror=args.china_mirror,
         bootstrap_wrapper=not args.no_wrapper_bootstrap,
+        packs=packs or None,
+        libs=libs or None,
     )
     if args.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))

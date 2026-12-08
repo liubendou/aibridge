@@ -1,6 +1,6 @@
 ---
 name: android-aibridge-qa
-description: Automated Android build, security/16KB APK audit, install, UI inspection, touch testing, crash/ANR diagnosis, and state-rollback verification loop using AIBridge's 32-tool MCP server across 4 editions (Virtual AVD/Redroid, Lite locked-BL USB/Wi-Fi, Root, and Kernel). Use after implementing each Android vertical slice or when debugging bugs on virtual or physical Android 8-16 devices.
+description: Automated Android build, 24-point security/perf/audio & 16KB APK audit, install, UI inspection, touch testing, crash/ANR diagnosis, and state-rollback verification loop using AIBridge's 33-tool MCP server across 4 editions (Virtual AVD/Redroid, Lite locked-BL USB/Wi-Fi, Root, and Kernel). Use after implementing each Android vertical slice or when debugging bugs on virtual or physical Android 8-16 devices.
 ---
 
 # Android AIBridge QA Loop（编译 → 装机 → 视觉与控件双核验 → 零崩溃验收）

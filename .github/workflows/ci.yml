@@ -25,8 +25,9 @@ jobs:
           print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
           EOF
           python3 scripts/build_universal_module.py
-      - name: Verify 32-Tool MCP, 4 Editions, VM Manager, 20-Point Auditor & 16KB ELF Checker
+      - name: Verify 33-Tool MCP, 60-Lib OSS Arsenal, 4 Editions, VM Manager, 24-Point Auditor & 16KB ELF Checker
         run: |
+          python3 -m unittest discover -s tests -v
           python3 - <<'EOF'
           import json, os, struct, subprocess, sys, tempfile, zipfile
           sys.path.insert(0, "host")
@@ -61,22 +62,25 @@ jobs:
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aib_env_doctor", "arguments": {"skip_network": True}}}) + "\n")
-              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aib_project_scaffold", "arguments": {"app_name": "CiDemo", "package_name": "com.aibridge.cidemo", "out_dir": app_dir, "bootstrap_wrapper": False}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aib_project_scaffold", "arguments": {"app_name": "CiDemo", "package_name": "com.aibridge.cidemo", "out_dir": app_dir, "bootstrap_wrapper": False, "packs": ["ui_delight", "micro_ux", "audio_pro"]}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "aib_security_audit", "arguments": {"project_dir": app_dir}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "aib_apk_audit", "arguments": {"artifact_path": bad_apk}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "aib_apk_audit", "arguments": {"artifact_path": good_apk}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "aib_vm_manage", "arguments": {"action": "status"}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "aib_oss_catalog", "arguments": {"action": "list"}}}) + "\n")
               p.stdin.close()
               lines = [json.loads(line) for line in p.stdout if line.strip()]
-              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.2.0"}, lines[0]
-              assert len(lines[1]["result"]["tools"]) == 32, len(lines[1]["result"]["tools"])
+              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.3.0"}, lines[0]
+              assert len(lines[1]["result"]["tools"]) == 33, len(lines[1]["result"]["tools"])
               assert json.loads(lines[3]["result"]["content"][0]["text"])["ok"] is True
               sec = json.loads(lines[4]["result"]["content"][0]["text"])
               assert sec["ok"] is True and sec["score"] == 100, sec
               assert json.loads(lines[5]["result"]["content"][0]["text"])["all_16kb_aligned"] is False
               assert json.loads(lines[6]["result"]["content"][0]["text"])["all_16kb_aligned"] is True
               assert json.loads(lines[7]["result"]["content"][0]["text"])["ok"] is True
-          print("Verified 32 AIBridge MCP tools + 4 editions + VM manager + 20-point auditor + 16KB ELF64 cleanly.")
+              cat = json.loads(lines[8]["result"]["content"][0]["text"])
+              assert cat["ok"] is True and cat["total_catalog_libraries"] >= 60, cat
+          print("Verified 33 AIBridge MCP tools + 60-lib OSS Arsenal + 4 editions + VM manager + 24-point auditor + 16KB ELF64 cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |

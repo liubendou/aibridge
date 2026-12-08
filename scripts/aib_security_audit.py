@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aib_security_audit.py - 20-Point 2026 Android Production, Security & Pitfall Auditor (AIBridge v3.2)
+aib_security_audit.py - 24-Point 2026 Android Production, Security, Perf & Media Auditor (AIBridge v3.3)
 Catches the exact real-world AI Android development failure modes highlighted by Android Bench 2.0
 and 2026 Android 15/16/17 + China/Play Store compliance:
   [Security & Store Rejection]
@@ -393,6 +393,70 @@ def audit_project(project_dir: Path) -> dict:
                 "Add explicit -keep rules for Gson data classes and WXEntryActivity (or switch to kotlinx.serialization).",
             )
 
+    # Checks #21-#23: Compose stability, Audio/Media resource leaks & Interactive accessibility
+    for p in _iter_files(project_dir, {".kt"}):
+        rel = str(p.relative_to(project_dir))
+        if "/test/" in rel or "/androidTest/" in rel:
+            continue
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+
+        # Check #21: Mutable collections or vars inside UiState data classes cause Compose recomposition storms
+        m_state = re.search(r"data\s+class\s+\w*UiState\s*\(([^)]*)\)", txt, re.DOTALL)
+        if m_state:
+            body = m_state.group(1)
+            if re.search(r"\bvar\s+\w+|\b(?:MutableList|ArrayList|MutableMap|HashMap|MutableSet)\b", body):
+                line_no = txt[:m_state.start()].count("\n") + 1
+                add(
+                    "PERF-21-MUTABLE-UI-STATE", "MEDIUM",
+                    "Mutable property or collection inside UiState data class breaks Compose stability",
+                    rel, line_no,
+                    "Compose treats var fields and MutableList/HashMap as unstable, forcing redundant recompositions and frame drops.",
+                    "Use immutable 'val' fields and ImmutableList/ImmutableMap from org.jetbrains.kotlinx:kotlinx-collections-immutable (install via aib_oss_catalog).",
+                )
+
+        # Check #22: Audio / MediaPlayer / ExoPlayer / SoundPool / AudioRecord allocated without release()
+        m_media = re.search(r"\b(MediaPlayer\s*\(|ExoPlayer\.Builder\s*\(|SoundPool\.Builder\s*\(|AudioRecord\s*\()", txt)
+        if m_media and ".release(" not in txt:
+            line_no = txt[:m_media.start()].count("\n") + 1
+            add(
+                "AUDIO-22-MEDIA-LEAK", "HIGH",
+                f"Audio/media handle ({m_media.group(1).rstrip('(').strip()}) created without .release() cleanup",
+                rel, line_no,
+                "Leaking native audio/media decoders exhausts AudioTrack handles, drains battery, and causes audio focus glitches.",
+                "Release the instance inside DisposableEffect(Unit) { onDispose { release() } } or ViewModel.onCleared() (or use AIBridge's UiSoundEngine).",
+            )
+
+        # Check #23: IconButton with contentDescription = null breaks TalkBack accessibility
+        for m_ib in re.finditer(r"IconButton\s*\([^)]*\)\s*\{[^}]{0,260}Icon\s*\([^)]*contentDescription\s*=\s*null", txt, re.DOTALL):
+            line_no = txt[:m_ib.start()].count("\n") + 1
+            add(
+                "UX-23-ACCESSIBILITY-ICON", "LOW",
+                "Interactive IconButton uses Icon with contentDescription = null",
+                rel, line_no,
+                "Interactive buttons without contentDescription fail TalkBack screen readers and Google Play Accessibility Scanner checks.",
+                "Provide a concise localized string for contentDescription on interactive IconButtons.",
+            )
+
+    # Check #24: Deprecated legacy Android dependencies in Gradle / Version Catalog
+    dep_blob = ""
+    for rel_dep in ("gradle/libs.versions.toml", "app/build.gradle.kts", "app/build.gradle"):
+        dp = project_dir / rel_dep
+        if dp.is_file():
+            dep_blob += "\n" + dp.read_text(encoding="utf-8", errors="ignore")
+    for pat, label, fix_msg in (
+        ("accompanist-systemuicontroller", "Deprecated Accompanist SystemUiController", "Replace with native Activity.enableEdgeToEdge()."),
+        ("com.google.android.exoplayer", "Deprecated legacy ExoPlayer 2.x", "Migrate to androidx.media3:media3-exoplayer:1.11.1 via aib_oss_catalog."),
+        ("accompanist-pager", "Deprecated Accompanist Pager", "Replace with built-in androidx.compose.foundation.pager.HorizontalPager."),
+    ):
+        if pat in dep_blob:
+            add(
+                "LEGACY-24-DEPRECATED-DEP", "MEDIUM",
+                f"{label} detected in Gradle dependencies",
+                "gradle/libs.versions.toml", 0,
+                "Legacy dependencies break under Android 15-17 or Google Play 16KB page-alignment requirements.",
+                fix_msg,
+            )
+
     score = max(0, 100 - sum(SEVERITY_PENALTY.get(f["severity"], 5) for f in findings))
     summary = {sev: sum(1 for f in findings if f["severity"] == sev) for sev in ("CRITICAL", "HIGH", "MEDIUM", "LOW")}
     return {
@@ -406,7 +470,7 @@ def audit_project(project_dir: Path) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="AIBridge 20-Point 2026 Android Security & Pitfall Static Auditor")
+    ap = argparse.ArgumentParser(description="AIBridge 24-Point 2026 Android Security, Perf & Media Static Auditor")
     ap.add_argument("project_dir", help="Path to Android project root")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Non-interactive mode")
@@ -422,7 +486,7 @@ def main() -> int:
     if args.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))
     else:
-        print(f"=== AIBridge 20-Point Android Security & Pitfall Audit: {res['score']} / 100 ===")
+        print(f"=== AIBridge 24-Point Android Production, Security & Perf Audit: {res['score']} / 100 ===")
         print("Counts:", res["summary"])
         for f in res["findings"]:
             loc = f"{f['file']}:{f['line']}" if f["line"] else f["file"]

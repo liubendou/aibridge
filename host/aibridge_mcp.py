@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.2.0, 32 Tools)
+aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.3.0, 33 Tools)
 Combines the Zero-Pitfall 2026 Indie Android Dev Suite (Fast · Comprehensive · Accurate · Safe),
-Android Dev/QA Loop tools, and 4-edition Android 8-16 bridge (Virtual / Lite / Root / Kernel):
+the 60-library 2026 Open-Source Arsenal & Injector, Android Dev/QA Loop tools, and 4-edition Android 8-16 bridge:
 
-Zero-Pitfall Starter, Audit & Virtual VM Tools (5):
+Zero-Pitfall Starter, OSS Arsenal, Audit & Virtual VM Tools (6):
   - aib_env_doctor      : Auto-diagnose JDK/javac, zombie Gradle daemons, VM readiness, SDK & mirrors
-  - aib_project_scaffold: Generate a 100/100 audited Compose + M3 + Edge-to-Edge + Android 16/17 app
-  - aib_security_audit  : 20-point Android security, concurrency, privacy & Android 14-17 static audit
+  - aib_project_scaffold: Generate a 100/100 audited Compose + M3 + Edge-to-Edge + Android 16/17 app (+ --packs/--libs)
+  - aib_oss_catalog     : Browse, search, recommend, inspect & auto-inject 60+ 2026 UI/Animation/Motion/Audio/AI OSS libraries
+  - aib_security_audit  : 24-point Android security, concurrency, perf, audio leak, privacy & Android 14-17 static audit
   - aib_apk_audit       : Pure-Python ELF64 16KB memory page-alignment & APK/AAB release checker
   - aib_vm_manage       : Virtual Edition manager for Android AVD / Docker Redroid + 1-2s VM snapshots
 
@@ -50,6 +51,7 @@ from aibridge_client import (
 DEV_LOOP_TOOLS = {
     "aib_env_doctor",
     "aib_project_scaffold",
+    "aib_oss_catalog",
     "aib_security_audit",
     "aib_apk_audit",
     "aib_vm_manage",
@@ -201,6 +203,43 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         import aib_vm
         return aib_vm.dispatch(str(args["action"]), args)
 
+    if name == "aib_oss_catalog":
+        from pathlib import Path
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_catalog
+        action = str(args["action"])
+        if action == "list":
+            return aib_catalog.list_libraries(
+                category=str(args.get("category", "")),
+                kmp_only=bool(args.get("kmp_only", False)),
+                safe_16kb_only=bool(args.get("safe_16kb_only", False)),
+            )
+        if action == "search":
+            return aib_catalog.list_libraries(
+                category=str(args.get("category", "")),
+                query=str(args.get("query", "")),
+                kmp_only=bool(args.get("kmp_only", False)),
+                safe_16kb_only=bool(args.get("safe_16kb_only", False)),
+            )
+        if action == "recommend":
+            return aib_catalog.recommend_for_prompt(
+                prompt=str(args.get("prompt", "")),
+                max_libs=int(args.get("max_libs", 12)),
+            )
+        if action == "install":
+            pdir = Path(os.path.expanduser(str(args["project_dir"]))).resolve()
+            return aib_catalog.install_into_project(
+                project_dir=pdir,
+                packs=list(args.get("packs") or []),
+                libs=list(args.get("libs") or []),
+                write_starters=bool(args.get("write_starters", True)),
+            )
+        if action == "inspect":
+            pdir = Path(os.path.expanduser(str(args["project_dir"]))).resolve()
+            return aib_catalog.inspect_project(pdir)
+        raise ValueError(f"Unknown aib_oss_catalog action: {action}")
+
     if name == "aib_project_scaffold":
         from pathlib import Path
         if _SCRIPTS_DIR not in sys.path:
@@ -213,6 +252,8 @@ def handle_dev_tool(name: str, args: dict) -> dict:
             profile_name=str(args.get("profile", "auto")),
             china_mirror=bool(args.get("china_mirror", False)),
             bootstrap_wrapper=bool(args.get("bootstrap_wrapper", True)),
+            packs=list(args.get("packs") or []) or None,
+            libs=list(args.get("libs") or []) or None,
         )
 
     if name == "aib_security_audit":
@@ -459,8 +500,9 @@ TOOLS = [
     {"name": "aib_logcat_tail", "description": "Fetch crash/ANR/package-filtered logcat tail for rapid runtime diagnosis without flooding context.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string", "default": ""}, "pid": {"type": "integer", "default": 0}, "level": {"type": "string", "default": "E"}, "lines": {"type": "integer", "default": 80}, "clear_after": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}}},
     {"name": "aib_ui_tree", "description": "Dump and parse Android Accessibility UI tree into compact JSON nodes with text, res_id, bounds, and center [x, y] coordinates for aib_tap.", "inputSchema": {"type": "object", "properties": {"serial": {"type": "string", "default": ""}, "max_nodes": {"type": "integer", "default": 120}, "interactive_only": {"type": "boolean", "default": False}}}},
     {"name": "aib_env_doctor", "description": "Zero-pitfall Android environment doctor: checks full JDK/javac match, Android SDK/licenses/build-tools, disk space, Gradle Daemon RAM pile-up, Maven mirror latency, and connected Android devices. Pass auto_fix=true or clean_daemons=true to self-heal.", "inputSchema": {"type": "object", "properties": {"skip_network": {"type": "boolean", "default": False}, "auto_fix": {"type": "boolean", "default": False}, "clean_daemons": {"type": "boolean", "default": False}}}},
-    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 16/17 adaptive + UDF + R8 + Golden AGP 9/8 catalog).", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}}, "required": ["app_name", "package_name", "out_dir"]}},
-    {"name": "aib_security_audit", "description": "Run 20-point 2026 Android production, security & pitfall audit (secrets, keystores, cleartext, exported components, SSL/WebView, Android 14-17 FGS/Edge-to-Edge/large-screen/reflection, GlobalScope/CancellationException/collectAsState, Nav2+Nav3 mix, China privacy SDK init, R8 keep rules, fake mocks).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
+    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 16/17 adaptive + UDF + R8 + Golden AGP 9/8 catalog) with optional 2026 OSS preset packs (ui_delight, motion_fx, micro_ux, audio_pro, ai_chat, data_pro, media_camera, perf_qa) and individual libraries.", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}}, "required": ["app_name", "package_name", "out_dir"]}},
+    {"name": "aib_oss_catalog", "description": "Curated 2026 Android/Compose Open-Source Library Arsenal (60 libraries across 11 domains: UI/Glass, Animation, Visual FX, Micro-Interactions/Haptics, Audio/Waveforms/Oboe/Vosk, Vision/CameraX, Charts/Markdown, Nav3/DI/MVI, Network/Storage, On-Device AI, Perf/QA) with 8 preset packs, smart recommendation, legacy dependency audit, and idempotent Version Catalog + ProGuard + Kotlin starter injection.", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["list", "search", "recommend", "install", "inspect"]}, "category": {"type": "string", "default": ""}, "query": {"type": "string", "default": ""}, "prompt": {"type": "string", "default": ""}, "project_dir": {"type": "string", "default": ""}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}, "kmp_only": {"type": "boolean", "default": False}, "safe_16kb_only": {"type": "boolean", "default": False}, "write_starters": {"type": "boolean", "default": True}, "max_libs": {"type": "integer", "default": 12}}, "required": ["action"]}},
+    {"name": "aib_security_audit", "description": "Run 24-point 2026 Android production, security, perf & media audit (secrets, keystores, cleartext, exported components, SSL/WebView, Android 14-17 FGS/Edge-to-Edge/large-screen/reflection, GlobalScope/CancellationException/collectAsState, Nav2+Nav3 mix, China privacy SDK init, R8 keep rules, fake mocks, mutable UiState stability, audio/media handle leaks, IconButton accessibility, deprecated legacy deps).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
     {"name": "aib_apk_audit", "description": "Pure-Python APK/AAB binary auditor: verifies Google Play API 35+ mandatory 16KB ELF64 PT_LOAD & ZIP alignment for all 64-bit native .so libraries, DEX count, size, and scans assets for leaked keystores or API keys.", "inputSchema": {"type": "object", "properties": {"artifact_path": {"type": "string"}}, "required": ["artifact_path"]}},
     {"name": "aib_vm_manage", "description": "AIBridge Virtual Edition manager: inspect KVM/AVD/Docker readiness, create/start/stop headless Android AVDs or Docker Redroid containers, and run 1-2s full-VM snapshots (snapshot_save / snapshot_load / snapshot_list).", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["status", "avd_list", "avd_create", "avd_start", "avd_stop", "snapshot_save", "snapshot_load", "snapshot_list", "snapshot_delete", "redroid_start", "redroid_stop"]}, "name": {"type": "string"}, "api_level": {"type": "integer", "default": 35}, "serial": {"type": "string", "default": "emulator-5554"}, "tag": {"type": "string", "default": "aibridge_snap"}, "headless": {"type": "boolean", "default": True}, "port": {"type": "integer", "default": 5555}, "image": {"type": "string", "default": "redroid/redroid:16.0.0-latest"}, "container_name": {"type": "string", "default": "aibridge-redroid"}}, "required": ["action"]}},
 ]
@@ -578,7 +620,7 @@ def main():
         method = req.get("method")
         try:
             if method == "initialize":
-                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.2.0"}}
+                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.3.0"}}
             elif method == "tools/list":
                 res = {"tools": TOOLS}
             elif method == "tools/call":

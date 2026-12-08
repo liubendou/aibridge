@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aibridge"
-version = "3.2.0"
-description = "Zero-pitfall 2026 Android indie dev studio & 32-tool MCP server across 4 editions (Virtual AVD/Redroid, Lite Locked-BL Unrooted, Root Magisk/KSU, and 0.14ms Kernel)."
+version = "3.3.0"
+description = "Zero-pitfall 2026 Android indie dev studio, 60-library OSS arsenal & 33-tool MCP server across 4 editions (Virtual AVD/Redroid, Lite Locked-BL Unrooted, Root Magisk/KSU, and 0.14ms Kernel)."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT AND GPL-2.0-only" }
