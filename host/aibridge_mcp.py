@@ -50,6 +50,7 @@ DEV_LOOP_TOOLS = {
     "aib_project_scaffold",
     "aib_security_audit",
     "aib_apk_audit",
+    "aib_vm_manage",
     "aib_gradle_build",
     "aib_apk_install",
     "aib_app_launch",
@@ -191,6 +192,12 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         import aib_apk_check
         art = Path(os.path.expanduser(str(args["artifact_path"]))).resolve()
         return aib_apk_check.audit_apk(art)
+
+    if name == "aib_vm_manage":
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_vm
+        return aib_vm.dispatch(str(args["action"]), args)
 
     if name == "aib_project_scaffold":
         from pathlib import Path
@@ -453,6 +460,7 @@ TOOLS = [
     {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 16/17 adaptive + UDF + R8 + Golden AGP 9/8 catalog).", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}}, "required": ["app_name", "package_name", "out_dir"]}},
     {"name": "aib_security_audit", "description": "Run 20-point 2026 Android production, security & pitfall audit (secrets, keystores, cleartext, exported components, SSL/WebView, Android 14-17 FGS/Edge-to-Edge/large-screen/reflection, GlobalScope/CancellationException/collectAsState, Nav2+Nav3 mix, China privacy SDK init, R8 keep rules, fake mocks).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
     {"name": "aib_apk_audit", "description": "Pure-Python APK/AAB binary auditor: verifies Google Play API 35+ mandatory 16KB ELF64 PT_LOAD & ZIP alignment for all 64-bit native .so libraries, DEX count, size, and scans assets for leaked keystores or API keys.", "inputSchema": {"type": "object", "properties": {"artifact_path": {"type": "string"}}, "required": ["artifact_path"]}},
+    {"name": "aib_vm_manage", "description": "AIBridge Virtual Edition manager: inspect KVM/AVD/Docker readiness, create/start/stop headless Android AVDs or Docker Redroid containers, and run 1-2s full-VM snapshots (snapshot_save / snapshot_load / snapshot_list).", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["status", "avd_list", "avd_create", "avd_start", "avd_stop", "snapshot_save", "snapshot_load", "snapshot_list", "snapshot_delete", "redroid_start", "redroid_stop"]}, "name": {"type": "string"}, "api_level": {"type": "integer", "default": 35}, "serial": {"type": "string", "default": "emulator-5554"}, "tag": {"type": "string", "default": "aibridge_snap"}, "headless": {"type": "boolean", "default": True}, "port": {"type": "integer", "default": 5555}, "image": {"type": "string", "default": "redroid/redroid:16.0.0-latest"}, "container_name": {"type": "string", "default": "aibridge-redroid"}}, "required": ["action"]}},
 ]
 
 
@@ -568,7 +576,7 @@ def main():
         method = req.get("method")
         try:
             if method == "initialize":
-                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.1.0"}}
+                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.2.0"}}
             elif method == "tools/list":
                 res = {"tools": TOOLS}
             elif method == "tools/call":

@@ -17,7 +17,7 @@
 - Zero-flash RAM boot test: `./scripts/flash_boot_safe.sh --ram-boot out/boot_ai_final.img`
 
 ## Directory Map
-- `host/`: Zero-dependency 3-tier auto-detecting Python SDK (`aibridge_client.py`), 31-tool MCP server (`aibridge_mcp.py`, incl. env doctor + daemon RAM guard, Android 16/17 scaffolder, 20-point auditor, 16KB ELF APK/AAB checker, Gradle build with loop breaker, APK install, app launch, logcat, and UI tree), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
+- `host/`: Zero-dependency 3-tier auto-detecting Python SDK (`aibridge_client.py`), 32-tool MCP server (`aibridge_mcp.py`, incl. env doctor + daemon RAM guard, Android 16/17 scaffolder, 20-point auditor, 16KB ELF APK/AAB checker, Gradle build with loop breaker, APK install, app launch, logcat, and UI tree), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
 - `device/`: Architecture-independent Android 8–16 universal DEX agent (`AibUniversalAgent.java`, prebuilt `prebuilt/aibridge_agent.jar`), Android 15 hardware frame feeder (`AibFrameFeeder.java`), and dynamic prime-core boot service (`aibridge_boot_service.sh`).
 - `kernel_patches/`: Portable Linux 4.4–6.6+ compat header (`new_files/aibridge_compat.h`), standalone EL1 kernel modules (`new_files/`), and universal kernel patch (`aibridge_universal_kernel.patch`).
 - `scripts/`: Automated GKI & Non-GKI kernel patcher (`patch_any_kernel.py`), Magisk/KernelSU/APatch module packager (`build_universal_module.py`), safe flash/RAM-boot/restore scripts, and verification suites.

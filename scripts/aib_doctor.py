@@ -372,8 +372,26 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False, clean_daemons
         auto_fix_actions.append({"action": "clean_stale_gradle_daemons", "cleaned": daemons["cleaned_count"]})
     net = {"status": "skipped", "recommend_china_mirror": False} if skip_network else detect_maven_network()
     dev = detect_devices_and_aibridge()
+    vm = {"status": "ok"}
+    try:
+        import aib_vm
+        vs = aib_vm.vm_status()
+        vm = {
+            "status": "ok",
+            "kvm_available": vs["kvm_available"],
+            "kvm_accessible": vs["kvm_accessible"],
+            "emulator_installed": bool(vs["emulator_bin"]),
+            "docker_installed": bool(vs["docker_bin"]),
+            "avds": vs["avds"],
+            "running_vms": vs["running_vms"],
+            "note": (
+                f"Virtual Edition ready (KVM={'yes' if vs['kvm_accessible'] else 'no'}, AVDs={len(vs['avds'])}, Docker={'yes' if vs['docker_bin'] else 'no'})."
+            ),
+        }
+    except Exception as e:
+        vm = {"status": "warn", "note": str(e)}
 
-    checks = {"jdk": jdk, "android_sdk": sdk, "disk": disk, "gradle_daemons": daemons, "network": net, "devices": dev}
+    checks = {"jdk": jdk, "android_sdk": sdk, "disk": disk, "gradle_daemons": daemons, "virtual_edition": vm, "network": net, "devices": dev}
     statuses = [c["status"] for c in checks.values()]
     overall = "fail" if "fail" in statuses else ("warn" if "warn" in statuses else "ok")
     fixes = []

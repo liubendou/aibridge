@@ -13,3 +13,6 @@ dist/
 build/
 .venv/
 *.ppm
+assets/promo/*.mp4
+assets/promo/*.wav
+assets/promo/*.mp3

@@ -186,18 +186,67 @@ class LibusbConfigDescriptor(ctypes.Structure):
     ]
 
 
+OEM_TOUCH_HINTS = {
+    "xiaomi": "小米/红米 (HyperOS/MIUI) 未解BL提示：请在「开发者选项」同时打开「USB 调试（安全设置）」，即可解锁免 Root 高速触控注入。",
+    "redmi": "小米/红米 (HyperOS/MIUI) 未解BL提示：请在「开发者选项」同时打开「USB 调试（安全设置）」，即可解锁免 Root 高速触控注入。",
+    "poco": "POCO (HyperOS/MIUI) 未解BL提示：请在「开发者选项」同时打开「USB 调试（安全设置）」。",
+    "oppo": "OPPO/一加/真我 (ColorOS) 未解BL提示：请在「开发者选项」底部打开「禁止权限监控」，即可解锁免 Root 高速触控注入。",
+    "oneplus": "一加/OPPO (ColorOS/OxygenOS) 未解BL提示：请在「开发者选项」打开「禁止权限监控」。",
+    "realme": "真我 realme UI 未解BL提示：请在「开发者选项」打开「禁止权限监控」。",
+    "vivo": "vivo/iQOO (OriginOS) 未解BL提示：请在「开发者选项」打开「USB 模拟点击」。",
+    "iqoo": "iQOO/vivo (OriginOS) 未解BL提示：请在「开发者选项」打开「USB 模拟点击」。",
+    "huawei": "华为 (HarmonyOS/EMUI) 未解BL提示：请在「开发者选项」打开「仅充电模式下允许 ADB 调试」。",
+    "honor": "荣耀 (MagicOS) 未解BL提示：请在「开发者选项」打开「仅充电模式下允许 ADB 调试」。",
+}
+
+
+def get_oem_touch_hint(manufacturer: str) -> str:
+    low = (manufacturer or "").strip().lower()
+    for key, hint in OEM_TOUCH_HINTS.items():
+        if key in low:
+            return hint
+    return ""
+
+
+def classify_edition(backend: str, serial: str = "", manufacturer: str = "", model: str = "", is_qemu: bool = False) -> str:
+    """Map active transport + device properties onto the 4 AIBridge editions: Kernel | Root | Virtual | Lite."""
+    if backend in ("mux", "kernel_usb"):
+        return "Kernel"
+    if backend == "universal_root":
+        return "Root"
+    s = (serial or "").lower()
+    m = f"{manufacturer} {model}".lower()
+    if (
+        is_qemu
+        or s.startswith("emulator-")
+        or s.startswith("127.0.0.1:")
+        or s.startswith("localhost:")
+        or any(k in m for k in ("sdk_gphone", "emulator", "redroid", "cuttlefish", "genymotion", "goldfish", "ranchu", "vbox"))
+    ):
+        return "Virtual"
+    return "Lite"
+
+
 class AIBridgeClient:
-    def __init__(self, use_mux: bool = True, backend: str = "auto", serial: str = ""):
+    def __init__(self, use_mux: bool = True, backend: str = "auto", serial: str = "", wireless: str = ""):
         """
-        backend:
-          - "auto"      : Mux -> Tier 1 Kernel USB (0xFF/0xA1/0x01) -> Tier 2/3 Universal Android Agent
-          - "kernel"    : Require Tier 1 EL1 Kernel USB Gadget interface
-          - "universal" : Force Tier 2/3 Universal Agent (works on ANY Android 8-16 phone, Root or Unrooted)
+        4 Editions auto-selected via backend="auto":
+          - Kernel  (Tier 1): EL1 USB Gadget (0xFF/0xA1/0x01) / mux
+          - Root    (Tier 2): Universal Magisk/KernelSU/APatch root agent
+          - Virtual (Tier 3V): Android AVD / Redroid / Cuttlefish / Genymotion VM
+          - Lite    (Tier 3L): Locked-BL Unrooted stock Android 8-16 retail phone (USB or Wi-Fi wireless)
         """
         self.mux_sock = None
         self.tcp_sock = None
         self.backend = "unknown"
+        self.edition = "Unknown"
+        self.manufacturer = ""
+        self.model = ""
+        self.android_release = ""
+        self.oem_hint = ""
+        self._input_fallback_adb = False
         self.serial = serial or os.environ.get("ANDROID_SERIAL", "")
+        self.wireless = wireless.strip()
         self.async_queue = collections.deque(maxlen=256)
         self.lib = None
         self.ctx = None
@@ -207,30 +256,37 @@ class AIBridgeClient:
         self.seq = 1
         self.rx_buf = None
 
-        if use_mux and backend == "auto" and os.path.exists(MUX_SOCK_PATH):
+        if self.wireless:
+            subprocess.run(["adb", "connect", self.wireless], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False)
+            if not self.serial:
+                self.serial = self.wireless
+
+        if use_mux and backend == "auto" and not self.wireless and os.path.exists(MUX_SOCK_PATH):
             try:
                 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 s.connect(MUX_SOCK_PATH)
                 self.mux_sock = s
                 self.backend = "mux"
-                print(f"[AIBridge] Connected via Multiplexer {MUX_SOCK_PATH}")
+                self.edition = "Kernel"
+                print(f"[AIBridge] Connected via Multiplexer {MUX_SOCK_PATH} (Edition: Kernel)")
                 return
             except OSError:
                 pass
 
-        if backend in ("auto", "kernel"):
+        if backend in ("auto", "kernel") and not self.wireless:
             try:
                 self._init_libusb()
                 self._connect_kernel_usb()
                 self.backend = "kernel_usb"
+                self.edition = "Kernel"
                 return
             except Exception:
                 self._cleanup_libusb()
                 if backend == "kernel":
                     raise
 
-        if backend in ("auto", "universal"):
-            self._connect_universal_tcp()
+        if backend in ("auto", "universal", "root", "lite", "virtual"):
+            self._connect_universal_tcp(force_unrooted=(backend == "lite"))
             return
         raise RuntimeError(f"Unsupported backend: {backend}")
 
@@ -324,7 +380,32 @@ class AIBridgeClient:
                 self.tcp_sock = None
             return False
 
-    def _connect_universal_tcp(self, port: int = UNIVERSAL_TCP_PORT):
+    def _probe_device_props(self):
+        try:
+            out = subprocess.check_output(
+                self._adb_cmd(
+                    "shell",
+                    "echo M=$(getprop ro.product.manufacturer); echo D=$(getprop ro.product.model); "
+                    "echo R=$(getprop ro.build.version.release); echo Q=$(getprop ro.kernel.qemu)",
+                ),
+                text=True, stderr=subprocess.DEVNULL, timeout=4,
+            )
+            props = {}
+            for ln in out.splitlines():
+                if "=" in ln:
+                    k, v = ln.split("=", 1)
+                    props[k.strip()] = v.strip()
+            self.manufacturer = props.get("M", "")
+            self.model = props.get("D", "")
+            self.android_release = props.get("R", "")
+            is_qemu = props.get("Q", "") == "1"
+            self.edition = classify_edition(self.backend, self.serial, self.manufacturer, self.model, is_qemu)
+            if self.edition == "Lite":
+                self.oem_hint = get_oem_touch_hint(self.manufacturer)
+        except Exception:
+            self.edition = classify_edition(self.backend, self.serial)
+
+    def _connect_universal_tcp(self, port: int = UNIVERSAL_TCP_PORT, force_unrooted: bool = False):
         subprocess.run(self._adb_cmd("forward", f"tcp:{port}", f"tcp:{port}"),
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         if not self._try_connect_tcp(port):
@@ -336,12 +417,13 @@ class AIBridgeClient:
                 raise RuntimeError(f"Universal agent jar not found: {jar_local}")
             subprocess.run(self._adb_cmd("push", jar_local, "/data/local/tmp/aibridge_agent.jar"),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-            # Try root launch first (Tier 2: unlocks /proc/mem + FLAG_SECURE + /data);
-            # fall back cleanly to unrooted shell UID 2000 (Tier 3: works on ANY stock phone!).
-            has_su = subprocess.run(
-                self._adb_cmd("shell", "su -c id"),
-                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False
-            ).stdout.find("uid=0") >= 0
+            # Try root launch unless Lite (unrooted) mode was explicitly requested
+            has_su = False if force_unrooted else (
+                subprocess.run(
+                    self._adb_cmd("shell", "su -c id"),
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False
+                ).stdout.find("uid=0") >= 0
+            )
             launch = (
                 f"su -c 'nohup sh -c \"CLASSPATH=/data/local/tmp/aibridge_agent.jar "
                 f"/system/bin/app_process / AibUniversalAgent 270 {port} /proc/aibridge_frame "
@@ -363,7 +445,8 @@ class AIBridgeClient:
         _, _, _, body = self.ctrl_rpc(AIB_OP_SYS_INFO)
         _, _, _, feat, _ = struct.unpack(SYSINFO_FMT, body)
         self.backend = "universal_root" if (feat & 0xF0) == 0xF0 else "universal_shell"
-        print(f"[AIBridge] Connected Universal Android Agent ({self.backend}) on 127.0.0.1:{port}")
+        self._probe_device_props()
+        print(f"[AIBridge] Connected Universal Android Agent (Edition: {self.edition} | {self.backend}) on 127.0.0.1:{port}")
 
     def _connect_kernel_usb(self):
         dev_list = ctypes.POINTER(ctypes.c_void_p)()
@@ -546,7 +629,8 @@ class AIBridgeClient:
     def sysinfo(self):
         _, _, _, body = self.ctrl_rpc(AIB_OP_SYS_INFO)
         wcpu, online, tslots, feat, uptime = struct.unpack(SYSINFO_FMT, body)
-        return {
+        info = {
+            "edition": self.edition if self.edition != "Unknown" else classify_edition(self.backend, self.serial),
             "backend": self.backend,
             "worker_cpu": wcpu,
             "online_cpus": online,
@@ -554,6 +638,15 @@ class AIBridgeClient:
             "features": hex(feat),
             "uptime_s": round(uptime / 1e9, 3),
         }
+        if self.model or self.manufacturer:
+            info["device"] = f"{self.manufacturer} {self.model}".strip()
+        if self.android_release:
+            info["android_release"] = self.android_release
+        if self.oem_hint:
+            info["oem_hint"] = self.oem_hint
+        if self._input_fallback_adb:
+            info["input_fallback_adb"] = True
+        return info
 
     def display_set_size(self, width: int, height: int, rotation: int = 0):
         return self.ctrl_rpc(
@@ -578,7 +671,21 @@ class AIBridgeClient:
         return avg
 
     def touch(self, action: int, x: int, y: int, slot: int = 0, pressure: int = 128):
-        return self.ctrl_rpc(AIB_OP_INPUT_TOUCH, struct.pack(TOUCH_FMT, slot, action, pressure, x, y, slot + 1))
+        if self._input_fallback_adb and self.tcp_sock:
+            if action == 1:
+                subprocess.run(self._adb_cmd("shell", "input", "tap", str(x), str(y)),
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+            return None
+        try:
+            return self.ctrl_rpc(AIB_OP_INPUT_TOUCH, struct.pack(TOUCH_FMT, slot, action, pressure, x, y, slot + 1))
+        except RuntimeError:
+            if self.tcp_sock and self.edition in ("Lite", "Virtual"):
+                self._input_fallback_adb = True
+                if action == 1:
+                    subprocess.run(self._adb_cmd("shell", "input", "tap", str(x), str(y)),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+                return None
+            raise
 
     def bench_touch(self, count: int = 200):
         rtts = []
@@ -622,6 +729,12 @@ class AIBridgeClient:
         duration_ms: int = 250, cx: int = -1, cy: int = -1,
         hold_end_ms: int = 0, interval_us: int = 2000,
     ):
+        if self._input_fallback_adb and self.tcp_sock:
+            subprocess.run(
+                self._adb_cmd("shell", "input", "swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms)),
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
+            )
+            return None
         if cx < 0:
             cx = (x0 + x1) // 2
         if cy < 0:
@@ -631,7 +744,17 @@ class AIBridgeClient:
             duration_ms, interval_us, hold_end_ms,
             x0, y0, cx, cy, x1, y1, 0, 0,
         )
-        return self.ctrl_rpc(AIB_OP_INPUT_GESTURE, pkt)
+        try:
+            return self.ctrl_rpc(AIB_OP_INPUT_GESTURE, pkt)
+        except RuntimeError:
+            if self.tcp_sock and self.edition in ("Lite", "Virtual"):
+                self._input_fallback_adb = True
+                subprocess.run(
+                    self._adb_cmd("shell", "input", "swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms)),
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
+                )
+                return None
+            raise
 
     def gesture_pinch(
         self,
@@ -880,15 +1003,16 @@ def main() -> int:
     ap.add_argument("cmd", choices=["bench", "sysinfo", "telem", "push", "stat"], default="bench", nargs="?")
     ap.add_argument("--src", default="")
     ap.add_argument("--dst", default="")
-    ap.add_argument("--backend", choices=["auto", "kernel", "universal"], default="auto")
+    ap.add_argument("--backend", choices=["auto", "kernel", "root", "lite", "virtual", "universal"], default="auto")
     ap.add_argument("--serial", default="")
+    ap.add_argument("--wireless", default="", help="Android 11-16 Wireless Debugging host:port (e.g. 192.168.1.50:37891)")
     ap.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Run non-interactively")
     args = ap.parse_args()
 
     out_sink = sys.stderr if args.json else sys.stdout
     with contextlib.redirect_stdout(out_sink):
-        cli = AIBridgeClient(backend=args.backend, serial=args.serial)
+        cli = AIBridgeClient(backend=args.backend, serial=args.serial, wireless=args.wireless)
     try:
         if args.cmd == "sysinfo":
             res = cli.sysinfo()

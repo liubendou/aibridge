@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden;
+    background: #F5F5F7;
+    font-family: "Noto Sans CJK SC", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1D1D1F;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "Noto Sans Mono CJK SC", ui-monospace, monospace; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Soft ambient Apple-style light aurora */
+  #bg {
+    position: absolute; inset: 0; overflow: hidden;
+    background: linear-gradient(180deg, #FBFBFD 0%, #F2F4F8 55%, #EEF2F7 100%);
+  }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(95px);
+    will-change: transform;
+  }
+  .blob1 { width: 760px; height: 760px; background: rgba(0, 113, 227, 0.12); top: -180px; left: -160px; }
+  .blob2 { width: 680px; height: 680px; background: rgba(16, 185, 129, 0.12); top: 520px; right: -200px; }
+  .blob3 { width: 720px; height: 720px; background: rgba(99, 102, 241, 0.10); bottom: -180px; left: 80px; }
+
+  /* Top subtle Apple status bar */
+  #topbar {
+    position: absolute; top: 82px; left: 64px; right: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 20;
+  }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 14px;
+    background: rgba(255,255,255,0.82); backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(0,0,0,0.06);
+    padding: 12px 24px; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+    font-size: 24px; font-weight: 700; color: #1D1D1F;
+  }
+  .brand-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: linear-gradient(135deg, #0071E3, #10B981);
+  }
+  .scene-dots { display: flex; gap: 10px; align-items: center; }
+  .sdot {
+    height: 10px; width: 10px; border-radius: 99px;
+    background: rgba(29,29,31,0.16);
+  }
+  .sdot.active { width: 38px; background: #0071E3; }
+
+  /* Top razor progress bar */
+  #progress-wrap {
+    position: absolute; top: 44px; left: 64px; right: 64px; height: 6px;
+    background: rgba(29,29,31,0.08); border-radius: 99px; overflow: hidden; z-index: 25;
+  }
+  #progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #0071E3, #10B981);
+    border-radius: 99px;
+  }
+
+  /* Main stage */
+  .scene {
+    position: absolute; top: 185px; left: 56px; right: 56px; bottom: 455px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    opacity: 0; pointer-events: none;
+  }
+
+  /* Reusable Apple Bento Card */
+  .card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1.5px solid rgba(0, 0, 0, 0.06);
+    border-radius: 34px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03);
+  }
+  .kicker {
+    font-size: 28px; font-weight: 700; letter-spacing: 0.04em;
+    color: #0071E3; text-transform: uppercase; margin-bottom: 14px;
+  }
+  .h1 {
+    font-size: 68px; font-weight: 900; line-height: 1.18; text-align: center;
+    letter-spacing: -0.02em; color: #1D1D1F;
+  }
+  .grad-blue {
+    background: linear-gradient(120deg, #0071E3 0%, #0EA5E9 52%, #10B981 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .grad-red {
+    background: linear-gradient(120deg, #FF3B30 0%, #FF6B00 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub {
+    font-size: 30px; font-weight: 500; color: #6E6E73; text-align: center;
+    margin-top: 14px; line-height: 1.4;
+  }
+
+  /* Scene 1: Pain alerts */
+  .alert-stack { width: 100%; display: flex; flex-direction: column; gap: 22px; margin-top: 42px; }
+  .alert-card {
+    display: flex; align-items: center; gap: 24px; padding: 28px 32px;
+    background: #FFFFFF; border-radius: 30px;
+    border: 1.5px solid rgba(255, 59, 48, 0.16);
+    box-shadow: 0 16px 36px rgba(255, 59, 48, 0.07);
+  }
+  .alert-icon {
+    width: 72px; height: 72px; border-radius: 22px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 59, 48, 0.10); color: #FF3B30; font-size: 36px; font-weight: 900;
+  }
+  .alert-title { font-size: 33px; font-weight: 800; color: #1D1D1F; }
+  .alert-desc { font-size: 24px; color: #6E6E73; margin-top: 6px; }
+  .alert-badge {
+    margin-left: auto; padding: 10px 18px; border-radius: 14px;
+    background: #FFF1F0; color: #FF3B30; font-size: 23px; font-weight: 800; flex-shrink: 0;
+  }
+
+  /* Scene 2: Brand + 3D Phone + 4 Pillars */
+  .phone-wrap {
+    perspective: 1200px; margin-bottom: 30px;
+  }
+  .phone-3d {
+    width: 280px; height: 470px; border-radius: 48px;
+    background: linear-gradient(145deg, #E8ECF2 0%, #FFFFFF 35%, #D3DAE6 100%);
+    padding: 12px;
+    box-shadow: 0 36px 70px rgba(0, 113, 227, 0.16), 0 12px 24px rgba(15, 23, 42, 0.10), inset 0 2px 3px rgba(255,255,255,0.95);
+    border: 2px solid rgba(255,255,255,0.9);
+  }
+  .phone-screen {
+    width: 100%; height: 100%; border-radius: 38px; overflow: hidden;
+    background: linear-gradient(160deg, #FFFFFF 0%, #EEF6FF 55%, #ECFDF5 100%);
+    padding: 22px 18px; display: flex; flex-direction: column; gap: 14px;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+  .phone-notch { width: 84px; height: 20px; border-radius: 12px; background: #1D1D1F; margin: 0 auto 6px; }
+  .mini-card {
+    background: rgba(255,255,255,0.92); border-radius: 18px; padding: 14px 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.04);
+  }
+  .pillars-grid {
+    width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 34px;
+  }
+  .pillar-card {
+    padding: 28px 26px; border-radius: 30px; background: #FFFFFF;
+    border: 1.5px solid rgba(0,0,0,0.06);
+    box-shadow: 0 16px 36px rgba(15,23,42,0.05);
+  }
+  .pillar-top { display: flex; align-items: center; gap: 14px; }
+  .pillar-ico {
+    width: 56px; height: 56px; border-radius: 18px; display: flex;
+    align-items: center; justify-content: center; font-size: 28px; font-weight: 900;
+  }
+  .pillar-name { font-size: 36px; font-weight: 900; }
+  .pillar-sub { font-size: 23px; color: #6E6E73; margin-top: 10px; line-height: 1.35; font-weight: 600; }
+
+  /* Scene 3: macOS Terminal + Build KPI */
+  .mac-win {
+    width: 100%; background: #FFFFFF; border-radius: 32px; overflow: hidden;
+    border: 1.5px solid rgba(0,0,0,0.08);
+    box-shadow: 0 24px 56px rgba(15,23,42,0.08); margin-top: 34px;
+  }
+  .mac-bar {
+    height: 58px; background: #F4F5F7; border-bottom: 1px solid rgba(0,0,0,0.06);
+    display: flex; align-items: center; padding: 0 24px; gap: 12px;
+  }
+  .dot-r { width: 16px; height: 16px; border-radius: 50%; background: #FF5F57; }
+  .dot-y { width: 16px; height: 16px; border-radius: 50%; background: #FEBC2E; }
+  .dot-g { width: 16px; height: 16px; border-radius: 50%; background: #28C840; }
+  .mac-title { margin-left: 14px; font-size: 22px; font-weight: 700; color: #6E6E73; }
+  .mac-body { padding: 30px 32px; display: flex; flex-direction: column; gap: 22px; }
+  .term-row { display: flex; flex-direction: column; gap: 8px; }
+  .term-cmd { font-size: 25px; font-weight: 700; color: #0071E3; }
+  .term-out {
+    display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 24px; font-weight: 700; color: #059669;
+  }
+  .chip {
+    display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 12px;
+    font-size: 22px; font-weight: 800;
+  }
+  .chip-green { background: #ECFDF5; color: #047857; }
+  .chip-blue { background: #EFF6FF; color: #1D4ED8; }
+  .chip-purple { background: #F5F3FF; color: #6D28D9; }
+  .chip-red { background: #FEF2F2; color: #DC2626; }
+  .kpi-banner {
+    width: 100%; margin-top: 28px; padding: 30px 34px; border-radius: 30px;
+    background: linear-gradient(135deg, #0071E3 0%, #10B981 100%);
+    color: #FFFFFF; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 22px 46px rgba(0, 113, 227, 0.24);
+  }
+
+  /* Scene 4: Security Radar Morph */
+  .audit-card {
+    width: 100%; padding: 36px; border-radius: 36px; background: #FFFFFF;
+    border: 2px solid rgba(0,0,0,0.06); position: relative; overflow: hidden;
+    box-shadow: 0 24px 56px rgba(15,23,42,0.08); margin-top: 34px;
+  }
+  #scan-line {
+    position: absolute; left: 0; right: 0; height: 8px; top: -20px;
+    background: linear-gradient(90deg, transparent, #10B981, #0071E3, transparent);
+    box-shadow: 0 0 32px 10px rgba(16, 185, 129, 0.35);
+    z-index: 5;
+  }
+  .score-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .score-big { font-size: 92px; font-weight: 900; line-height: 1; }
+  .tag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .audit-pill {
+    padding: 18px 20px; border-radius: 20px; font-size: 25px; font-weight: 800;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .elf-box {
+    width: 100%; margin-top: 26px; padding: 26px 32px; border-radius: 28px;
+    background: #FFFFFF; border: 2px solid rgba(16, 185, 129, 0.28);
+    box-shadow: 0 16px 36px rgba(16, 185, 129, 0.10);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Scene 5: Racing Benchmark */
+  .race-card {
+    width: 100%; padding: 34px; border-radius: 34px; background: #FFFFFF;
+    border: 1.5px solid rgba(0,0,0,0.06);
+    box-shadow: 0 22px 50px rgba(15,23,42,0.07); margin-top: 30px;
+  }
+  .race-row { margin-top: 24px; }
+  .race-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .race-track {
+    width: 100%; height: 42px; border-radius: 21px; background: #F1F5F9; overflow: hidden;
+  }
+  .race-bar { height: 100%; border-radius: 21px; width: 0%; }
+  .stat-row3 { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 24px; }
+  .stat-tile {
+    background: #FFFFFF; border-radius: 28px; padding: 26px 16px; text-align: center;
+    border: 1.5px solid rgba(0,0,0,0.06);
+    box-shadow: 0 14px 30px rgba(15,23,42,0.05);
+  }
+  .stat-val { font-size: 46px; font-weight: 900; color: #0071E3; }
+  .stat-lbl { font-size: 22px; font-weight: 700; color: #6E6E73; margin-top: 8px; }
+  .tier-row { width: 100%; display: flex; gap: 14px; margin-top: 22px; }
+  .tier-pill {
+    flex: 1; background: #FFFFFF; border-radius: 22px; padding: 18px 12px; text-align: center;
+    border: 1.5px solid rgba(0, 113, 227, 0.16);
+    font-size: 22px; font-weight: 800; color: #1D1D1F;
+    box-shadow: 0 10px 22px rgba(0,113,227,0.06);
+  }
+
+  /* Scene 6: CTA */
+  .prompt-card {
+    width: 100%; margin-top: 34px; padding: 34px 36px; border-radius: 34px;
+    background: #FFFFFF; border: 2px solid rgba(0, 113, 227, 0.22);
+    box-shadow: 0 24px 56px rgba(0, 113, 227, 0.10);
+  }
+  .eco-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
+  .eco-chip {
+    padding: 14px 24px; border-radius: 99px; background: #FFFFFF;
+    border: 1.5px solid rgba(0,0,0,0.08); font-size: 25px; font-weight: 800;
+    color: #1D1D1F; box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+  }
+  .gh-cta {
+    width: 100%; margin-top: 30px; padding: 30px 36px; border-radius: 30px;
+    background: #1D1D1F; color: #FFFFFF; text-align: center;
+    box-shadow: 0 24px 48px rgba(29,29,31,0.22);
+  }
+
+  /* Bilingual Subtitle Safe Dock (above Douyin/Xiaohongshu bottom 240px UI) */
+  #sub-dock {
+    position: absolute; left: 48px; right: 48px; bottom: 250px;
+    background: rgba(255, 255, 255, 0.90); backdrop-filter: blur(22px);
+    border: 1.5px solid rgba(0, 0, 0, 0.08);
+    border-radius: 28px; padding: 22px 30px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    text-align: center; z-index: 30;
+  }
+  #sub-zh {
+    font-size: 34px; font-weight: 800; color: #1D1D1F; line-height: 1.38;
+  }
+  #sub-en {
+    font-size: 22px; font-weight: 600; color: #6E6E73; line-height: 1.35; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <div id="bg">
+    <div class="blob blob1" id="b1"></div>
+    <div class="blob blob2" id="b2"></div>
+    <div class="blob blob3" id="b3"></div>
+  </div>
+
+  <div id="progress-wrap"><div id="progress-fill"></div></div>
+  <div id="topbar">
+    <div class="brand-pill"><span class="brand-dot"></span>AIBridge v3.1 · 开源工作台</div>
+    <div class="scene-dots">
+      <div class="sdot" id="d0"></div>
+      <div class="sdot" id="d1"></div>
+      <div class="sdot" id="d2"></div>
+      <div class="sdot" id="d3"></div>
+      <div class="sdot" id="d4"></div>
+      <div class="sdot" id="d5"></div>
+    </div>
+  </div>
+
+  <!-- SCENE 1: Pain Points -->
+  <div class="scene" id="sc0">
+    <div class="kicker" style="color:#FF3B30;">2026 ANDROID AI DEV REALITY</div>
+    <div class="h1">AI 写 Demo 只要 <span class="grad-blue">5 分钟</span><br>踩坑折磨<span class="grad-red">一整周</span></div>
+    <div class="alert-stack">
+      <div class="alert-card" id="p1">
+        <div class="alert-icon">!</div>
+        <div>
+          <div class="alert-title">JDK / javac 错配崩盘</div>
+          <div class="alert-desc mono">major version 69 · missing JAVA_COMPILER</div>
+        </div>
+        <div class="alert-badge">编译失败</div>
+      </div>
+      <div class="alert-card" id="p2">
+        <div class="alert-icon">▲</div>
+        <div>
+          <div class="alert-title">Gradle 僵尸 Daemon 雪崩</div>
+          <div class="alert-desc">AI 循环构建悄然吃爆 32 GB 内存</div>
+        </div>
+        <div class="alert-badge">OOM 卡死</div>
+      </div>
+      <div class="alert-card" id="p3">
+        <div class="alert-icon">⏱</div>
+        <div>
+          <div class="alert-title">传统 ADB 截屏龟速烧 Token</div>
+          <div class="alert-desc">单次 screencap 625 ms · 10 步要 6.9 秒</div>
+        </div>
+        <div class="alert-badge">慢 77 倍</div>
+      </div>
+      <div class="alert-card" id="p4">
+        <div class="alert-icon">✕</div>
+        <div>
+          <div class="alert-title">上线暗雷直接拒审</div>
+          <div class="alert-desc">硬编码密钥 · 4KB .so 不满足 16KB 对齐</div>
+        </div>
+        <div class="alert-badge">商店拒审</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 2: Brand & 4 Pillars -->
+  <div class="scene" id="sc1">
+    <div class="phone-wrap">
+      <div class="phone-3d" id="phone3d">
+        <div class="phone-screen">
+          <div class="phone-notch"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 4px;">
+            <span style="font-size:20px; font-weight:900; color:#1D1D1F;">MyApp</span>
+            <span style="font-size:15px; font-weight:800; color:#10B981; background:#ECFDF5; padding:4px 10px; border-radius:99px;">100/100</span>
+          </div>
+          <div class="mini-card" style="background:linear-gradient(135deg,#0071E3,#38BDF8); color:#fff;">
+            <div style="font-size:14px; opacity:0.88; font-weight:700;">Material 3 · Edge-to-Edge</div>
+            <div style="font-size:26px; font-weight:900; margin-top:6px;">APK Ready ✓</div>
+          </div>
+          <div class="mini-card">
+            <div style="height:12px; width:72%; border-radius:6px; background:#E2E8F0;"></div>
+            <div style="height:10px; width:48%; border-radius:6px; background:#EDF2F7; margin-top:10px;"></div>
+          </div>
+          <div class="mini-card" style="display:flex; gap:10px; align-items:center;">
+            <div style="width:36px; height:36px; border-radius:12px; background:#ECFDF5; color:#10B981; display:flex; align-items:center; justify-content:center; font-weight:900;">✓</div>
+            <div>
+              <div style="font-size:15px; font-weight:800; color:#1D1D1F;">16KB Page Aligned</div>
+              <div style="font-size:13px; color:#6E6E73;">0.14 ms RTT Bridge</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="h1"><span class="grad-blue">AIBridge v3.1</span></div>
+    <div class="sub">让零基础也能零踩坑开发安卓软件 · 31 工具 MCP</div>
+    <div class="pillars-grid">
+      <div class="pillar-card" id="pil0">
+        <div class="pillar-top">
+          <div class="pillar-ico" style="background:#EFF6FF; color:#0071E3;">⚡</div>
+          <div class="pillar-name">快速</div>
+        </div>
+        <div class="pillar-sub">免 sudo 补 JDK 21<br>2 秒生成现代工程</div>
+      </div>
+      <div class="pillar-card" id="pil1">
+        <div class="pillar-top">
+          <div class="pillar-ico" style="background:#ECFDF5; color:#10B981;">🧭</div>
+          <div class="pillar-name">全面</div>
+        </div>
+        <div class="pillar-sub">Google 官方 Skills<br>覆盖 Android 8–17</div>
+      </div>
+      <div class="pillar-card" id="pil2">
+        <div class="pillar-top">
+          <div class="pillar-ico" style="background:#F5F3FF; color:#6366F1;">🎯</div>
+          <div class="pillar-name">准确</div>
+        </div>
+        <div class="pillar-sub">先 6 问定盘签字<br>真机双核验不跑偏</div>
+      </div>
+      <div class="pillar-card" id="pil3">
+        <div class="pillar-top">
+          <div class="pillar-ico" style="background:#FFF7ED; color:#EA580C;">🛡️</div>
+          <div class="pillar-name">安全</div>
+        </div>
+        <div class="pillar-sub">20 项防雷扫描<br>16KB ELF 验包</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 3: Zero-Pitfall Build Flow -->
+  <div class="scene" id="sc2">
+    <div class="kicker">FAST · ZERO-PITFALL STARTER</div>
+    <div class="h1">三步丝滑起手<br><span class="grad-blue">33 秒编出真 APK</span></div>
+    <div class="mac-win">
+      <div class="mac-bar">
+        <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+        <span class="mac-title mono">AIBridge Studio — 31 MCP Tools</span>
+      </div>
+      <div class="mac-body">
+        <div class="term-row" id="trow1">
+          <div class="term-cmd mono" id="tcmd1">$ aib_env_doctor --auto-fix</div>
+          <div class="term-out">
+            <span class="chip chip-green">✓ 免 sudo 补齐 JDK 21</span>
+            <span class="chip chip-green">✓ 清理僵尸 Daemon</span>
+            <span class="chip chip-blue">✓ 阿里云镜像就绪</span>
+          </div>
+        </div>
+        <div class="term-row" id="trow2">
+          <div class="term-cmd mono">$ android-indie-flow (Indie-4)</div>
+          <div class="term-out">
+            <span class="chip chip-purple">✓ 6 问澄清需求</span>
+            <span class="chip chip-purple">✓ 1 页 APP_SPEC.md 拍板再写码</span>
+          </div>
+        </div>
+        <div class="term-row" id="trow3">
+          <div class="term-cmd mono">$ aib_project_scaffold + aib_gradle_build</div>
+          <div class="term-out">
+            <span class="chip chip-blue">AGP 9.0.1 + Compose M3</span>
+            <span class="chip chip-green">✓ 单测全绿</span>
+            <span class="chip chip-green">✓ 0 Errors</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kpi-banner" id="kpi-build">
+      <div>
+        <div style="font-size:26px; font-weight:700; opacity:0.9;">本机实编产物 app-debug.apk</div>
+        <div style="font-size:32px; font-weight:900; margin-top:6px;">Edge-to-Edge · Android 16/17 自适应</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="num" id="build-sec" style="font-size:66px; font-weight:900; line-height:1;">33.1s</div>
+        <div style="font-size:24px; font-weight:800; opacity:0.92; margin-top:4px;">11.14 MB ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 4: 20-Point Audit + 16KB ELF -->
+  <div class="scene" id="sc3">
+    <div class="kicker" style="color:#10B981;">SAFE · 2026 PRODUCTION GUARDRAILS</div>
+    <div class="h1">20 项防雷 + <span class="grad-blue">16KB 验包</span><br>上线暗雷一键拦截</div>
+    <div class="audit-card" id="audit-box">
+      <div id="scan-line"></div>
+      <div class="score-header">
+        <div>
+          <div id="audit-label" style="font-size:30px; font-weight:800; color:#FF3B30;">高危隐患拦截报告</div>
+          <div id="audit-sub" style="font-size:23px; color:#6E6E73; margin-top:6px;">aib_security_audit · 20 项 2026 规则</div>
+        </div>
+        <div class="score-big num" id="audit-score" style="color:#FF3B30;">0<span style="font-size:38px; color:#94A3B8;">/100</span></div>
+      </div>
+      <div class="tag-grid" id="audit-tags">
+        <div class="audit-pill" data-bad="硬编码 API Key" data-good="密钥零泄露"><span>硬编码 API Key</span><span>✕</span></div>
+        <div class="audit-pill" data-bad="GlobalScope 泄漏" data-good="结构化并发"><span>GlobalScope 泄漏</span><span>✕</span></div>
+        <div class="audit-pill" data-bad="collectAsState 耗电" data-good="生命周期 Flow"><span>collectAsState 耗电</span><span>✕</span></div>
+        <div class="audit-pill" data-bad="Android 16 锁竖屏" data-good="大屏折叠自适应"><span>Android 16 锁竖屏</span><span>✕</span></div>
+        <div class="audit-pill" data-bad="隐私前置初始化" data-good="同意后再初始化"><span>隐私前置初始化</span><span>✕</span></div>
+        <div class="audit-pill" data-bad="R8 混淆漏 Keep" data-good="Release R8 就绪"><span>R8 混淆漏 Keep</span><span>✕</span></div>
+      </div>
+    </div>
+    <div class="elf-box" id="elf-card">
+      <div>
+        <div style="font-size:28px; font-weight:900; color:#047857;">aib_apk_audit · 纯 Python 16KB 验包</div>
+        <div class="mono" style="font-size:22px; color:#475569; margin-top:6px;">arm64-v8a / x86_64 · p_align = 16384</div>
+      </div>
+      <div style="padding:14px 22px; border-radius:18px; background:#ECFDF5; color:#047857; font-size:26px; font-weight:900;">16KB ✓</div>
+    </div>
+  </div>
+
+  <!-- SCENE 5: Live Hardware Speed Race & 3-Tier -->
+  <div class="scene" id="sc4">
+    <div class="kicker">3-TIER HARDWARE BRIDGE</div>
+    <div class="h1">真机自测<span class="grad-blue">快 77.6 倍</span><br>免 Root 到内核全通吃</div>
+    <div class="race-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:28px; font-weight:800;">10 步「看屏 → 点击」真机闭环实测</span>
+        <span style="padding:8px 18px; border-radius:99px; background:#ECFDF5; color:#047857; font-size:24px; font-weight:900;">快 77.6×</span>
+      </div>
+      <div class="race-row">
+        <div class="race-head">
+          <span style="font-size:26px; font-weight:700; color:#6E6E73;">传统 ADB (screencap + tap)</span>
+          <span class="num" id="adb-ms" style="font-size:32px; font-weight:900; color:#FF3B30;">0 ms</span>
+        </div>
+        <div class="race-track"><div class="race-bar" id="bar-adb" style="background:linear-gradient(90deg,#FCA5A5,#FF3B30);"></div></div>
+      </div>
+      <div class="race-row">
+        <div class="race-head">
+          <span style="font-size:28px; font-weight:900; color:#0071E3;">AIBridge 直通闭环</span>
+          <span class="num" id="aib-ms" style="font-size:36px; font-weight:900; color:#10B981;">0 ms</span>
+        </div>
+        <div class="race-track"><div class="race-bar" id="bar-aib" style="background:linear-gradient(90deg,#0071E3,#10B981);"></div></div>
+      </div>
+    </div>
+    <div class="stat-row3">
+      <div class="stat-tile" id="st0">
+        <div class="stat-val num">0.14 ms</div>
+        <div class="stat-lbl">控制往返 RTT</div>
+      </div>
+      <div class="stat-tile" id="st1">
+        <div class="stat-val num" style="color:#10B981;">8.07 ms</div>
+        <div class="stat-lbl">抓屏 · 静态 0B</div>
+      </div>
+      <div class="stat-tile" id="st2">
+        <div class="stat-val num" style="color:#6366F1;">0.43 ms</div>
+        <div class="stat-lbl">CoW 时光回滚</div>
+      </div>
+    </div>
+    <div class="tier-row" id="tier-row">
+      <div class="tier-pill"><span style="color:#0071E3;">Tier 3</span><br>免 Root 零安装</div>
+      <div class="tier-pill"><span style="color:#10B981;">Tier 2</span><br>Magisk 17KB 模块</div>
+      <div class="tier-pill"><span style="color:#6366F1;">Tier 1</span><br>Linux 4.4–6.6+</div>
+    </div>
+  </div>
+
+  <!-- SCENE 6: CTA -->
+  <div class="scene" id="sc5">
+    <div class="kicker">100% OPEN SOURCE · GPLv2 / MIT</div>
+    <div class="h1">一句话<br><span class="grad-blue">让你的 AI 自己装上</span></div>
+    <div class="prompt-card" id="cta-prompt">
+      <div style="font-size:23px; font-weight:800; color:#0071E3; margin-bottom:14px;">直接复制发给你的 AI 编程助手：</div>
+      <div style="font-size:33px; font-weight:800; color:#1D1D1F; line-height:1.45;">
+        “帮我安装并配置 <span class="mono" style="color:#0071E3;">liubendou/aibridge</span>，挂载 31 工具 MCP 并体检安卓环境。”
+      </div>
+    </div>
+    <div class="eco-row" id="cta-eco">
+      <div class="eco-chip">Claude Code</div>
+      <div class="eco-chip">Cursor</div>
+      <div class="eco-chip">Codex</div>
+      <div class="eco-chip">Antigravity</div>
+    </div>
+    <div class="card" id="cta-npx" style="width:100%; margin-top:24px; padding:22px 28px; text-align:center;">
+      <span class="mono" style="font-size:28px; font-weight:800; color:#047857;">$ npx skills add liubendou/aibridge</span>
+    </div>
+    <div class="gh-cta" id="cta-gh">
+      <div style="font-size:25px; color:#94A3B8; font-weight:700;">GitHub 立即开源体验 · CI 全绿</div>
+      <div class="mono" style="font-size:38px; font-weight:900; margin-top:8px; color:#FFFFFF;">github.com/liubendou/aibridge</div>
+    </div>
+  </div>
+
+  <!-- Bilingual Subtitle Safe Dock -->
+  <div id="sub-dock">
+    <div id="sub-zh"></div>
+    <div id="sub-en"></div>
+  </div>
+
+<script>
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutBack = t => {
+    const x = clamp(t, 0, 1);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+  const showCard = (el, p, dy = 38) => {
+    const e = easeOutBack(p);
+    el.style.opacity = clamp(p * 1.8, 0, 1);
+    el.style.transform = `translateY(${(1 - e) * dy}px) scale(${0.94 + 0.06 * e})`;
+  };
+
+  window.renderAt = function(tSec, meta) {
+    const total = meta.total_sec;
+    const scenes = meta.scenes;
+
+    // Gentle organic aurora motion
+    document.getElementById('b1').style.transform = `translate(${Math.sin(tSec * 0.5) * 35}px, ${Math.cos(tSec * 0.4) * 28}px)`;
+    document.getElementById('b2').style.transform = `translate(${Math.cos(tSec * 0.45) * 30}px, ${Math.sin(tSec * 0.55) * 36}px)`;
+    document.getElementById('b3').style.transform = `translate(${Math.sin(tSec * 0.35) * 40}px, ${Math.cos(tSec * 0.5) * 24}px)`;
+
+    // Top progress bar
+    document.getElementById('progress-fill').style.width = `${clamp((tSec / total) * 100, 0, 100)}%`;
+
+    // Determine active scene
+    let activeIdx = scenes.length - 1;
+    for (let i = 0; i < scenes.length; i++) {
+      if (tSec >= scenes[i].start_sec && tSec < scenes[i].end_sec) {
+        activeIdx = i;
+        break;
+      }
+    }
+
+    // Toggle scene dots & crossfade
+    for (let i = 0; i < 6; i++) {
+      const dot = document.getElementById('d' + i);
+      dot.classList.toggle('active', i === activeIdx);
+      const scEl = document.getElementById('sc' + i);
+      if (i === activeIdx) {
+        const sc = scenes[i];
+        const local = tSec - sc.start_sec;
+        const fadeIn = clamp(local / 0.28, 0, 1);
+        const fadeOut = (i === 5) ? 1 : clamp((sc.end_sec - tSec) / 0.22, 0, 1);
+        scEl.style.opacity = Math.min(fadeIn, fadeOut);
+        scEl.style.transform = `translateY(${(1 - easeOut(fadeIn)) * 22}px)`;
+      } else {
+        scEl.style.opacity = 0;
+      }
+    }
+
+    const sc = scenes[activeIdx];
+    const local = Math.max(0, tSec - sc.start_sec);
+    const prog = clamp(local / Math.max(sc.duration_sec, 0.1), 0, 1);
+
+    // Bilingual subtitle sync
+    document.getElementById('sub-zh').textContent = sc.zh;
+    document.getElementById('sub-en').textContent = sc.en;
+
+    // Per-scene choreography
+    if (activeIdx === 0) {
+      showCard(document.getElementById('p1'), (local - 0.15) / 0.55);
+      showCard(document.getElementById('p2'), (local - 1.35) / 0.55);
+      showCard(document.getElementById('p3'), (local - 2.65) / 0.55);
+      showCard(document.getElementById('p4'), (local - 4.05) / 0.55);
+    } else if (activeIdx === 1) {
+      const ph = document.getElementById('phone3d');
+      const tiltY = -10 + Math.sin(local * 1.4) * 7;
+      const tiltX = 5 + Math.cos(local * 1.2) * 3;
+      const pop = easeOutBack(local / 0.7);
+      ph.style.transform = `rotateY(${tiltY}deg) rotateX(${tiltX}deg) scale(${0.86 + 0.14 * pop})`;
+      for (let k = 0; k < 4; k++) {
+        showCard(document.getElementById('pil' + k), (local - (0.6 + k * 0.45)) / 0.55);
+      }
+    } else if (activeIdx === 2) {
+      const fullCmd = "$ aib_env_doctor --auto-fix";
+      const chars = Math.floor(clamp((local - 0.1) / 1.1, 0, 1) * fullCmd.length);
+      document.getElementById('tcmd1').textContent = fullCmd.slice(0, Math.max(2, chars));
+      showCard(document.getElementById('trow1'), (local - 0.05) / 0.45, 18);
+      showCard(document.getElementById('trow2'), (local - 2.8) / 0.55, 24);
+      showCard(document.getElementById('trow3'), (local - 5.2) / 0.55, 24);
+      showCard(document.getElementById('kpi-build'), (local - 6.8) / 0.6, 36);
+      const secVal = (33.1 * easeOut((local - 6.8) / 1.4)).toFixed(1);
+      document.getElementById('build-sec').textContent = `${secVal}s`;
+    } else if (activeIdx === 3) {
+      const scanP = clamp((local - 2.8) / 1.4, 0, 1);
+      const scanLine = document.getElementById('scan-line');
+      scanLine.style.top = (scanP > 0 && scanP < 1) ? `${scanP * 100}%` : '-30px';
+
+      const fixed = local >= 4.0;
+      const scoreNum = fixed ? Math.round(100 * easeOut((local - 4.0) / 0.9)) : 0;
+      const scoreEl = document.getElementById('audit-score');
+      const lbl = document.getElementById('audit-label');
+      const box = document.getElementById('audit-box');
+      if (fixed) {
+        scoreEl.innerHTML = `${scoreNum}<span style="font-size:38px; color:#94A3B8;">/100</span>`;
+        scoreEl.style.color = '#10B981';
+        lbl.textContent = '全量通过 · 零高危隐患';
+        lbl.style.color = '#047857';
+        box.style.borderColor = 'rgba(16,185,129,0.35)';
+      } else {
+        scoreEl.innerHTML = `0<span style="font-size:38px; color:#94A3B8;">/100</span>`;
+        scoreEl.style.color = '#FF3B30';
+        lbl.textContent = '高危隐患拦截报告';
+        lbl.style.color = '#FF3B30';
+        box.style.borderColor = 'rgba(255,59,48,0.25)';
+      }
+
+      const pills = document.querySelectorAll('#audit-tags .audit-pill');
+      pills.forEach((el, idx) => {
+        const pillFixed = local >= (3.1 + idx * 0.16);
+        el.style.background = pillFixed ? '#ECFDF5' : '#FEF2F2';
+        el.style.color = pillFixed ? '#047857' : '#DC2626';
+        el.children[0].textContent = pillFixed ? el.dataset.good : el.dataset.bad;
+        el.children[1].textContent = pillFixed ? '✓' : '✕';
+      });
+      showCard(document.getElementById('elf-card'), (local - 5.2) / 0.65, 36);
+    } else if (activeIdx === 4) {
+      const adbP = easeOut((local - 0.3) / 4.2);
+      const aibP = easeOut((local - 0.3) / 0.55);
+      document.getElementById('bar-adb').style.width = `${adbP * 100}%`;
+      document.getElementById('adb-ms').textContent = `${Math.round(adbP * 6912).toLocaleString()} ms`;
+      document.getElementById('bar-aib').style.width = `${Math.max(3, aibP * 14)}%`;
+      document.getElementById('aib-ms').textContent = `${Math.round(aibP * 89)} ms`;
+      showCard(document.getElementById('st0'), (local - 2.2) / 0.55);
+      showCard(document.getElementById('st1'), (local - 2.7) / 0.55);
+      showCard(document.getElementById('st2'), (local - 3.2) / 0.55);
+      showCard(document.getElementById('tier-row'), (local - 4.0) / 0.65);
+    } else if (activeIdx === 5) {
+      showCard(document.getElementById('cta-prompt'), (local - 0.15) / 0.55);
+      showCard(document.getElementById('cta-eco'), (local - 0.85) / 0.55);
+      showCard(document.getElementById('cta-npx'), (local - 1.45) / 0.55);
+      showCard(document.getElementById('cta-gh'), (local - 2.05) / 0.6);
+    }
+  };
+</script>
+</body>
+</html>

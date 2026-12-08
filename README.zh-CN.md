@@ -1,6 +1,6 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>面向新手与独立开发者的「快速 · 全面 · 准确 · 安全」2026 零踩坑 Android 全流程开源工作台与 31 工具 MCP 服务器：免 sudo JDK 21 + 僵尸 Daemon 清理 + 20 项防雷审计 + 16KB 页对齐 APK/AAB 验包 + 真机三层直通</strong></p>
+  <p><strong>面向新手与独立开发者的「快速 · 全面 · 准确 · 安全」2026 零踩坑 Android 全流程开源工作台与 32 工具 MCP（四大版本：虚拟机 Virtual · 未解 BL 免 Root Lite · 通用 Root · 0.14ms 内核 Kernel）</strong></p>
 
   <p>
     <a href="README.md">English</a> |
@@ -23,13 +23,16 @@
 
 ---
 
-## 三层全机型兼容矩阵（一套 27 工具 MCP 覆盖开发闭环与多数 Android 手机）
+## 四大标准版本（零手机 → 未解 BL 免 Root → 通用 Root → 内核极限无缝切换）
 
-| 兼容层级 | 适配手机范围 | 部署方式 | 核心能力 |
+一套 **32 工具 MCP** 与 `AIBridgeClient(backend="auto")` 通吃全部 4 个版本，无需改任何业务测试代码：
+
+| 版本名称 | 适用设备 | 准备门槛 | 核心能力 |
 | :--- | :--- | :--- | :--- |
-| **Tier 1：EL1 内核直通版** | 任意 Linux `4.4 → 6.6+` 可编译内核机型（Non-GKI MDSS & GKI DRM/KMS；内置小米 6 成品镜像） | 运行 `scripts/patch_any_kernel.py` 自动打补丁或直接刷入预编译内核 | **`0.14 ms`** USB RTT、**`0.31 ms`** 500 Hz `hrtimer` 贝塞尔/双指缩放、**`8.07 ms`** 抓屏（未变帧 `0.21 ms / 0 B`）、**`35.24 MiB/s`** DMA、**`0.43 ms`** PTE 写保护 CoW 回滚、单进程时间冻结/10×、Binder UTF-16 雷达 |
-| **Tier 2：通用 Root 模块版** | **99% 已 Root 的 Android 8–16 手机**（ARM64/ARM32/x86_64，自动适配任意屏幕分辨率与核心数，**零内核编译**） | 在 Magisk / KernelSU / SukiSU / APatch 刷入 `aibridge-universal-module.zip` | 开机常驻 `AibUniversalAgent`（`127.0.0.1:27183`）、屏幕分辨率自适应、直调 `InputManager` 手势、端侧 RGB + `4×4` 网格视觉反射与异步秒推、`/proc/<pid>/mem` 读写与内存快照、TCP 文件直传 |
-| **Tier 3：免 Root 通用版** | **任意开启 USB 调试的零售 Android 8–16 手机** | **零安装** — Host SDK 自动推送 `aibridge_agent.jar` 并建连 | 持久化二进制 TCP 协议（告别逐次 `adb shell` 进程 fork）、`InputManager` 平滑手势、自适应缩放抓屏 + `since_seq` 零字节去重、端侧视觉反射 |
+| **1. `AIBridge Virtual`<br>（虚拟机 / 云容器版）** | 无手机开发与 CI：官方 **Android AVD** (QEMU/KVM)、**Docker Redroid** (Android 14–16)、MuMu / 雷电 / Genymotion | **0 台实体机**<br>（`aib_vm_manage` 一键拉起） | 没手机也能跑通全套开发验收；同享 16 KB 架构无关 DEX 引擎；**内置 AVD 整机快照（1–2 秒秒级回档）** 与 Redroid CI 多开 |
+| **2. `AIBridge Lite`<br>（未解 BL · 免 Root 版）** | **100% 零售量产安卓 8–16**：小米 HyperOS、华为/荣耀、OPPO/vivo、三星、Pixel | **0 解锁 · 0 Root**<br>（USB 或 `--wireless` 无线调试） | 拔线重启零残留；持久二进制隧道 + 静态 `0 字节` 省 Token 抓屏 + 端侧视觉反射 + **国产机安全触控权限自动识别与优雅降级** |
+| **3. `AIBridge Root`<br>（通用 Root 模块版）** | **~99% 已 Root 安卓 8–16**（骁龙/天玑/Tensor/Exynos 全架构全分辨率） | 刷入 **17 KB 通用模块**（Magisk/KernelSU/SukiSU/APatch，**零内核编译**） | 开机常驻免推包、解锁 **`/proc/<pid>/mem` 内存读写与快照**、突破 `FLAG_SECURE` 抓屏、`/data` 直传 |
+| **4. `AIBridge Kernel`<br>（EL1 内核极限版）** | Linux `4.4 → 6.6+` 可编译内核测试机（Non-GKI MDSS & GKI DRM/KMS，内置小米 6 成品） | 跑 `scripts/patch_any_kernel.py` 或刷成品镜像 | **`0.14 ms`** USB RTT、**`0.31 ms`** 500Hz 手势、**`8.07 ms`** 抓屏、**`35.24 MiB/s`** DMA、**`0.43 ms`** CoW 时光回滚、时间冻结、Binder UTF-16 雷达 |
 
 ---
 

@@ -25,12 +25,18 @@ jobs:
           print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
           EOF
           python3 scripts/build_universal_module.py
-      - name: Verify 31-Tool MCP, Zero-Pitfall Scaffolder, 20-Point Auditor & 16KB ELF Checker
+      - name: Verify 32-Tool MCP, 4 Editions, VM Manager, 20-Point Auditor & 16KB ELF Checker
         run: |
           python3 - <<'EOF'
           import json, os, struct, subprocess, sys, tempfile, zipfile
           sys.path.insert(0, "host")
-          import aibridge_mcp
+          import aibridge_mcp, aibridge_client
+
+          assert aibridge_client.classify_edition("kernel_usb") == "Kernel"
+          assert aibridge_client.classify_edition("universal_root") == "Root"
+          assert aibridge_client.classify_edition("universal_shell", serial="emulator-5554") == "Virtual"
+          assert aibridge_client.classify_edition("universal_shell", serial="ABC", manufacturer="Xiaomi") == "Lite"
+          assert "USB" in aibridge_client.get_oem_touch_hint("Xiaomi")
 
           xml = '<hierarchy rotation="0"><node text="Save" resource-id="app:id/save" class="android.widget.Button" clickable="true" scrollable="false" enabled="true" bounds="[10,20][110,80]"/></hierarchy>'
           nodes = aibridge_mcp.parse_ui_tree_xml(xml, interactive_only=True)
@@ -59,16 +65,18 @@ jobs:
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "aib_security_audit", "arguments": {"project_dir": app_dir}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "aib_apk_audit", "arguments": {"artifact_path": bad_apk}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "aib_apk_audit", "arguments": {"artifact_path": good_apk}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "aib_vm_manage", "arguments": {"action": "status"}}}) + "\n")
               p.stdin.close()
               lines = [json.loads(line) for line in p.stdout if line.strip()]
-              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.1.0"}, lines[0]
-              assert len(lines[1]["result"]["tools"]) == 31, len(lines[1]["result"]["tools"])
+              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.2.0"}, lines[0]
+              assert len(lines[1]["result"]["tools"]) == 32, len(lines[1]["result"]["tools"])
               assert json.loads(lines[3]["result"]["content"][0]["text"])["ok"] is True
               sec = json.loads(lines[4]["result"]["content"][0]["text"])
               assert sec["ok"] is True and sec["score"] == 100, sec
               assert json.loads(lines[5]["result"]["content"][0]["text"])["all_16kb_aligned"] is False
               assert json.loads(lines[6]["result"]["content"][0]["text"])["all_16kb_aligned"] is True
-          print("Verified 31 AIBridge MCP tools + 20-point auditor + 16KB ELF64 checker cleanly.")
+              assert json.loads(lines[7]["result"]["content"][0]["text"])["ok"] is True
+          print("Verified 32 AIBridge MCP tools + 4 editions + VM manager + 20-point auditor + 16KB ELF64 cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |

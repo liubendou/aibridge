@@ -1,11 +1,11 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>Zero-Pitfall 2026 Android Indie Dev Studio &amp; 31-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Fast · Comprehensive · Accurate · Safe: Auto JDK 21/Daemon Doctor, Android 16/17 Compose+M3 Scaffolder, 20-Point Auditor, 16KB ELF APK/AAB Checker, Indie-4 Flow &amp; 3-Tier Android 8–16 Bridge (0.14 ms Kernel RTT)</strong></p>
+  <p><strong>Zero-Pitfall 2026 Android Indie Dev Studio &amp; 32-Tool MCP Server (4 Editions: Virtual AVD/Redroid · Lite Locked-BL Unrooted · Root Magisk/KSU · 0.14 ms Kernel) — Fast · Comprehensive · Accurate · Safe</strong></p>
 
   <p>
     <a href="https://github.com/liubendou/aibridge/releases"><img src="https://img.shields.io/github/v/release/liubendou/aibridge" alt="Release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv2%20%2F%20MIT-blue.svg" alt="License"></a>
-    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-31%20Tools-green.svg" alt="MCP"></a>
+    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-32%20Tools-green.svg" alt="MCP"></a>
     <a href="README.zh-CN.md">简体中文</a>
   </p>
 
@@ -27,15 +27,16 @@
 
 ---
 
-## 3-Tier Universal Compatibility (Works on Most Android Phones)
+## 4 Editions — One Unified 32-Tool MCP (Zero Phone → Locked-BL → Root → Kernel)
 
-`AIBridgeClient(backend="auto")` automatically probes the highest available tier on any connected Android phone while keeping the **exact same 27-tool MCP interface**:
+`AIBridgeClient(backend="auto")` automatically detects your environment and selects the best edition with **zero code changes**:
 
-| Tier | Supported Devices | Installation Effort | Core Capabilities |
+| Edition | Target Devices | Setup Requirement | Core Capabilities |
 | :--- | :--- | :--- | :--- |
-| **Tier 1: EL1 Kernel Mode** | Any unlocked Linux `4.4 → 6.6+` Android kernel (Non-GKI MDSS & GKI DRM/KMS; Snapdragon / Dimensity / Tensor / Exynos; prebuilt Mi 6 `sagit` image included) | Run `scripts/patch_any_kernel.py` or flash prebuilt boot image | **`0.14 ms`** USB RTT, **`0.31 ms`** 500 Hz `hrtimer` Bezier/Pinch, **`8.07 ms`** frame grab (`0.21 ms / 0 B` idle), **`35.24 MiB/s`** DMA, **`0.43 ms`** PTE CoW rollback, per-app time freeze/10× scale, `TracerPid=0` `.text` patch, Binder UTF-16 AIDL radar |
-| **Tier 2: Universal Root Mode** | **~99% of rooted Android 8–16 phones** (ARM64 / ARM32 / x86_64, any screen resolution, zero kernel compilation) | Flash [`aibridge-universal-module.zip`](https://github.com/liubendou/aibridge/releases) in Magisk / KernelSU / SukiSU / APatch | Persistent `AibUniversalAgent` on `127.0.0.1:27183`, auto screen geometry, direct `InputManager` gestures, on-device RGB + `4×4` grid visual reflex + async push, `/proc/<pid>/mem` R/W + memory snapshots, TCP file streaming |
-| **Tier 3: Universal Unrooted Mode** | **Any stock unrooted Android 8–16 phone** with USB Debugging enabled | **Zero install** — auto-deploys 16 KB `device/prebuilt/aibridge_agent.jar` on first call | Direct `InputManager` taps/Bezier swipe/pinch, auto-scaled frame grab with `since_seq` zero-byte idle dedup, on-device visual reflex, persistent TCP binary protocol (no per-action `adb shell` fork overhead) |
+| **1. `AIBridge Virtual`** | **Android AVD** (QEMU/KVM), **Docker Redroid** (Android 14–16), MuMu, LDPlayer, Genymotion | **0 physical phones** (`aib_vm_manage` one-command boot) | Full zero-pitfall dev & QA loop with no phone; architecture-independent 16 KB DEX agent; **1–2s full-VM snapshots (`snapshot_save` / `snapshot_load`)**; CI multi-container concurrency |
+| **2. `AIBridge Lite`** | **100% locked-BL, unrooted retail Android 8–16** (Xiaomi HyperOS, Huawei/Honor, OPPO/vivo, Samsung, Pixel) | **0 unlock · 0 root** (USB Debugging or Android 11–16 `--wireless <ip:port>`) | Zero-residue persistent binary TCP agent (`UID 2000`), `since_seq` zero-byte idle frame dedup, on-device `4×4` grid visual reflex, plus **auto OEM touch-permission hints & graceful fallback** |
+| **3. `AIBridge Root`** | **~99% of rooted Android 8–16 phones** (Snapdragon / Dimensity / Tensor / Exynos; ARM64/32/x86_64) | Flash 17 KB [`aibridge-universal-module.zip`](https://github.com/liubendou/aibridge/releases) in Magisk / KernelSU / SukiSU / APatch (**0 kernel compile**) | Boot-persistent daemon, **`/proc/<pid>/mem` R/W & memory snapshots**, `FLAG_SECURE` screen capture, direct `/data` streaming |
+| **4. `AIBridge Kernel`** | Any unlocked Linux `4.4 → 6.6+` Android kernel (Non-GKI MDSS & GKI DRM/KMS; Mi 6 `sagit` prebuilt included) | Run `scripts/patch_any_kernel.py` or flash prebuilt boot image | **`0.14 ms`** USB RTT, **`0.31 ms`** 500 Hz `hrtimer` Bezier/Pinch, **`8.07 ms`** frame grab (`0.21 ms / 0 B` idle), **`35.24 MiB/s`** DMA, **`0.43 ms`** CoW rollback, time freeze/10× scale, Binder UTF-16 AIDL radar |
 
 ---
 
@@ -134,8 +135,8 @@ Add to `.mcp.json`, `~/.cursor/mcp.json`, or Antigravity MCP settings:
 }
 ```
 
-Exposes **31 tools** (4 zero-pitfall starter/security/binary + 5 Android build/QA + 22 three-tier device bridge):
-- **Zero-Pitfall Starter, Security & 16KB Binary Guardrails (4)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_security_audit`, `aib_apk_audit`
+Exposes **32 tools** (5 zero-pitfall/VM + 5 Android build/QA + 22 device bridge):
+- **Zero-Pitfall Starter, Security, 16KB Binary & VM Edition (5)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_security_audit`, `aib_apk_audit`, `aib_vm_manage`
 - **Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
 - **3-Tier Device Bridge (22)**: `aib_sysinfo`, `aib_display_set_size`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
 
