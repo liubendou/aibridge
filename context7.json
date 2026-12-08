@@ -1,15 +1,15 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "AIBridge",
-  "description": "Open-source universal Android indie dev studio, Indie-4 spec-first workflow, Linux 4.4-6.6+ kernel USB gadget driver, Magisk/KernelSU/APatch module, and 27-tool MCP server (`aibridge`) for AI coding agents building and testing Android 8-16 apps.",
-  "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates"],
+  "description": "Zero-pitfall Android indie dev studio & 30-tool MCP server (Fast · Comprehensive · Accurate · Safe): zero-sudo JDK 21 env doctor, Compose+M3+Edge-to-Edge scaffolder, 12-point security auditor, Indie-4 spec-first workflow, and 3-tier Android 8-16 hardware bridge.",
+  "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates", "docs"],
   "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump", "dist"],
   "excludeFiles": [],
   "rules": [
+    "Run aib_env_doctor(auto_fix=True) before scaffolding to auto-resolve JRE-only javac mismatches and Aliyun mirror latency.",
     "Before writing business code for a new Android app, run the Indie-4 spec-first workflow (skills/android-indie-flow/SKILL.md) and confirm a 1-page APP_SPEC.md with the developer.",
-    "Always invoke CLI commands with --json --yes for non-interactive machine-readable output.",
-    "Use AIBridgeClient(backend='auto') to automatically select Tier 1 EL1 Kernel USB, Tier 2 Universal Root, or Tier 3 Unrooted Shell mode on any Android 8-16 device.",
-    "Use aib_gradle_build, aib_apk_install, aib_app_launch, aib_ui_tree, aib_frame_grab (with since_seq), and aib_logcat_tail for end-to-end build-and-verify QA loops.",
-    "Use scripts/patch_any_kernel.py <kernel_dir> --dry-run --json --yes before applying Tier 1 kernel patches to any Linux 4.4-6.6+ tree."
+    "Generate new apps via aib_project_scaffold (Golden AGP 9/8 version catalog, Edge-to-Edge, Material 3, R8) instead of hand-writing error-prone Gradle configs.",
+    "Always run aib_security_audit before shipping to enforce 0 CRITICAL / 0 HIGH security and Android 14-16 crash pitfalls.",
+    "Always invoke CLI commands with --json --yes for non-interactive machine-readable output."
   ]
 }

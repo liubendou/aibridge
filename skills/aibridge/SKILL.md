@@ -1,11 +1,11 @@
 ---
 name: aibridge
-description: Control any Android 8-16 phone and run end-to-end Android build/install/UI-tree/logcat QA loops via AIBridge's 27-tool MCP server and 3-tier universal engine (Unrooted ADB DEX, Rooted Magisk/KernelSU/APatch module, or Linux 4.4-6.6+ EL1 Kernel USB bridge).
+description: Zero-pitfall Android indie dev studio & 3-tier universal device bridge (30-tool MCP server): auto-fixes JDK/SDK env, scaffolds 100/100 audited Compose+M3 apps, runs 12-point security/pitfall audits, builds APKs, and drives any Android 8-16 phone (Unrooted DEX, Magisk/KernelSU/APatch, or Linux 4.4-6.6+ EL1 Kernel USB).
 ---
 
 # AIBridge Skill
 
-`AIBridge` gives AI coding agents (Claude Code, Cursor, Codex, Windsurf, Antigravity, Cline, OpenClaw) a unified **27-tool MCP interface** combining **3-tier universal Android 8–16 device control** with **Android build/install/UI-tree/logcat dev-loop tools**:
+`AIBridge` gives AI coding agents (Claude Code, Cursor, Codex, Windsurf, Antigravity, Cline, OpenClaw) a unified **30-tool MCP interface** built around **Fast · Comprehensive · Accurate · Safe** Android development, combining zero-pitfall environment/scaffolding/security guardrails with build/QA tools and **3-tier universal Android 8–16 device control**:
 
 | Tier | Target Phones | Setup Required | Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -34,14 +34,15 @@ python3 host/aibridge_muxd.py &
 python3 benchmarks/run_vs_adb_benchmark.py --json --yes
 ```
 
-## MCP Registration (27 Tools)
+## MCP Registration (30 Tools)
 
 ```bash
 pip install -e .
 claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
-Exposed tools (`serverInfo.name = "aibridge"`, `v2.1.0`):
+Exposed tools (`serverInfo.name = "aibridge"`, `v3.0.0`):
+- **Zero-Pitfall Starter & Security Guardrails (3)**: `aib_env_doctor` (zero-sudo JDK 21 auto-fix + mirror probe), `aib_project_scaffold` (2s Golden Matrix Compose+M3+Edge-to-Edge app), `aib_security_audit` (12-point security & Android 14–16 crash audit)
 - **Android Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
 - **System & Display (2)**: `aib_sysinfo`, `aib_display_set_size`
 - **Input & Gestures (3)**: `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`

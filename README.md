@@ -1,18 +1,29 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>Universal 3-Tier Android Bridge, Indie-4 Spec-First Workflow &amp; 27-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Build &amp; Verify Apps on Any Android 8–16 Phone (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4–6.6+ EL1 Kernel Mode at 0.14 ms RTT)</strong></p>
+  <p><strong>Zero-Pitfall Android Indie Dev Studio &amp; 30-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Fast · Comprehensive · Accurate · Safe: Auto JDK/SDK Doctor, 100/100 Compose+M3 Scaffolder, 12-Point Security Auditor, Indie-4 Flow &amp; 3-Tier Android 8–16 Bridge (0.14 ms Kernel RTT)</strong></p>
 
   <p>
     <a href="https://github.com/liubendou/aibridge/releases"><img src="https://img.shields.io/github/v/release/liubendou/aibridge" alt="Release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv2%20%2F%20MIT-blue.svg" alt="License"></a>
-    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-27%20Tools-green.svg" alt="MCP"></a>
+    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-30%20Tools-green.svg" alt="MCP"></a>
     <a href="README.zh-CN.md">简体中文</a>
   </p>
 
   <img src="./assets/before-after-demo.gif" alt="Before and After: Standard ADB vs AIBridge Live Benchmark" width="880">
 </div>
 
-**AIBridge** is an open-source universal Android indie dev studio, Linux `4.4 → 6.6+` kernel USB gadget driver, Copy-on-Write process state engine, and **27-tool Model Context Protocol (MCP) server** for AI coding agents building and testing Android 8–16 apps on physical hardware. Beyond its 22 three-tier hardware primitives, **AIBridge v2.1** bundles the **Indie-4 Spec-First Workflow** (`skills/android-indie-flow/` + `templates/APP_SPEC_TEMPLATE.md`), curated official Google `android/skills` syncing (`scripts/sync_official_android_skills.py`), and 5 built-in Android dev-loop MCP tools (`aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`). Using a single auto-detecting host SDK (`AIBridgeClient(backend="auto")`), **AIBridge** runs immediately on **any unrooted retail Android 8–16 phone** via an architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`), unlocks **direct `/proc/<pid>/mem` R/W and memory snapshots on ~99% of rooted phones** via a zero-compile Magisk / KernelSU / SukiSU / APatch module (`aibridge-universal-module.zip`), and scales up to **EL1 Kernel Mode** on unlocked Linux `4.4 → 6.6+` kernels (Non-GKI & GKI) via `scripts/patch_any_kernel.py`. In Tier 1 hardware benchmarks on Xiaomi Mi 6 (`sagit` / Android 15), it cuts control RTT by **99.5%** (`28.5 ms` → `0.14 ms`), accelerates screen capture by **77×** (`625.4 ms` → `8.07 ms`, or `0.21 ms / 0 bytes` when unchanged), and delivers `0.43 ms` CoW process rollback, per-app time dilation, `ptrace`-less `.text` patching, and Binder UTF-16 AIDL decoding. Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
+**AIBridge v3.0** is an open-source **Zero-Pitfall Android Indie Dev Studio** and **30-tool Model Context Protocol (MCP) server** designed around **Fast · Comprehensive · Accurate · Safe** Android development so even first-time builders avoid environment traps, version conflicts, blind AI rewrites, and security/store-rejection bugs. It integrates a zero-sudo JDK 21 / SDK / mirror environment doctor (`aib_env_doctor`), a 2-second Golden Version Matrix Compose + Material 3 + Edge-to-Edge scaffolder (`aib_project_scaffold`, verified live on Gradle 9.2 + AGP 9.0.1), a 12-point static security & Android 14–16 crash auditor (`aib_security_audit`), a 20-pitfall playbook ([ANDROID_PITFALL_PLAYBOOK.md](./docs/ANDROID_PITFALL_PLAYBOOK.md)), the Indie-4 spec-first workflow (`skills/android-indie-flow/`), curated official Google `android/skills` syncing, 5 Gradle/APK/UI-tree/Logcat dev-loop tools, and 22 three-tier hardware control primitives (`AIBridgeClient(backend="auto")` across unrooted Android 8–16 DEX, Magisk/KernelSU/SukiSU/APatch universal root module, and Linux `4.4 → 6.6+` EL1 Kernel Mode at `0.14 ms` RTT, `8.07 ms` frame capture, and `0.43 ms` CoW rollback). Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
+
+---
+
+## 4 Pillars of Zero-Pitfall Android Development (Fast · Comprehensive · Accurate · Safe)
+
+| Pillar | What Pitfall It Eliminates | Built-In `AIBridge v3.0` Tooling |
+| :--- | :--- | :--- |
+| **Fast** | JRE-only `javac` mismatch, JDK 25 vs Gradle 8 crashes, slow Maven downloads, hours of boilerplate setup | **`aib_env_doctor(auto_fix=True)`** (zero-sudo Temurin JDK 21 install + Aliyun mirror latency probe) + **`aib_project_scaffold`** (2-second Golden Matrix Compose+M3+Edge-to-Edge project) |
+| **Comprehensive** | Android 14–16 `foregroundServiceType` crashes, Edge-to-Edge bar overlap, Scoped Storage failures, Room migration crashes | **[20-Pitfall Playbook](./docs/ANDROID_PITFALL_PLAYBOOK.md)** + **`sync_official_android_skills.py`** (official Google `jetpack-compose-performance`, `navigation-3`, `edge-to-edge`, `testing-setup`, `anr-audit-and-fix`) |
+| **Accurate** | AI blind-coding the wrong app, hallucinated Gradle dependencies, untested visual regressions | **`android-indie-flow`** (6-question interview → 1-page `APP_SPEC.md` sign-off before coding) + live-compiled Golden Version Catalog + **`aib_ui_tree` + `aib_frame_grab`** dual verification |
+| **Safe** | Leaked API keys / `.jks` keystores, cleartext HTTP, exported components, SSL/WebView flaws, unminified releases | **`aib_security_audit`** (12-point `0–100` static security & Play-rejection shield) + Tier 1/2 `aib_snap_create/restore` rollback |
 
 ---
 
@@ -123,7 +134,8 @@ Add to `.mcp.json`, `~/.cursor/mcp.json`, or Antigravity MCP settings:
 }
 ```
 
-Exposes **27 tools** (22 device bridge + 5 Android dev-loop tools):
+Exposes **30 tools** (3 zero-pitfall starter/security + 5 Android build/QA + 22 three-tier device bridge):
+- **Zero-Pitfall Starter & Security (3)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_security_audit`
 - **Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
 - **3-Tier Device Bridge (22)**: `aib_sysinfo`, `aib_display_set_size`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
 

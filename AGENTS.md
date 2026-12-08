@@ -6,6 +6,9 @@
 - Run live vs-ADB benchmark on any connected Android phone: `python3 benchmarks/run_vs_adb_benchmark.py --json --yes`
 - Start multi-client USB multiplexer (Tier 1): `python3 host/aibridge_muxd.py &`
 - Dry-run universal kernel patcher on any Linux 4.4–6.6+ tree: `python3 scripts/patch_any_kernel.py /path/to/kernel --dry-run --json --yes`
+- Zero-pitfall Android env doctor (auto-fixes missing JDK 21 with zero sudo): `python3 scripts/aib_doctor.py --auto-fix --json --yes`
+- Scaffold a 100/100 audited Compose+M3+Edge-to-Edge app in 2s: `python3 scripts/aib_scaffold.py --name MyApp --package com.indie.myapp --out ./MyApp --json --yes`
+- Run 12-point Android security & Android 14–16 pitfall audit: `python3 scripts/aib_security_audit.py ./MyApp --json --yes`
 - Sync curated official Google Android skills (`android/skills`, Apache-2.0): `python3 scripts/sync_official_android_skills.py --json --yes`
 - Build universal Magisk/KernelSU/SukiSU/APatch zip (Tier 2): `python3 scripts/build_universal_module.py`
 - Run full Tier 1 v5 hardware regression suite: `python3 scripts/verify_v5_upgrades.py`
@@ -13,7 +16,7 @@
 - Zero-flash RAM boot test: `./scripts/flash_boot_safe.sh --ram-boot out/boot_ai_final.img`
 
 ## Directory Map
-- `host/`: Zero-dependency 3-tier auto-detecting Python SDK (`aibridge_client.py`), 27-tool MCP server (`aibridge_mcp.py`, incl. Gradle build, APK install, app launch, logcat, and UI tree), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
+- `host/`: Zero-dependency 3-tier auto-detecting Python SDK (`aibridge_client.py`), 30-tool MCP server (`aibridge_mcp.py`, incl. env doctor, project scaffolder, 12-point security auditor, Gradle build, APK install, app launch, logcat, and UI tree), multi-client Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
 - `device/`: Architecture-independent Android 8–16 universal DEX agent (`AibUniversalAgent.java`, prebuilt `prebuilt/aibridge_agent.jar`), Android 15 hardware frame feeder (`AibFrameFeeder.java`), and dynamic prime-core boot service (`aibridge_boot_service.sh`).
 - `kernel_patches/`: Portable Linux 4.4–6.6+ compat header (`new_files/aibridge_compat.h`), standalone EL1 kernel modules (`new_files/`), and universal kernel patch (`aibridge_universal_kernel.patch`).
 - `scripts/`: Automated GKI & Non-GKI kernel patcher (`patch_any_kernel.py`), Magisk/KernelSU/APatch module packager (`build_universal_module.py`), safe flash/RAM-boot/restore scripts, and verification suites.

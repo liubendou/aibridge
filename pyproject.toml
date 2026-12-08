@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aibridge"
-version = "2.1.0"
-description = "Universal 3-tier Android bridge, Indie-4 spec-first workflow, and 27-tool MCP server (Gradle build, APK install, UI tree, Logcat + Unrooted, Magisk/KSU & Linux 4.4-6.6+ Kernel)."
+version = "3.0.0"
+description = "Zero-pitfall Android indie dev studio & 30-tool MCP server (Fast · Comprehensive · Accurate · Safe): auto JDK/SDK doctor, 100/100 Compose+M3 scaffolder, 12-point security auditor, Indie-4 flow, and 3-tier Android 8-16 bridge."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT AND GPL-2.0-only" }

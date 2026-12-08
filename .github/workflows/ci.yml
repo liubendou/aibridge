@@ -25,7 +25,7 @@ jobs:
           print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
           EOF
           python3 scripts/build_universal_module.py
-      - name: Verify 27-Tool MCP JSON-RPC Handshake & Offline Dev Tools
+      - name: Verify 30-Tool MCP Handshake, Zero-Pitfall Scaffolder & 12-Point Security Auditor
         run: |
           python3 - <<'EOF'
           import json, os, subprocess, sys, tempfile
@@ -37,20 +37,22 @@ jobs:
           assert len(nodes) == 1 and nodes[0]["center"] == [60, 50], nodes
 
           with tempfile.TemporaryDirectory() as tmp:
-              gw = os.path.join(tmp, "gradlew")
-              open(gw, "w").write("#!/bin/sh\nmkdir -p app/build/outputs/apk/debug\nprintf 'PK' > app/build/outputs/apk/debug/app-debug.apk\necho BUILD SUCCESSFUL\n")
-              os.chmod(gw, 0o755)
+              app_dir = os.path.join(tmp, "DemoApp")
               p = subprocess.Popen([sys.executable, "host/aibridge_mcp.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
-              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aib_gradle_build", "arguments": {"project_dir": tmp}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aib_env_doctor", "arguments": {"skip_network": True}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aib_project_scaffold", "arguments": {"app_name": "CiDemo", "package_name": "com.aibridge.cidemo", "out_dir": app_dir, "bootstrap_wrapper": False}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "aib_security_audit", "arguments": {"project_dir": app_dir}}}) + "\n")
               p.stdin.close()
               lines = [json.loads(line) for line in p.stdout if line.strip()]
-              assert lines[0]["result"]["serverInfo"]["name"] == "aibridge", lines[0]
-              assert len(lines[1]["result"]["tools"]) == 27, len(lines[1]["result"]["tools"])
-              build_res = json.loads(lines[2]["result"]["content"][0]["text"])
-              assert build_res["ok"] is True and len(build_res["apks"]) == 1, build_res
-          print("Verified 27 AIBridge MCP tools + UI parser + offline Gradle tool cleanly.")
+              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.0.0"}, lines[0]
+              assert len(lines[1]["result"]["tools"]) == 30, len(lines[1]["result"]["tools"])
+              scaf = json.loads(lines[3]["result"]["content"][0]["text"])
+              assert scaf["ok"] is True, scaf
+              sec = json.loads(lines[4]["result"]["content"][0]["text"])
+              assert sec["ok"] is True and sec["score"] == 100, sec
+          print("Verified 30 AIBridge MCP tools + env doctor + scaffold + 100/100 security audit cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |
@@ -70,5 +72,5 @@ jobs:
               assert res["ok"] is True and res["kernel_version"] == "6.1.99" and res["gki_era"] is True, res
               assert res["hooks"]["usb_kconfig"] == "patched", res["hooks"]
               assert res["hooks"]["display_tracker"]["hook"] == "patched", res["hooks"]
-              print("Verified universal kernel patcher cleanly on synthetic GKI 6.1.99 tree.")
+          print("Verified universal kernel patcher cleanly on synthetic GKI 6.1.99 tree.")
           EOF

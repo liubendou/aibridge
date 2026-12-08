@@ -1,6 +1,6 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>面向 Claude Code / Cursor / Codex / Antigravity 的全机型 Android 独立开发工作台与 27 工具 MCP 服务器：Indie-4 先定盘再动工流程 + 编译/装包/日志/控件树 + 免 Root / Magisk / 内核三层自适应</strong></p>
+  <p><strong>面向新手与独立开发者的「快速 · 全面 · 准确 · 安全」零踩坑 Android 全流程开源工作台与 30 工具 MCP 服务器：免 sudo 自动配齐 JDK/镜像 + 2 秒生成 100 分规范工程 + 12 项安全防雷 + 真机三层直通验收</strong></p>
 
   <p>
     <a href="README.md">English</a> |
@@ -12,7 +12,11 @@
   <img src="./assets/before-after-demo.gif" alt="不用 vs 用了 AIBridge 真机实测对比" width="880">
 </div>
 
-**AIBridge**（前身 `sagit-ai-kernel`）是一个开源的**全机型三层架构 Android 独立开发工作台**与 **27 工具 Model Context Protocol（MCP）服务器**，专为让 AI 编程助手完成「先定盘选栈 → 按官方规范编码 → Gradle 构建装包 → 真机低延迟验收」全流程而设计。v2.1 新增 **Indie-4 精简工程流**（[android-indie-flow](./skills/android-indie-flow/SKILL.md) + [APP_SPEC 模板](./templates/APP_SPEC_TEMPLATE.md)）、一键拉取精选 Google 官方 `android/skills`（[sync_official_android_skills.py](./scripts/sync_official_android_skills.py)）以及 5 个开发态闭环工具（`aib_gradle_build`、`aib_apk_install`、`aib_app_launch`、`aib_logcat_tail`、`aib_ui_tree`）。通过统一的自动探测引擎 `AIBridgeClient(backend="auto")`：
+**AIBridge v3.0** 是一个以 **「快速 · 全面 · 准确 · 安全」** 为核心、专为帮开发者（哪怕零基础新手）避开 Android 全链路大坑而打造的开源工作台与 **30 工具 MCP 服务器**：
+- **⚡ 快速**：`aib_env_doctor --auto-fix` 自动检测系统 JDK/`javac` 错配并免 `sudo` 安装完整 Temurin JDK 21、实测阿里云镜像延迟；`aib_project_scaffold` 2 秒生成通过真实 Gradle 9.2 + AGP 9.0.1 实编验证的现代 Material 3 + Edge-to-Edge 工程；
+- **🧭 全面**：内置 [20 大 Android 避坑宝典](./docs/ANDROID_PITFALL_PLAYBOOK.md) 与一键同步 Google 官方 `android/skills`（`jetpack-compose-performance`、`navigation-3`、`edge-to-edge`、`testing-setup`、`anr-audit-and-fix`）；
+- **🎯 准确**：通过 **Indie-4 流程**强制先访谈 6 问 → 确认 1 页 `APP_SPEC.md` 再动工，并用 `aib_gradle_build` + `aib_ui_tree` + `aib_frame_grab` + `aib_logcat_tail` 在真机闭环核验；
+- **🛡️ 安全**：`aib_security_audit` 12 项上线防雷静态扫描（拦截硬编码密钥、签名 keystore 泄露、明文 HTTP、越权导出组件、SSL 绕过、WebView 注入、Android 14–16 前台服务闪退、R8 遗漏），且三层真机驱动自动适配：
 - **免 Root 任意零售安卓 8–16 手机（Tier 3）**：无需刷机，首次连接自动推送架构无关的 16 KB 通用引擎 `aibridge_agent.jar`；
 - **已 Root 的 99% 安卓 8–16 手机（Tier 2）**：高通骁龙 / 联发科天玑 / 谷歌 Tensor / 三星 Exynos 全通吃，在 Magisk / KernelSU / SukiSU / APatch 直接刷入通用模块 `aibridge-universal-module.zip`，零内核编译解锁 `/proc/<pid>/mem` 读写与内存快照；
 - **已解锁内核源码的 Linux 4.4–6.6+ 手机（Tier 1）**：通过通用补丁器 `scripts/patch_any_kernel.py`（兼容老架构 MDSS 与现代 GKI DRM/KMS，已去除分辨率与核心数硬编码）一键移植至 EL1 内核态。在小米 6（`sagit` / Android 15）实机测得控制 RTT **`0.14 ms`**（降低 99.5%）、抓屏 **`8.07 ms`**（未变帧 `0.21 ms / 0 字节`）、`0.43 ms` CoW 进程回滚、单进程时间冻结与 Binder UTF-16 接口名直解。原生兼容 **Claude Code**、**Claude Desktop**、**Cursor**、**Codex**、**Windsurf**、**Antigravity**、**Cline** 与 **OpenClaw**。

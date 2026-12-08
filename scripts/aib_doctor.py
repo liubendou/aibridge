@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""
+aib_doctor.py - Zero-Pitfall Android Dev Environment Doctor + Auto-Fixer for AIBridge (v3.0)
+Checks full JDK/javac availability (catching JRE-only mismatches like JDK 25 JRE + JDK 11 javac),
+Android SDK/licenses/build-tools, disk space, Maven reachability, and connected Android devices.
+With --auto-fix, installs portable Eclipse Temurin JDK 21 into ~/.aibridge/jdks/jdk-21 (zero sudo!).
+
+Usage:
+  python3 scripts/aib_doctor.py --json --yes
+  python3 scripts/aib_doctor.py --auto-fix --json --yes
+"""
+import argparse
+import glob
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PORTABLE_JDK_DIR = Path.home() / ".aibridge" / "jdks" / "jdk-21"
+
+
+def _run(cmd: list[str], timeout: int = 8) -> tuple[int, str]:
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
+        return p.returncode, p.stdout.strip()
+    except Exception as e:
+        return -1, str(e)
+
+
+def _probe_jdk_home(home: str) -> tuple[int, str, bool]:
+    java_bin = os.path.join(home, "bin", "java")
+    javac_bin = os.path.join(home, "bin", "javac")
+    if not os.path.isfile(java_bin):
+        return 0, "", False
+    rc, out = _run([java_bin, "-version"])
+    if rc != 0:
+        return 0, out, False
+    m = re.search(r'version "(\d+)(?:\.(\d+))?', out)
+    major = int(m.group(1)) if m else 0
+    if major == 1 and m and m.group(2):
+        major = int(m.group(2))
+    first_line = out.splitlines()[0] if out else ""
+    return major, first_line, os.path.isfile(javac_bin)
+
+
+def find_best_full_jdk() -> dict:
+    """Find the best full JDK (with bin/javac, major >= 17) across portable dir, JAVA_HOME, PATH, /usr/lib/jvm."""
+    candidates: list[str] = []
+    if PORTABLE_JDK_DIR.is_dir():
+        candidates.append(str(PORTABLE_JDK_DIR))
+    if os.environ.get("JAVA_HOME"):
+        candidates.append(os.environ["JAVA_HOME"])
+    java_on_path = shutil.which("java")
+    if java_on_path:
+        candidates.append(str(Path(os.path.realpath(java_on_path)).parent.parent))
+    for p in sorted(glob.glob("/usr/lib/jvm/*"), reverse=True):
+        if os.path.isdir(p):
+            candidates.append(os.path.realpath(p))
+
+    seen = set()
+    best = None
+    for cand in candidates:
+        real = os.path.realpath(cand)
+        if real in seen or not os.path.isdir(real):
+            continue
+        seen.add(real)
+        major, raw, has_javac = _probe_jdk_home(real)
+        if has_javac and major >= 17:
+            score = (1 if major in (21, 17) else 0, major)
+            if best is None or score > best["score"]:
+                best = {"home": real, "major": major, "raw": raw, "score": score}
+    return best or {}
+
+
+def auto_install_portable_jdk21() -> dict:
+    """Download & unpack official Eclipse Temurin JDK 21 into ~/.aibridge/jdks/jdk-21 (zero sudo)."""
+    sys_name = platform.system().lower()
+    arch_raw = platform.machine().lower()
+    arch = "x64" if arch_raw in ("x86_64", "amd64") else ("aarch64" if arch_raw in ("arm64", "aarch64") else arch_raw)
+    if sys_name != "linux" or arch not in ("x64", "aarch64"):
+        return {"ok": False, "error": f"Auto JDK download supports Linux x64/aarch64; got {sys_name}/{arch}"}
+
+    # Prefer Tsinghua TUNA mirror first if reachable (fast in CN), fallback to Adoptium official API
+    download_urls = []
+    try:
+        tuna_idx = f"https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/{arch}/linux/"
+        req = urllib.request.Request(tuna_idx, headers={"User-Agent": "aib-doctor/3.0"})
+        html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore")
+        tars = sorted(set(re.findall(r'href="(OpenJDK21U-jdk_[^"]+\.tar\.gz)"', html)))
+        if tars:
+            download_urls.append(tuna_idx + tars[-1])
+    except Exception:
+        pass
+    download_urls.append(f"https://api.adoptium.net/v3/binary/latest/21/ga/linux/{arch}/jdk/hotspot/normal/eclipse")
+
+    PORTABLE_JDK_DIR.parent.mkdir(parents=True, exist_ok=True)
+    last_err = ""
+    for url in download_urls:
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                tgz = os.path.join(tmp, "jdk21.tar.gz")
+                req = urllib.request.Request(url, headers={"User-Agent": "aib-doctor/3.0"})
+                with urllib.request.urlopen(req, timeout=180) as resp, open(tgz, "wb") as out_f:
+                    shutil.copyfileobj(resp, out_f, length=1024 * 256)
+                extract_dir = os.path.join(tmp, "extract")
+                os.makedirs(extract_dir, exist_ok=True)
+                with tarfile.open(tgz, "r:gz") as tf:
+                    tf.extractall(extract_dir)
+                roots = [os.path.join(extract_dir, d) for d in os.listdir(extract_dir) if os.path.isdir(os.path.join(extract_dir, d))]
+                if not roots:
+                    raise RuntimeError("Empty JDK archive")
+                if PORTABLE_JDK_DIR.exists():
+                    shutil.rmtree(PORTABLE_JDK_DIR)
+                shutil.move(roots[0], str(PORTABLE_JDK_DIR))
+                major, raw, has_javac = _probe_jdk_home(str(PORTABLE_JDK_DIR))
+                if not has_javac or major < 21:
+                    raise RuntimeError(f"Installed JDK failed verification: major={major}, javac={has_javac}")
+                return {"ok": True, "home": str(PORTABLE_JDK_DIR), "major": major, "raw": raw, "source": url}
+        except Exception as e:
+            last_err = f"{url}: {e}"
+    return {"ok": False, "error": last_err}
+
+
+def detect_jdk() -> dict:
+    best = find_best_full_jdk()
+    if best:
+        major = best["major"]
+        recommended_profile = "agp9_gradle9" if major >= 21 else "agp8_gradle8"
+        return {
+            "status": "ok",
+            "version_major": major,
+            "resolved_jdk_home": best["home"],
+            "has_javac_in_home": True,
+            "raw": best["raw"],
+            "recommended_profile": recommended_profile,
+            "note": f"Full JDK {major} (with javac) ready at {best['home']}.",
+        }
+
+    java = shutil.which("java")
+    if not java:
+        return {
+            "status": "fail",
+            "version_major": 0,
+            "resolved_jdk_home": "",
+            "has_javac_in_home": False,
+            "raw": "java not found in PATH",
+            "recommended_profile": "agp9_gradle9",
+            "fix": "Run 'python3 scripts/aib_doctor.py --auto-fix --yes' to install zero-sudo Eclipse Temurin JDK 21 into ~/.aibridge/jdks/jdk-21.",
+        }
+    detected_home = str(Path(os.path.realpath(java)).parent.parent)
+    major, raw, has_javac = _probe_jdk_home(detected_home)
+    return {
+        "status": "fail",
+        "version_major": major,
+        "resolved_jdk_home": "",
+        "detected_home": detected_home,
+        "has_javac_in_home": has_javac,
+        "raw": raw,
+        "recommended_profile": "agp9_gradle9",
+        "note": f"Active runtime at {detected_home} is {'JRE-only (missing bin/javac)' if not has_javac else f'JDK {major} (< 17)'}.",
+        "fix": "Run 'python3 scripts/aib_doctor.py --auto-fix --yes' to auto-install portable Eclipse Temurin JDK 21 (zero sudo).",
+    }
+
+
+def detect_android_sdk() -> dict:
+    cands = [
+        os.environ.get("ANDROID_HOME", ""),
+        os.environ.get("ANDROID_SDK_ROOT", ""),
+        os.path.expanduser("~/Android/Sdk"),
+        os.path.expanduser("~/Library/Android/sdk"),
+    ]
+    sdk_dir = next((c for c in cands if c and os.path.isdir(c)), "")
+    if not sdk_dir:
+        return {
+            "status": "fail",
+            "sdk_dir": "",
+            "fix": "Install Android SDK command-line tools to ~/Android/Sdk and export ANDROID_HOME=~/Android/Sdk.",
+        }
+
+    platforms = sorted(
+        [int(m.group(1)) for p in glob.glob(os.path.join(sdk_dir, "platforms", "android-*"))
+         if (m := re.search(r"android-(\d+)$", p))]
+    )
+    build_tools = sorted([os.path.basename(p) for p in glob.glob(os.path.join(sdk_dir, "build-tools", "*"))])
+    adb_bin = os.path.join(sdk_dir, "platform-tools", "adb")
+    has_adb = os.path.isfile(adb_bin) or bool(shutil.which("adb"))
+    licenses_dir = os.path.join(sdk_dir, "licenses")
+    has_licenses = os.path.isdir(licenses_dir) and bool(os.listdir(licenses_dir))
+    sdkmanager = (
+        shutil.which("sdkmanager")
+        or next(iter(glob.glob(os.path.join(sdk_dir, "cmdline-tools", "*", "bin", "sdkmanager"))), "")
+    )
+
+    issues = []
+    fixes = []
+    if not platforms:
+        issues.append("No Android SDK platform installed")
+        fixes.append(f"{sdkmanager or 'sdkmanager'} 'platforms;android-35' 'build-tools;35.0.0'")
+    if not has_adb:
+        issues.append("platform-tools (adb) missing")
+        fixes.append(f"{sdkmanager or 'sdkmanager'} 'platform-tools'")
+    if not has_licenses:
+        issues.append("Android SDK licenses not accepted")
+        fixes.append(f"yes | {sdkmanager or 'sdkmanager'} --licenses")
+
+    return {
+        "status": "ok" if not issues else "warn",
+        "sdk_dir": sdk_dir,
+        "platforms": platforms,
+        "highest_platform": max(platforms) if platforms else 0,
+        "build_tools": build_tools,
+        "has_adb": has_adb,
+        "has_licenses": has_licenses,
+        "sdkmanager": sdkmanager,
+        "issues": issues,
+        "fixes": fixes,
+    }
+
+
+def detect_disk_and_caches() -> dict:
+    home_usage = shutil.disk_usage(os.path.expanduser("~"))
+    free_gb = round(home_usage.free / (1024 ** 3), 2)
+    dists = sorted([os.path.basename(p) for p in glob.glob(os.path.expanduser("~/.gradle/wrapper/dists/*"))])
+    return {
+        "status": "ok" if free_gb >= 5.0 else "warn",
+        "home_free_gb": free_gb,
+        "cached_gradle_dists": dists,
+        "fix": "" if free_gb >= 5.0 else "Free at least 5 GB in $HOME so Gradle caches and Android builds do not fail mid-compile.",
+    }
+
+
+def detect_maven_network() -> dict:
+    import time
+
+    def _probe(url: str) -> tuple[bool, float]:
+        t0 = time.perf_counter()
+        try:
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "aib-doctor/3.0"})
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return (200 <= r.status < 400), round((time.perf_counter() - t0) * 1000, 1)
+        except Exception:
+            return False, -1.0
+
+    google_ok, google_ms = _probe("https://dl.google.com/dl/android/maven2/master-index.xml")
+    central_ok, central_ms = _probe("https://repo1.maven.org/maven2/")
+    aliyun_ok, aliyun_ms = _probe("https://maven.aliyun.com/repository/public/")
+    mirror_needed = (not (google_ok and central_ok)) or (aliyun_ok and central_ms > 0 and aliyun_ms * 1.8 < central_ms)
+    return {
+        "status": "ok" if (google_ok or aliyun_ok) else "warn",
+        "google_maven_ok": google_ok,
+        "google_maven_ms": google_ms,
+        "maven_central_ok": central_ok,
+        "maven_central_ms": central_ms,
+        "aliyun_mirror_ok": aliyun_ok,
+        "aliyun_mirror_ms": aliyun_ms,
+        "recommend_china_mirror": mirror_needed,
+        "note": (
+            f"Aliyun Maven mirror is faster ({aliyun_ms}ms vs Central {central_ms}ms): pass --china-mirror to aib_scaffold.py."
+            if mirror_needed and aliyun_ok
+            else ("Direct Google Maven & Maven Central reachable." if not mirror_needed else "Maven mirrors slow/unreachable; use --china-mirror.")
+        ),
+    }
+
+
+def detect_devices_and_aibridge() -> dict:
+    jar_path = ROOT / "device" / "prebuilt" / "aibridge_agent.jar"
+    adb = shutil.which("adb") or os.path.expanduser("~/Android/Sdk/platform-tools/adb")
+    devices = []
+    if os.path.isfile(adb) or shutil.which("adb"):
+        rc, out = _run([adb, "devices", "-l"], timeout=5)
+        if rc == 0:
+            for ln in out.splitlines()[1:]:
+                ln = ln.strip()
+                if not ln:
+                    continue
+                parts = ln.split()
+                if len(parts) >= 2:
+                    devices.append({"serial": parts[0], "state": parts[1], "info": " ".join(parts[2:])})
+    ready_cnt = len([d for d in devices if d["state"] == "device"])
+    return {
+        "status": "ok" if jar_path.is_file() else "warn",
+        "aibridge_agent_jar_ready": jar_path.is_file(),
+        "connected_devices": devices,
+        "device_count": ready_cnt,
+        "note": (
+            f"{ready_cnt} Android device(s) ready for AIBridge."
+            if ready_cnt
+            else "No USB Android phone attached right now (offline Gradle build & security audit still work; plug in any Android 8-16 phone with USB Debugging for live QA)."
+        ),
+    }
+
+
+def run_doctor(skip_network: bool = False, auto_fix: bool = False) -> dict:
+    auto_fix_actions = []
+    jdk = detect_jdk()
+    if auto_fix and jdk["status"] != "ok":
+        res = auto_install_portable_jdk21()
+        auto_fix_actions.append({"action": "install_portable_jdk21", **res})
+        jdk = detect_jdk()
+
+    sdk = detect_android_sdk()
+    if auto_fix and sdk.get("sdkmanager") and not sdk.get("has_licenses"):
+        env = dict(os.environ)
+        if jdk.get("resolved_jdk_home"):
+            env["JAVA_HOME"] = jdk["resolved_jdk_home"]
+        try:
+            subprocess.run(
+                [sdk["sdkmanager"], "--licenses"],
+                input="y\n" * 20, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, timeout=30,
+            )
+            auto_fix_actions.append({"action": "accept_sdk_licenses", "ok": True})
+            sdk = detect_android_sdk()
+        except Exception as e:
+            auto_fix_actions.append({"action": "accept_sdk_licenses", "ok": False, "error": str(e)})
+
+    disk = detect_disk_and_caches()
+    net = {"status": "skipped", "recommend_china_mirror": False} if skip_network else detect_maven_network()
+    dev = detect_devices_and_aibridge()
+
+    checks = {"jdk": jdk, "android_sdk": sdk, "disk": disk, "network": net, "devices": dev}
+    statuses = [c["status"] for c in checks.values()]
+    overall = "fail" if "fail" in statuses else ("warn" if "warn" in statuses else "ok")
+    fixes = []
+    for c in checks.values():
+        if c.get("fix"):
+            fixes.append(c["fix"])
+        for f in c.get("fixes", []):
+            if f:
+                fixes.append(f)
+
+    return {
+        "ok": overall != "fail",
+        "overall": overall,
+        "resolved_jdk_home": jdk.get("resolved_jdk_home", ""),
+        "recommended_scaffold_profile": jdk.get("recommended_profile", "agp9_gradle9"),
+        "recommend_china_mirror": bool(net.get("recommend_china_mirror", False)),
+        "auto_fix_actions": auto_fix_actions,
+        "checks": checks,
+        "fixes": fixes,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="AIBridge Android Zero-Pitfall Environment Doctor")
+    ap.add_argument("--auto-fix", action="store_true", help="Automatically install zero-sudo Temurin JDK 21 & accept SDK licenses if missing")
+    ap.add_argument("--skip-network", action="store_true", help="Skip Maven network probe")
+    ap.add_argument("--json", action="store_true", help="Emit JSON output")
+    ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Non-interactive mode")
+    args = ap.parse_args()
+
+    report = run_doctor(skip_network=args.skip_network, auto_fix=args.auto_fix)
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(f"=== AIBridge Android Environment Doctor [{report['overall'].upper()}] ===")
+        print(f"Resolved Full JDK            : {report['resolved_jdk_home'] or '(missing - pass --auto-fix)'}")
+        print(f"Recommended Scaffold Profile : {report['recommended_scaffold_profile']}")
+        for k, v in report["checks"].items():
+            print(f"  [{v['status'].upper():4s}] {k}: {v.get('note') or v.get('raw') or v.get('sdk_dir') or ''}")
+        if report["fixes"]:
+            print("\nSuggested Fixes:")
+            for f in report["fixes"]:
+                print(f"  - {f}")
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

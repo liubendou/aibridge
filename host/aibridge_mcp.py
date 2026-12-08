@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
 """
-aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v2.1.0, 27 Tools)
-Combines 3-tier universal Android hardware control (Unrooted Android 8-16, Magisk/KernelSU/APatch,
-and Linux 4.4-6.6+ EL1 Kernel USB) with end-to-end Android indie dev build/install/UI/logcat tools:
+aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.0.0, 30 Tools)
+Combines the Zero-Pitfall Indie Android Dev Suite (Fast · Comprehensive · Accurate · Safe),
+Android Dev/QA Loop tools, and 3-tier universal Android 8-16 hardware control:
 
-Device Bridge Tools (22):
-  - aib_sysinfo, aib_display_set_size
-  - aib_tap, aib_gesture_swipe, aib_gesture_pinch
-  - aib_frame_grab, aib_reflex_capture_template, aib_reflex_arm, aib_reflex_status, aib_wait_async_event
-  - aib_mem_read, aib_mem_patch, aib_snap_create, aib_snap_restore
-  - aib_time_freeze, aib_time_resume, aib_time_scale, aib_telem_subscribe, aib_telem_poll
-  - aib_fs_stat, aib_fs_push, aib_fs_pull
+Zero-Pitfall Starter & Guardrail Tools (3):
+  - aib_env_doctor      : Auto-diagnose JDK/javac, Android SDK, licenses, Maven mirrors & devices
+  - aib_project_scaffold: Generate a 100/100 audited Compose + M3 + Edge-to-Edge + Foojay JDK 21 app
+  - aib_security_audit  : 12-point Android security & Android 14-16 crash/Play-rejection static audit
 
 Android Dev & QA Loop Tools (5):
   - aib_gradle_build   : Run Gradle tasks, extract concise errors, locate generated APKs
@@ -18,6 +15,14 @@ Android Dev & QA Loop Tools (5):
   - aib_app_launch     : Cold/warm launch package (+ optional clear/force-stop) & resolve live PID
   - aib_logcat_tail    : Structured crash/ANR/package-filtered logcat tail
   - aib_ui_tree        : Parse Android Accessibility XML into compact JSON nodes with center [x, y]
+
+3-Tier Universal Device Bridge Tools (22):
+  - aib_sysinfo, aib_display_set_size
+  - aib_tap, aib_gesture_swipe, aib_gesture_pinch
+  - aib_frame_grab, aib_reflex_capture_template, aib_reflex_arm, aib_reflex_status, aib_wait_async_event
+  - aib_mem_read, aib_mem_patch, aib_snap_create, aib_snap_restore
+  - aib_time_freeze, aib_time_resume, aib_time_scale, aib_telem_subscribe, aib_telem_poll
+  - aib_fs_stat, aib_fs_push, aib_fs_pull
 """
 import contextlib
 import glob
@@ -40,12 +45,17 @@ from aibridge_client import (
 )
 
 DEV_LOOP_TOOLS = {
+    "aib_env_doctor",
+    "aib_project_scaffold",
+    "aib_security_audit",
     "aib_gradle_build",
     "aib_apk_install",
     "aib_app_launch",
     "aib_logcat_tail",
     "aib_ui_tree",
 }
+
+_SCRIPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 
 _BOUNDS_RE = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 
@@ -162,6 +172,39 @@ def parse_ui_tree_xml(xml_text: str, max_nodes: int = 120, interactive_only: boo
 
 
 def handle_dev_tool(name: str, args: dict) -> dict:
+    if name == "aib_env_doctor":
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_doctor
+        return aib_doctor.run_doctor(
+            skip_network=bool(args.get("skip_network", False)),
+            auto_fix=bool(args.get("auto_fix", False)),
+        )
+
+    if name == "aib_project_scaffold":
+        from pathlib import Path
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_scaffold
+        return aib_scaffold.scaffold_project(
+            app_name=str(args["app_name"]),
+            package_name=str(args["package_name"]),
+            out_dir=Path(os.path.expanduser(str(args["out_dir"]))).resolve(),
+            profile_name=str(args.get("profile", "auto")),
+            china_mirror=bool(args.get("china_mirror", False)),
+            bootstrap_wrapper=bool(args.get("bootstrap_wrapper", True)),
+        )
+
+    if name == "aib_security_audit":
+        from pathlib import Path
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_security_audit
+        pdir = Path(os.path.expanduser(str(args["project_dir"]))).resolve()
+        if not pdir.is_dir():
+            raise ValueError(f"project_dir does not exist: {pdir}")
+        return aib_security_audit.audit_project(pdir)
+
     if name == "aib_gradle_build":
         proj = os.path.abspath(os.path.expanduser(args["project_dir"]))
         if not os.path.isdir(proj):
@@ -180,13 +223,25 @@ def handle_dev_tool(name: str, args: dict) -> dict:
                 raise RuntimeError("Neither ./gradlew nor system gradle found in project_dir/PATH")
             cmd = [gradle_bin, task, "--console=plain", *extra]
 
+        env = dict(os.environ)
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        try:
+            import aib_doctor
+            best_jdk = aib_doctor.find_best_full_jdk()
+            if best_jdk.get("home"):
+                env["JAVA_HOME"] = best_jdk["home"]
+                env["PATH"] = os.path.join(best_jdk["home"], "bin") + os.pathsep + env.get("PATH", "")
+        except Exception:
+            pass
+
         t0 = time.perf_counter()
-        proc = subprocess.run(cmd, cwd=proj, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec)
+        proc = subprocess.run(cmd, cwd=proj, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
         lines = proc.stdout.splitlines()
         err_lines = [
             ln for ln in lines
-            if any(k in ln for k in ("e: ", "error:", "FAILURE:", "Exception:", "What went wrong:", "> Compilation error"))
+            if ln.startswith("e: ") or any(k in ln for k in ("error:", "FAILURE:", "Exception:", "What went wrong:", "> Compilation error"))
         ][-40:]
 
         apks = []
@@ -365,6 +420,9 @@ TOOLS = [
     {"name": "aib_app_launch", "description": "Launch an Android app package/activity (optional clear_data or force_stop) and return its live PID.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string"}, "activity": {"type": "string", "default": ""}, "clear_data": {"type": "boolean", "default": False}, "force_stop": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}, "required": ["package_name"]}},
     {"name": "aib_logcat_tail", "description": "Fetch crash/ANR/package-filtered logcat tail for rapid runtime diagnosis without flooding context.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string", "default": ""}, "pid": {"type": "integer", "default": 0}, "level": {"type": "string", "default": "E"}, "lines": {"type": "integer", "default": 80}, "clear_after": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}}},
     {"name": "aib_ui_tree", "description": "Dump and parse Android Accessibility UI tree into compact JSON nodes with text, res_id, bounds, and center [x, y] coordinates for aib_tap.", "inputSchema": {"type": "object", "properties": {"serial": {"type": "string", "default": ""}, "max_nodes": {"type": "integer", "default": 120}, "interactive_only": {"type": "boolean", "default": False}}}},
+    {"name": "aib_env_doctor", "description": "Zero-pitfall Android environment doctor: checks full JDK/javac match, Android SDK/licenses/build-tools, disk space, Maven reachability, and connected Android devices. Pass auto_fix=true to auto-install zero-sudo portable Temurin JDK 21.", "inputSchema": {"type": "object", "properties": {"skip_network": {"type": "boolean", "default": False}, "auto_fix": {"type": "boolean", "default": False}}}},
+    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 security-audited modern Android project (Jetpack Compose + Material 3 + Edge-to-Edge + UDF + R8 + Foojay JDK 21 auto-provisioning + Golden AGP 9/8 version catalog).", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}}, "required": ["app_name", "package_name", "out_dir"]}},
+    {"name": "aib_security_audit", "description": "Run 12-point Android static security & pitfall audit (hardcoded secrets, keystore leaks, cleartext HTTP, exported components, SSL bypass, WebView risks, Android 14-16 FGS/Edge-to-Edge, R8, AGP 9 conflicts).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
 ]
 
 
@@ -480,7 +538,7 @@ def main():
         method = req.get("method")
         try:
             if method == "initialize":
-                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "2.1.0"}}
+                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.0.0"}}
             elif method == "tools/list":
                 res = {"tools": TOOLS}
             elif method == "tools/call":
