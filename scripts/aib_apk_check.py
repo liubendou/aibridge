@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aib_apk_check.py - Pure-Python APK / AAB Release & 16KB Memory Page Alignment Auditor (v3.1)
+aib_apk_check.py - Pure-Python APK / AAB Release & 16KB Memory Page Alignment Auditor (v3.2)
 Checks Google Play API 35+ mandatory 16KB ELF64 PT_LOAD alignment + ZIP entry alignment for
 arm64-v8a & x86_64 native .so libraries, inspects DEX/size, and scans APK assets for leaked
 keystores or secrets — with zero external readelf/objdump dependencies.

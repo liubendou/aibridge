@@ -2,20 +2,20 @@
 """
 promo_audio.py - Generate scene-synced Chinese neural voiceover (edge-tts),
 Apple-style bright upbeat minimalist BGM + subtle UI transition SFX (pure numpy),
-bilingual SRT subtitles, and exact millisecond timeline.json for AIBridge v3.1 9:16 promo video.
+bilingual SRT subtitles, and exact millisecond timeline.json for AIBridge v3.2 9:16 promo video.
 """
 import asyncio
 import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import wave
 from pathlib import Path
 import numpy as np
 import edge_tts
-import imageio_ffmpeg
 
 SR = 48000
 VOICE = "zh-CN-YunxiNeural"  # Crisp, natural, youthful Chinese tech-keynote male voice
@@ -33,8 +33,8 @@ SCENES = [
     {
         "id": "scene2_brand",
         "title": "品牌亮相",
-        "zh": "这是开源的 AIBridge 3.1，以快速、全面、准确、安全为核心，让零基础也能开发安卓软件。",
-        "en": "Meet open-source AIBridge 3.1: Fast, Comprehensive, Accurate & Safe Android dev for everyone.",
+        "zh": "这是开源的 AIBridge 3.2，以快速、全面、准确、安全为核心，内置四大版本，让零基础也能零踩坑开发安卓软件。",
+        "en": "Meet open-source AIBridge 3.2: 4 editions built for Fast, Comprehensive, Accurate & Safe Android dev.",
         "pad_before": 0.20,
         "pad_after": 0.35,
     },
@@ -56,17 +56,17 @@ SCENES = [
     },
     {
         "id": "scene5_speed",
-        "title": "真机三层直通碾压",
-        "zh": "写完直连真机自测：10 步闭环从 6.9 秒压到 89 毫秒，免 Root 手机插上就能用，内核模式低至 0.14 毫秒，还支持 0.43 毫秒进程时光回滚。",
-        "en": "10-step live QA drops from 6.9s to 89ms. Unrooted, 17KB Magisk, or 0.14ms kernel + 0.43ms rollback.",
+        "title": "四大版本全通吃",
+        "zh": "写完直连自测：没手机也能用 Virtual 虚拟机一两秒快照回档，未解 BL 零售机免 Root 无线直连，Root 刷 17KB 模块，内核模式更低至 0.14 毫秒与 0.43 毫秒时光回滚。",
+        "en": "4 editions: Virtual 1-2s VM snapshots, Locked-BL Wi-Fi Lite, 17KB Root, or 0.14ms Kernel + 0.43ms CoW rollback.",
         "pad_before": 0.20,
         "pad_after": 0.40,
     },
     {
         "id": "scene6_cta",
         "title": "一句话开用",
-        "zh": "31 个 MCP 工具完全开源，复制一句话让 Claude Code、Cursor 或 Antigravity 自己装上，去 GitHub 搜 AIBridge 马上开干！",
-        "en": "31 open-source MCP tools for Claude Code, Cursor & Antigravity. Search liubendou/aibridge on GitHub.",
+        "zh": "32 个 MCP 工具完全开源，复制一句话让 Claude Code、Cursor 或 Antigravity 自己装上，去 GitHub 搜 AIBridge 马上开干！",
+        "en": "32 open-source MCP tools for Claude Code, Cursor & Antigravity. Search liubendou/aibridge on GitHub.",
         "pad_before": 0.20,
         "pad_after": 1.10,
     },
@@ -74,6 +74,13 @@ SCENES = [
 
 
 def _ffmpeg() -> str:
+    env_bin = os.environ.get("FFMPEG_BIN")
+    if env_bin and os.path.isfile(env_bin):
+        return env_bin
+    sys_bin = shutil.which("ffmpeg")
+    if sys_bin:
+        return sys_bin
+    import imageio_ffmpeg
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
@@ -283,7 +290,7 @@ def main() -> int:
         srt_lines.append(item["zh"])
         srt_lines.append(item["en"])
         srt_lines.append("")
-    (work / "AIBridge_v3.1_双语字幕.srt").write_text("\n".join(srt_lines), encoding="utf-8")
+    (work / "AIBridge_v3.2_双语字幕.srt").write_text("\n".join(srt_lines), encoding="utf-8")
 
     print(json.dumps({"ok": True, "total_sec": meta["total_sec"], "wav": str(wav_path), "scenes": [(x["id"], x["start_sec"], x["end_sec"]) for x in timeline]}, ensure_ascii=False))
     return 0

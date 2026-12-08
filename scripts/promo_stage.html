@@ -238,11 +238,11 @@
   }
   .stat-val { font-size: 46px; font-weight: 900; color: #0071E3; }
   .stat-lbl { font-size: 22px; font-weight: 700; color: #6E6E73; margin-top: 8px; }
-  .tier-row { width: 100%; display: flex; gap: 14px; margin-top: 22px; }
+  .tier-row { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
   .tier-pill {
-    flex: 1; background: #FFFFFF; border-radius: 22px; padding: 18px 12px; text-align: center;
+    background: #FFFFFF; border-radius: 22px; padding: 16px 8px; text-align: center;
     border: 1.5px solid rgba(0, 113, 227, 0.16);
-    font-size: 22px; font-weight: 800; color: #1D1D1F;
+    font-size: 20px; font-weight: 800; color: #1D1D1F; line-height: 1.35;
     box-shadow: 0 10px 22px rgba(0,113,227,0.06);
   }
 
@@ -290,7 +290,7 @@
 
   <div id="progress-wrap"><div id="progress-fill"></div></div>
   <div id="topbar">
-    <div class="brand-pill"><span class="brand-dot"></span>AIBridge v3.1 · 开源工作台</div>
+    <div class="brand-pill"><span class="brand-dot"></span>AIBridge v3.2 · 开源工作台</div>
     <div class="scene-dots">
       <div class="sdot" id="d0"></div>
       <div class="sdot" id="d1"></div>
@@ -369,8 +369,8 @@
         </div>
       </div>
     </div>
-    <div class="h1"><span class="grad-blue">AIBridge v3.1</span></div>
-    <div class="sub">让零基础也能零踩坑开发安卓软件 · 31 工具 MCP</div>
+    <div class="h1"><span class="grad-blue">AIBridge v3.2</span></div>
+    <div class="sub">四大版本通吃零踩坑安卓开发 · 32 工具 MCP</div>
     <div class="pillars-grid">
       <div class="pillar-card" id="pil0">
         <div class="pillar-top">
@@ -410,7 +410,7 @@
     <div class="mac-win">
       <div class="mac-bar">
         <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
-        <span class="mac-title mono">AIBridge Studio — 31 MCP Tools</span>
+        <span class="mac-title mono">AIBridge Studio — 32 MCP Tools</span>
       </div>
       <div class="mac-body">
         <div class="term-row" id="trow1">
@@ -481,10 +481,10 @@
     </div>
   </div>
 
-  <!-- SCENE 5: Live Hardware Speed Race & 3-Tier -->
+  <!-- SCENE 5: Live Hardware Speed Race & 4 Editions -->
   <div class="scene" id="sc4">
-    <div class="kicker">3-TIER HARDWARE BRIDGE</div>
-    <div class="h1">真机自测<span class="grad-blue">快 77.6 倍</span><br>免 Root 到内核全通吃</div>
+    <div class="kicker">4 EDITIONS · ZERO PHONE TO EL1 KERNEL</div>
+    <div class="h1">真机与虚拟机<span class="grad-blue">快 77.6 倍</span><br>四大版本全通吃</div>
     <div class="race-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <span style="font-size:28px; font-weight:800;">10 步「看屏 → 点击」真机闭环实测</span>
@@ -520,9 +520,10 @@
       </div>
     </div>
     <div class="tier-row" id="tier-row">
-      <div class="tier-pill"><span style="color:#0071E3;">Tier 3</span><br>免 Root 零安装</div>
-      <div class="tier-pill"><span style="color:#10B981;">Tier 2</span><br>Magisk 17KB 模块</div>
-      <div class="tier-pill"><span style="color:#6366F1;">Tier 1</span><br>Linux 4.4–6.6+</div>
+      <div class="tier-pill"><span style="color:#0EA5E9;">Virtual</span><br>0 手机 1–2s 快照</div>
+      <div class="tier-pill"><span style="color:#0071E3;">Lite</span><br>未解 BL 无线直连</div>
+      <div class="tier-pill"><span style="color:#10B981;">Root</span><br>Magisk 17KB 模块</div>
+      <div class="tier-pill"><span style="color:#6366F1;">Kernel</span><br>Linux 4.4–6.6+</div>
     </div>
   </div>
 
@@ -533,7 +534,7 @@
     <div class="prompt-card" id="cta-prompt">
       <div style="font-size:23px; font-weight:800; color:#0071E3; margin-bottom:14px;">直接复制发给你的 AI 编程助手：</div>
       <div style="font-size:33px; font-weight:800; color:#1D1D1F; line-height:1.45;">
-        “帮我安装并配置 <span class="mono" style="color:#0071E3;">liubendou/aibridge</span>，挂载 31 工具 MCP 并体检安卓环境。”
+        “帮我安装并配置 <span class="mono" style="color:#0071E3;">liubendou/aibridge</span>，挂载 32 工具 MCP 并体检安卓环境。”
       </div>
     </div>
     <div class="eco-row" id="cta-eco">

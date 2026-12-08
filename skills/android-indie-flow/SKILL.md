@@ -48,14 +48,14 @@ Once the user approves `APP_SPEC.md`:
 1. **Auto-check & auto-fix environment (快速)**: call `aib_env_doctor(auto_fix=True)`. If the host has JRE-only Java (missing `javac`) or JDK < 17, `aib_env_doctor` auto-installs portable Eclipse Temurin JDK 21 into `~/.aibridge/jdks/jdk-21` with zero `sudo` and detects whether `--china-mirror` is faster.
 2. **Generate a 100/100 audited starter project in 2 seconds (零报错起手)**: call `aib_project_scaffold(app_name, package_name, out_dir, china_mirror=<from doctor>)` to scaffold a Golden Version Matrix (AGP 9.0.1 + Gradle 9.2.0 built-in Kotlin, or AGP 8.7.3 on JDK 17) Material 3 + Edge-to-Edge + UDF + R8 project with `APP_SPEC.md` and strict `.gitignore`.
 3. **Activate relevant official Android skills** on demand (`jetpack-compose-performance`, `navigation-3`, `edge-to-edge`, `testing-setup`, `anr-audit-and-fix`) and consult `docs/ANDROID_PITFALL_PLAYBOOK.md` when adding permissions, foreground services, Room migrations, or WebViews.
-4. **Build slice-by-slice**: compile with `aib_gradle_build` after every slice, and run `aib_security_audit(project_dir)` before shipping to guarantee **0 CRITICAL / 0 HIGH** security or Android 14–16 crash pitfalls.
+4. **Build slice-by-slice**: compile with `aib_gradle_build` after every slice, and run both `aib_security_audit(project_dir)` (20-point audit, **0 CRITICAL / 0 HIGH**) and `aib_apk_audit(artifact_path)` (Google Play 16KB ELF64 page-alignment verification) before shipping.
 
 ---
 
-## Phase 4: Real-Device Verification via `AIBridge` (真机秒级闭环验收)
+## Phase 4: Virtual / Real-Device Verification via `AIBridge` (真机/虚拟机秒级闭环验收)
 
-Hand off every completed slice to the **`android-aibridge-qa`** loop:
+Hand off every completed slice to the **`android-aibridge-qa`** loop (works across all 4 editions: `Virtual` AVD/Redroid, `Lite` locked-BL USB/Wi-Fi, `Root`, and `Kernel`):
 1. Build APK (`aib_gradle_build`) → Install (`aib_apk_install`) → Launch (`aib_app_launch`).
 2. Inspect live UI (`aib_frame_grab` + `aib_ui_tree`) against `APP_SPEC.md` acceptance criteria.
 3. Exercise core user flows (`aib_tap`, `aib_gesture_swipe`) and confirm zero crashes/ANRs (`aib_logcat_tail` + `aib_telem_poll`).
-4. Before risky destructive flows on Tier 1/2 devices, snapshot (`aib_snap_create`) and roll back cleanly (`aib_snap_restore`).
+4. Before risky destructive flows, snapshot and roll back cleanly via `aib_vm_manage` (`Virtual` 1–2s VM snapshots) or `aib_snap_create` / `aib_snap_restore` (`Root` / `Kernel`).

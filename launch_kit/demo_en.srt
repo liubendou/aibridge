@@ -7,25 +7,25 @@ When Claude Code or Cursor controls a real Android phone over standard ADB or mo
 Look at the split screen: a 10-step perceive-and-tap loop takes nearly 7 seconds over ADB on the left, versus 89 milliseconds with AIBridge on the right.
 
 3
-00:00:22,000 --> 00:00:46,000
-AIBridge v3.1 is an open-source universal Android bridge and 31-tool Model Context Protocol server that works across Android 8 to 16 in three automatic tiers: zero-install DEX mode for unrooted retail phones, a 17-kilobyte Magisk, KernelSU, and APatch module for rooted phones with zero kernel compilation, and EL1 Kernel Mode for Linux 4.4 through 6.6 plus.
+00:00:22,000 --> 00:00:50,000
+AIBridge v3.2 is an open-source Zero-Pitfall 2026 Android Dev Studio and 32-tool Model Context Protocol server with four automatic editions: Virtual for zero-phone Android AVD and Docker Redroid with 1-to-2 second full-VM snapshots, Lite for 100 percent locked-bootloader unrooted Android 8 to 16 phones over USB or Wi-Fi wireless debugging with Chinese OEM fallback, Root as a 17-kilobyte Magisk, KernelSU, and APatch module, and Kernel mode for Linux 4.4 through 6.6 plus.
 
 4
-00:00:46,000 --> 00:01:05,000
-You can install the skill in one command with npx skills add liubendou/aibridge, or paste a single prompt into Claude Code, Cursor, Codex, or Antigravity. AIBridgeClient automatically selects the fastest available backend on whichever Android phone is plugged in.
+00:00:50,000 --> 00:01:15,000
+Before touching a device, AIBridge auto-fixes missing JDK 21 without sudo, clears zombie Gradle daemons, locks a 1-page spec, scaffolds an Android 16 and 17 Material 3 project in 2 seconds, runs a 20-point security audit, and verifies Google Play 16KB ELF64 page alignment locally in pure Python.
 
 5
-00:01:05,000 --> 00:01:28,000
-In Tier 1 kernel mode on physical hardware, control ping round-trip drops from 28.5 milliseconds to 0.14 milliseconds. Touchscreen tap drops to 0.31 milliseconds with resolution-independent normalized coordinates and a 500-hertz hrtimer Bezier swipe and pinch engine.
+00:01:15,000 --> 00:01:32,000
+You can install the skill in one command with npx skills add liubendou/aibridge, or paste a single prompt into Claude Code, Cursor, Codex, or Antigravity. AIBridgeClient automatically selects the best available edition.
 
 6
-00:01:28,000 --> 00:01:50,000
-Screen capture drops from 625 milliseconds to 8.07 milliseconds. When the screen hasn't changed, frame checks take 0.21 milliseconds and transfer zero bytes, saving thousands of vision tokens. On-device 4x4 grid visual reflex triggers actions with zero host polling.
+00:01:32,000 --> 00:01:55,000
+In Kernel mode on physical hardware, control ping round-trip drops from 28.5 milliseconds to 0.14 milliseconds, screen capture drops from 625 milliseconds to 8.07 milliseconds with 0.21-millisecond zero-byte idle dedup, and 500-hertz hrtimer Bezier gestures fire in 0.31 milliseconds.
 
 7
-00:01:50,000 --> 00:02:10,000
-Tier 1 also unlocks 0.43-millisecond Copy-on-Write process memory rollback via do_wp_page, per-app time freeze, ptrace-less live code patching, and UTF-16 Binder AIDL decoding—portable to both legacy MDSS and modern GKI DRM/KMS trees via patch_any_kernel.py.
+00:01:55,000 --> 00:02:14,000
+Kernel mode also unlocks 0.43-millisecond Copy-on-Write process memory rollback via do_wp_page, per-app time freeze, ptrace-less live code patching, and UTF-16 Binder AIDL decoding—portable to both legacy MDSS and modern GKI DRM/KMS trees via patch_any_kernel.py.
 
 8
-00:02:10,000 --> 00:02:30,000
-Honest tradeoff: if you need iOS automation or Accessibility XML trees, use mobile-next/mobile-mcp. If you want one 31-tool Android MCP server that works on unrooted phones today and scales all the way to sub-millisecond EL1 kernel control, grab AIBridge on GitHub.
+00:02:14,000 --> 00:02:30,000
+Honest tradeoff: if you need iOS automation or Accessibility XML trees, use mobile-next/mobile-mcp. If you want one 32-tool zero-pitfall Android studio that runs with zero physical phones, on locked-BL retail phones, on Magisk or KernelSU, and all the way down to 0.14-millisecond EL1 kernel control, grab AIBridge on GitHub.

@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.0.0, 30 Tools)
-Combines the Zero-Pitfall Indie Android Dev Suite (Fast · Comprehensive · Accurate · Safe),
-Android Dev/QA Loop tools, and 3-tier universal Android 8-16 hardware control:
+aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.2.0, 32 Tools)
+Combines the Zero-Pitfall 2026 Indie Android Dev Suite (Fast · Comprehensive · Accurate · Safe),
+Android Dev/QA Loop tools, and 4-edition Android 8-16 bridge (Virtual / Lite / Root / Kernel):
 
-Zero-Pitfall Starter & Guardrail Tools (3):
-  - aib_env_doctor      : Auto-diagnose JDK/javac, Android SDK, licenses, Maven mirrors & devices
-  - aib_project_scaffold: Generate a 100/100 audited Compose + M3 + Edge-to-Edge + Foojay JDK 21 app
-  - aib_security_audit  : 12-point Android security & Android 14-16 crash/Play-rejection static audit
+Zero-Pitfall Starter, Audit & Virtual VM Tools (5):
+  - aib_env_doctor      : Auto-diagnose JDK/javac, zombie Gradle daemons, VM readiness, SDK & mirrors
+  - aib_project_scaffold: Generate a 100/100 audited Compose + M3 + Edge-to-Edge + Android 16/17 app
+  - aib_security_audit  : 20-point Android security, concurrency, privacy & Android 14-17 static audit
+  - aib_apk_audit       : Pure-Python ELF64 16KB memory page-alignment & APK/AAB release checker
+  - aib_vm_manage       : Virtual Edition manager for Android AVD / Docker Redroid + 1-2s VM snapshots
 
 Android Dev & QA Loop Tools (5):
-  - aib_gradle_build   : Run Gradle tasks, extract concise errors, locate generated APKs
-  - aib_apk_install    : Install APK to connected device & detect package/activity via aapt2
+  - aib_gradle_build   : Run Gradle tasks, extract concise errors + error_signature, locate APKs/AABs
+  - aib_apk_install    : Install APK to connected device/VM & detect package/activity via aapt2
   - aib_app_launch     : Cold/warm launch package (+ optional clear/force-stop) & resolve live PID
   - aib_logcat_tail    : Structured crash/ANR/package-filtered logcat tail
   - aib_ui_tree        : Parse Android Accessibility XML into compact JSON nodes with center [x, y]
 
-3-Tier Universal Device Bridge Tools (22):
+4-Edition Universal Device Bridge Tools (22):
   - aib_sysinfo, aib_display_set_size
   - aib_tap, aib_gesture_swipe, aib_gesture_pinch
   - aib_frame_grab, aib_reflex_capture_template, aib_reflex_arm, aib_reflex_status, aib_wait_async_event
@@ -429,7 +431,7 @@ def handle_dev_tool(name: str, args: dict) -> dict:
 
 
 TOOLS = [
-    {"name": "aib_sysinfo", "description": "Get AIBridge status & active 3-tier backend (kernel_usb / universal_root / universal_shell, features, uptime).", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "aib_sysinfo", "description": "Get AIBridge status & active 4-edition backend (Kernel / Root / Virtual / Lite, OEM hints, features, uptime).", "inputSchema": {"type": "object", "properties": {}}},
     {"name": "aib_tap", "description": "Low-latency touchscreen tap (0.3ms in Tier 1 kernel mode; direct InputManager in Tier 2/3).", "inputSchema": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "hold_ms": {"type": "number", "default": 5}}, "required": ["x", "y"]}},
     {"name": "aib_mem_read", "description": "Cross-process memory read from target PID (ptrace-less in Tier 1; /proc/mem in Tier 2).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "addr": {"type": "string"}, "length": {"type": "integer"}}, "required": ["pid", "addr", "length"]}},
     {"name": "aib_mem_patch", "description": "Cross-process memory write or live .text code hot-patch.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "addr": {"type": "string"}, "hex_bytes": {"type": "string"}, "exec_patch": {"type": "boolean", "default": True}}, "required": ["pid", "addr", "hex_bytes"]}},

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aib_security_audit.py - 20-Point 2026 Android Production, Security & Pitfall Auditor (AIBridge v3.1)
+aib_security_audit.py - 20-Point 2026 Android Production, Security & Pitfall Auditor (AIBridge v3.2)
 Catches the exact real-world AI Android development failure modes highlighted by Android Bench 2.0
 and 2026 Android 15/16/17 + China/Play Store compliance:
   [Security & Store Rejection]

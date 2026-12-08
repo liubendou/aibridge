@@ -11,16 +11,27 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 import aiohttp
-import imageio_ffmpeg
 
 FPS = 30
 SCRIPT_DIR = Path(__file__).resolve().parent
+
+
+def _resolve_ffmpeg() -> str:
+    env_bin = os.environ.get("FFMPEG_BIN")
+    if env_bin and os.path.isfile(env_bin):
+        return env_bin
+    sys_bin = shutil.which("ffmpeg")
+    if sys_bin:
+        return sys_bin
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
 
 
 class CDPClient:
@@ -65,7 +76,7 @@ async def render_all(work: Path, out_mp4: Path, out_cover: Path) -> dict:
     total_sec = float(meta["total_sec"])
     total_frames = int(math.ceil(total_sec * FPS))
 
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    ffmpeg = _resolve_ffmpeg()
     stage_url = (SCRIPT_DIR / "promo_stage.html").as_uri()
     cover_url = (SCRIPT_DIR / "promo_cover.html").as_uri()
 
