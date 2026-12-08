@@ -1,25 +1,35 @@
 #!/usr/bin/env python3
 """
-aibridge_mcp.py - Minimal Zero-Dependency JSON-RPC 2.0 MCP Server for sagit-ai-kernel
-Exposes Xiaomi Mi 6 pure-kernel USB superpowers directly as MCP tools for AI coding agents:
-  - aib_sysinfo        : Check isolated CPU 7 kernel worker & active features
-  - aib_tap            : 0.3ms in-IRQ direct touchscreen tap (200x+ faster than ADB)
-  - aib_mem_read       : ptrace-less cross-process memory read
-  - aib_mem_patch      : ptrace-less memory write / live read-only .text hot-patch
-  - aib_time_freeze    : Freeze target app thread group + pause its monotonic clock (0ms elapsed)
-  - aib_time_resume    : Resume frozen app seamlessly
-  - aib_time_scale     : Continuous time dilation (e.g. 5x..20x)
-  - aib_snap_create    : Millisecond process memory + registers snapshot
-  - aib_snap_restore   : Millisecond time-travel rollback to saved snapshot
-  - aib_telem_subscribe/poll : Live kernel Binder IPC + fatal SIGSEGV PC/fault radar
-  - aib_fs_push / pull : Zero-ADB pure-kernel wire-speed file push/pull (incl. FBE /data) over EP2 64KB DMA
-  - aib_frame_grab     : High-speed MDSS/VirtualDisplay RGB565 frame capture (~6-8ms, 0ms when unchanged)
-  - aib_reflex_arm/status : Isolated CPU 7 local visual reflex engine (ROI RGB match -> <50us direct kernel tap)
+aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v2.1.0, 27 Tools)
+Combines 3-tier universal Android hardware control (Unrooted Android 8-16, Magisk/KernelSU/APatch,
+and Linux 4.4-6.6+ EL1 Kernel USB) with end-to-end Android indie dev build/install/UI/logcat tools:
+
+Device Bridge Tools (22):
+  - aib_sysinfo, aib_display_set_size
+  - aib_tap, aib_gesture_swipe, aib_gesture_pinch
+  - aib_frame_grab, aib_reflex_capture_template, aib_reflex_arm, aib_reflex_status, aib_wait_async_event
+  - aib_mem_read, aib_mem_patch, aib_snap_create, aib_snap_restore
+  - aib_time_freeze, aib_time_resume, aib_time_scale, aib_telem_subscribe, aib_telem_poll
+  - aib_fs_stat, aib_fs_push, aib_fs_pull
+
+Android Dev & QA Loop Tools (5):
+  - aib_gradle_build   : Run Gradle tasks, extract concise errors, locate generated APKs
+  - aib_apk_install    : Install APK to connected device & detect package/activity via aapt2
+  - aib_app_launch     : Cold/warm launch package (+ optional clear/force-stop) & resolve live PID
+  - aib_logcat_tail    : Structured crash/ANR/package-filtered logcat tail
+  - aib_ui_tree        : Parse Android Accessibility XML into compact JSON nodes with center [x, y]
 """
+import contextlib
+import glob
 import json
+import os
+import re
+import shutil
 import struct
+import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 from aibridge_client import (
     AIBridgeClient,
     AIB_TELEM_MASK_BINDER,
@@ -28,6 +38,16 @@ from aibridge_client import (
     AIB_REFLEX_MODE_COLOR_MATCH,
     AIB_REFLEX_MODE_GRID_TEMPLATE,
 )
+
+DEV_LOOP_TOOLS = {
+    "aib_gradle_build",
+    "aib_apk_install",
+    "aib_app_launch",
+    "aib_logcat_tail",
+    "aib_ui_tree",
+}
+
+_BOUNDS_RE = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
 
 
 def rgb565_to_ppm(raw: bytes, w: int, h: int, path: str):
@@ -41,29 +61,310 @@ def rgb565_to_ppm(raw: bytes, w: int, h: int, path: str):
     with open(path, "wb") as f:
         f.write(f"P6\n{w} {h}\n255\n".encode() + out)
 
+
+def _adb_base(serial: str = "") -> list[str]:
+    adb = shutil.which("adb")
+    if not adb:
+        cand = os.path.expanduser("~/Android/Sdk/platform-tools/adb")
+        adb = cand if os.path.isfile(cand) else "adb"
+    cmd = [adb]
+    if serial:
+        cmd += ["-s", serial]
+    return cmd
+
+
+def _find_aapt2() -> str:
+    found = shutil.which("aapt2")
+    if found:
+        return found
+    sdk_roots = [
+        os.environ.get("ANDROID_HOME", ""),
+        os.environ.get("ANDROID_SDK_ROOT", ""),
+        os.path.expanduser("~/Android/Sdk"),
+    ]
+    for root in sdk_roots:
+        if not root:
+            continue
+        cands = sorted(glob.glob(os.path.join(root, "build-tools", "*", "aapt2")), reverse=True)
+        if cands:
+            return cands[0]
+    return ""
+
+
+def _inspect_apk_metadata(apk_path: str) -> dict:
+    aapt2 = _find_aapt2()
+    if not aapt2 or not os.path.isfile(apk_path):
+        return {}
+    try:
+        out = subprocess.check_output([aapt2, "dump", "badging", apk_path], text=True, stderr=subprocess.DEVNULL, timeout=15)
+        pkg_m = re.search(r"package:\s+name='([^']+)'", out)
+        act_m = re.search(r"launchable-activity:\s+name='([^']+)'", out)
+        res = {}
+        if pkg_m:
+            res["package_name"] = pkg_m.group(1)
+        if act_m:
+            res["launchable_activity"] = act_m.group(1)
+        return res
+    except Exception:
+        return {}
+
+
+def parse_ui_tree_xml(xml_text: str, max_nodes: int = 120, interactive_only: bool = False) -> list[dict]:
+    start = xml_text.find("<?xml")
+    if start < 0:
+        start = xml_text.find("<hierarchy")
+    if start < 0:
+        raise ValueError("No valid UI hierarchy XML returned by uiautomator")
+    end = xml_text.rfind("</hierarchy>")
+    clean_xml = xml_text[start : end + len("</hierarchy>")] if end >= 0 else xml_text[start:]
+
+    root = ET.fromstring(clean_xml)
+    nodes: list[dict] = []
+    for elem in root.iter("node"):
+        if len(nodes) >= max_nodes:
+            break
+        text = (elem.attrib.get("text") or "").strip()
+        desc = (elem.attrib.get("content-desc") or "").strip()
+        res_id = (elem.attrib.get("resource-id") or "").strip()
+        cls = (elem.attrib.get("class") or "").split(".")[-1]
+        clickable = elem.attrib.get("clickable") == "true"
+        scrollable = elem.attrib.get("scrollable") == "true"
+        enabled = elem.attrib.get("enabled", "true") == "true"
+        bounds_str = elem.attrib.get("bounds") or ""
+
+        if interactive_only and not (clickable or scrollable):
+            continue
+        if not interactive_only and not (text or desc or res_id or clickable or scrollable):
+            continue
+
+        m = _BOUNDS_RE.match(bounds_str)
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        if x2 <= x1 or y2 <= y1:
+            continue
+        item = {
+            "class": cls,
+            "bounds": [x1, y1, x2, y2],
+            "center": [(x1 + x2) // 2, (y1 + y2) // 2],
+            "clickable": clickable,
+            "scrollable": scrollable,
+            "enabled": enabled,
+        }
+        if text:
+            item["text"] = text
+        if desc:
+            item["desc"] = desc
+        if res_id:
+            item["res_id"] = res_id.split("/")[-1]
+        nodes.append(item)
+    return nodes
+
+
+def handle_dev_tool(name: str, args: dict) -> dict:
+    if name == "aib_gradle_build":
+        proj = os.path.abspath(os.path.expanduser(args["project_dir"]))
+        if not os.path.isdir(proj):
+            raise ValueError(f"project_dir does not exist: {proj}")
+        task = str(args.get("task", "assembleDebug")).strip() or "assembleDebug"
+        extra = [str(x) for x in (args.get("extra_args") or [])]
+        timeout_sec = int(args.get("timeout_sec", 300))
+
+        gradlew = os.path.join(proj, "gradlew")
+        if os.path.isfile(gradlew):
+            os.chmod(gradlew, os.stat(gradlew).st_mode | 0o111)
+            cmd = [gradlew, task, "--console=plain", *extra]
+        else:
+            gradle_bin = shutil.which("gradle")
+            if not gradle_bin:
+                raise RuntimeError("Neither ./gradlew nor system gradle found in project_dir/PATH")
+            cmd = [gradle_bin, task, "--console=plain", *extra]
+
+        t0 = time.perf_counter()
+        proc = subprocess.run(cmd, cwd=proj, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec)
+        elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
+        lines = proc.stdout.splitlines()
+        err_lines = [
+            ln for ln in lines
+            if any(k in ln for k in ("e: ", "error:", "FAILURE:", "Exception:", "What went wrong:", "> Compilation error"))
+        ][-40:]
+
+        apks = []
+        if proc.returncode == 0:
+            for root_dir, dirs, files in os.walk(proj):
+                dirs[:] = [d for d in dirs if d not in (".git", ".gradle", ".idea")]
+                for fn in files:
+                    if fn.endswith(".apk"):
+                        full = os.path.join(root_dir, fn)
+                        st = os.stat(full)
+                        apks.append({"path": full, "size_bytes": st.st_size, "mtime": round(st.st_mtime, 1)})
+            apks.sort(key=lambda x: x["mtime"], reverse=True)
+
+        return {
+            "ok": proc.returncode == 0,
+            "exit_code": proc.returncode,
+            "elapsed_ms": elapsed_ms,
+            "command": cmd,
+            "apks": apks[:8],
+            "errors": err_lines,
+            "tail": lines[-30:],
+        }
+
+    if name == "aib_apk_install":
+        apk_path = os.path.abspath(os.path.expanduser(args["apk_path"]))
+        if not os.path.isfile(apk_path):
+            raise ValueError(f"APK not found: {apk_path}")
+        serial = str(args.get("serial", ""))
+        cmd = _adb_base(serial) + ["install"]
+        if args.get("replace", True):
+            cmd.append("-r")
+        if args.get("grant_permissions", True):
+            cmd.append("-g")
+        cmd.append(apk_path)
+
+        t0 = time.perf_counter()
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        out = {
+            "ok": proc.returncode == 0 and "Success" in proc.stdout,
+            "exit_code": proc.returncode,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "output": proc.stdout.strip(),
+            "apk_path": apk_path,
+        }
+        out.update(_inspect_apk_metadata(apk_path))
+        return out
+
+    if name == "aib_app_launch":
+        pkg = str(args["package_name"]).strip()
+        act = str(args.get("activity", "")).strip()
+        serial = str(args.get("serial", ""))
+        adb = _adb_base(serial)
+
+        if args.get("clear_data", False):
+            subprocess.run(adb + ["shell", "pm", "clear", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        if args.get("force_stop", False):
+            subprocess.run(adb + ["shell", "am", "force-stop", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+
+        t0 = time.perf_counter()
+        if act:
+            comp = act if "/" in act else f"{pkg}/{act}"
+            proc = subprocess.run(adb + ["shell", "am", "start", "-W", "-n", comp], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30)
+        else:
+            proc = subprocess.run(
+                adb + ["shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=30,
+            )
+
+        pid = 0
+        for _ in range(10):
+            p_res = subprocess.run(adb + ["shell", "pidof", "-s", pkg], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+            txt = p_res.stdout.strip()
+            if txt.isdigit():
+                pid = int(txt)
+                break
+            time.sleep(0.15)
+
+        return {
+            "ok": proc.returncode == 0,
+            "package_name": pkg,
+            "pid": pid,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "output": proc.stdout.strip()[-400:],
+        }
+
+    if name == "aib_logcat_tail":
+        serial = str(args.get("serial", ""))
+        pkg = str(args.get("package_name", "")).strip()
+        pid = int(args.get("pid", 0))
+        level = str(args.get("level", "E")).strip().upper()[:1] or "E"
+        if level not in ("V", "D", "I", "W", "E", "F"):
+            level = "E"
+        max_lines = max(1, min(int(args.get("lines", 80)), 400))
+        adb = _adb_base(serial)
+
+        if pkg and pid <= 0:
+            p_res = subprocess.run(adb + ["shell", "pidof", "-s", pkg], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5)
+            if p_res.stdout.strip().isdigit():
+                pid = int(p_res.stdout.strip())
+
+        cmd = adb + ["logcat", "-d", "-v", "threadtime", f"*:{level}"]
+        if pid > 0:
+            cmd = adb + ["logcat", "-d", "-v", "threadtime", f"--pid={pid}", f"*:{level}"]
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=20)
+        raw_lines = proc.stdout.splitlines()
+
+        if pkg and pid <= 0:
+            filtered = [ln for ln in raw_lines if pkg in ln or "FATAL EXCEPTION" in ln or "ANR in" in ln or "AndroidRuntime" in ln]
+        else:
+            filtered = raw_lines
+
+        tail = filtered[-max_lines:]
+        joined = "\n".join(tail)
+        if args.get("clear_after", False):
+            subprocess.run(adb + ["logcat", "-c"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        return {
+            "ok": proc.returncode == 0,
+            "pid": pid,
+            "level": level,
+            "count": len(tail),
+            "has_crash": ("FATAL EXCEPTION" in joined) or ("Fatal signal" in joined),
+            "has_anr": "ANR in " in joined,
+            "lines": tail,
+        }
+
+    if name == "aib_ui_tree":
+        serial = str(args.get("serial", ""))
+        max_nodes = max(1, min(int(args.get("max_nodes", 120)), 500))
+        interactive_only = bool(args.get("interactive_only", False))
+        adb = _adb_base(serial)
+
+        t0 = time.perf_counter()
+        proc = subprocess.run(adb + ["exec-out", "uiautomator", "dump", "/dev/tty"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=20)
+        xml_text = proc.stdout
+        if "<hierarchy" not in xml_text:
+            subprocess.run(adb + ["shell", "uiautomator", "dump", "/sdcard/aib_window_dump.xml"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+            p2 = subprocess.run(adb + ["exec-out", "cat", "/sdcard/aib_window_dump.xml"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", timeout=10)
+            xml_text = p2.stdout
+
+        nodes = parse_ui_tree_xml(xml_text, max_nodes=max_nodes, interactive_only=interactive_only)
+        return {
+            "ok": True,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "node_count": len(nodes),
+            "nodes": nodes,
+        }
+
+    raise ValueError(f"Unknown dev tool: {name}")
+
+
 TOOLS = [
-    {"name": "aib_sysinfo", "description": "Get sagit-ai-kernel status (CPU7 worker, features, uptime).", "inputSchema": {"type": "object", "properties": {}}},
-    {"name": "aib_tap", "description": "Sub-millisecond pure-kernel IRQ touchscreen tap.", "inputSchema": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "hold_ms": {"type": "number", "default": 5}}, "required": ["x", "y"]}},
-    {"name": "aib_mem_read", "description": "ptrace-less kernel memory read from target PID.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "addr": {"type": "string"}, "length": {"type": "integer"}}, "required": ["pid", "addr", "length"]}},
-    {"name": "aib_mem_patch", "description": "ptrace-less kernel memory write or live .text code hot-patch.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "addr": {"type": "string"}, "hex_bytes": {"type": "string"}, "exec_patch": {"type": "boolean", "default": True}}, "required": ["pid", "addr", "hex_bytes"]}},
-    {"name": "aib_time_freeze", "description": "EL1 freeze target app and pause its perceived monotonic clock.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}}, "required": ["pid"]}},
-    {"name": "aib_time_resume", "description": "Resume frozen target app with 0ms perceived elapsed time.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}}, "required": ["pid"]}},
-    {"name": "aib_time_scale", "description": "Set target app time dilation multiplier (e.g. 10.0).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "scale": {"type": "number"}}, "required": ["pid", "scale"]}},
-    {"name": "aib_snap_create", "description": "Create millisecond process memory+register snapshot.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "snap_id": {"type": "integer", "default": 0}}, "required": ["pid"]}},
-    {"name": "aib_snap_restore", "description": "Time-travel rollback process memory (+optional regs) to snapshot.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "snap_id": {"type": "integer", "default": 0}, "with_regs": {"type": "boolean", "default": False}}, "required": ["pid"]}},
-    {"name": "aib_telem_subscribe", "description": "Enable/disable kernel Binder & crash signal radar.", "inputSchema": {"type": "object", "properties": {"filter_pid": {"type": "integer", "default": 0}, "binder": {"type": "boolean", "default": True}, "crash": {"type": "boolean", "default": True}}}},
-    {"name": "aib_telem_poll", "description": "Poll captured kernel Binder & fatal crash events.", "inputSchema": {"type": "object", "properties": {}}},
-    {"name": "aib_fs_push", "description": "Zero-ADB pure-kernel wire-speed file push (supports FBE /data/local/tmp, /data/adb, etc.) over EP2 DMA.", "inputSchema": {"type": "object", "properties": {"local_path": {"type": "string"}, "remote_path": {"type": "string"}}, "required": ["local_path", "remote_path"]}},
-    {"name": "aib_fs_pull", "description": "Zero-ADB pure-kernel wire-speed file pull (supports FBE /data/local/tmp, /data/adb, etc.) over EP2 DMA.", "inputSchema": {"type": "object", "properties": {"remote_path": {"type": "string"}, "local_path": {"type": "string"}, "max_bytes": {"type": "integer", "default": 16777216}}, "required": ["remote_path", "local_path"]}},
-    {"name": "aib_frame_grab", "description": "Grab latest screen frame (~6-8ms full RGB565, ~0.2ms if unchanged); optionally save PPM to save_ppm_path.", "inputSchema": {"type": "object", "properties": {"since_seq": {"type": "integer", "default": 0}, "save_ppm_path": {"type": "string"}}}},
-    {"name": "aib_reflex_arm", "description": "Arm isolated CPU 7 local visual reflex: wait for ROI average RGB match and auto-tap directly in kernel (<50us).", "inputSchema": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}, "r": {"type": "integer"}, "g": {"type": "integer"}, "b": {"type": "integer"}, "tolerance": {"type": "integer", "default": 15}, "tap_x": {"type": "integer"}, "tap_y": {"type": "integer"}, "disarm": {"type": "boolean", "default": False}}}},
-    {"name": "aib_reflex_status", "description": "Query CPU 7 local visual reflex status (armed, triggered, frames_scanned, last_rgb, last_mad, mdss_commit_seq).", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "aib_sysinfo", "description": "Get AIBridge status & active 3-tier backend (kernel_usb / universal_root / universal_shell, features, uptime).", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "aib_tap", "description": "Low-latency touchscreen tap (0.3ms in Tier 1 kernel mode; direct InputManager in Tier 2/3).", "inputSchema": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "hold_ms": {"type": "number", "default": 5}}, "required": ["x", "y"]}},
+    {"name": "aib_mem_read", "description": "Cross-process memory read from target PID (ptrace-less in Tier 1; /proc/mem in Tier 2).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "addr": {"type": "string"}, "length": {"type": "integer"}}, "required": ["pid", "addr", "length"]}},
+    {"name": "aib_mem_patch", "description": "Cross-process memory write or live .text code hot-patch.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "addr": {"type": "string"}, "hex_bytes": {"type": "string"}, "exec_patch": {"type": "boolean", "default": True}}, "required": ["pid", "addr", "hex_bytes"]}},
+    {"name": "aib_time_freeze", "description": "EL1 freeze target app and pause its perceived monotonic clock (Tier 1).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}}, "required": ["pid"]}},
+    {"name": "aib_time_resume", "description": "Resume frozen target app with 0ms perceived elapsed time (Tier 1).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}}, "required": ["pid"]}},
+    {"name": "aib_time_scale", "description": "Set target app time dilation multiplier, e.g. 10.0 (Tier 1).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "scale": {"type": "number"}}, "required": ["pid", "scale"]}},
+    {"name": "aib_snap_create", "description": "Create millisecond process memory+register snapshot (CoW in Tier 1; /proc/mem in Tier 2).", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "snap_id": {"type": "integer", "default": 0}}, "required": ["pid"]}},
+    {"name": "aib_snap_restore", "description": "Time-travel rollback process memory (+optional regs) to saved snapshot.", "inputSchema": {"type": "object", "properties": {"pid": {"type": "integer"}, "snap_id": {"type": "integer", "default": 0}, "with_regs": {"type": "boolean", "default": False}}, "required": ["pid"]}},
+    {"name": "aib_telem_subscribe", "description": "Enable/disable kernel Binder AIDL & crash signal radar (Tier 1).", "inputSchema": {"type": "object", "properties": {"filter_pid": {"type": "integer", "default": 0}, "binder": {"type": "boolean", "default": True}, "crash": {"type": "boolean", "default": True}}}},
+    {"name": "aib_telem_poll", "description": "Poll captured kernel Binder AIDL & fatal crash events (Tier 1).", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "aib_fs_push", "description": "High-speed file push (EP2 DMA in Tier 1; persistent TCP in Tier 2/3).", "inputSchema": {"type": "object", "properties": {"local_path": {"type": "string"}, "remote_path": {"type": "string"}}, "required": ["local_path", "remote_path"]}},
+    {"name": "aib_fs_pull", "description": "High-speed file pull (EP2 DMA in Tier 1; persistent TCP in Tier 2/3).", "inputSchema": {"type": "object", "properties": {"remote_path": {"type": "string"}, "local_path": {"type": "string"}, "max_bytes": {"type": "integer", "default": 16777216}}, "required": ["remote_path", "local_path"]}},
+    {"name": "aib_frame_grab", "description": "Grab latest screen frame (~8ms RGB565 in Tier 1, 0 bytes if unchanged via since_seq); optionally save PPM to save_ppm_path.", "inputSchema": {"type": "object", "properties": {"since_seq": {"type": "integer", "default": 0}, "save_ppm_path": {"type": "string"}}}},
+    {"name": "aib_reflex_arm", "description": "Arm on-device visual reflex: wait for ROI RGB or 4x4 grid template match and auto-tap with zero host polling.", "inputSchema": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}, "r": {"type": "integer"}, "g": {"type": "integer"}, "b": {"type": "integer"}, "tolerance": {"type": "integer", "default": 15}, "tap_x": {"type": "integer"}, "tap_y": {"type": "integer"}, "grid_hex": {"type": "string"}, "disarm": {"type": "boolean", "default": False}}}},
+    {"name": "aib_reflex_status", "description": "Query on-device visual reflex status (armed, triggered, frames_scanned, last_rgb, last_mad).", "inputSchema": {"type": "object", "properties": {}}},
     {"name": "aib_reflex_capture_template", "description": "Capture 4x4 spatial luminance/chroma grid template from live ROI for structural icon/text matching.", "inputSchema": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}}, "required": ["x", "y", "w", "h"]}},
-    {"name": "aib_gesture_swipe", "description": "In-kernel 500Hz hrtimer smooth quadratic Bezier swipe or drag-and-drop (single USB packet).", "inputSchema": {"type": "object", "properties": {"x0": {"type": "integer"}, "y0": {"type": "integer"}, "x1": {"type": "integer"}, "y1": {"type": "integer"}, "cx": {"type": "integer", "default": -1}, "cy": {"type": "integer", "default": -1}, "duration_ms": {"type": "integer", "default": 250}, "hold_end_ms": {"type": "integer", "default": 0}}, "required": ["x0", "y0", "x1", "y1"]}},
-    {"name": "aib_gesture_pinch", "description": "In-kernel 500Hz hrtimer 2-finger simultaneous pinch/zoom gesture.", "inputSchema": {"type": "object", "properties": {"f0_x0": {"type": "integer"}, "f0_y0": {"type": "integer"}, "f0_x1": {"type": "integer"}, "f0_y1": {"type": "integer"}, "f1_x0": {"type": "integer"}, "f1_y0": {"type": "integer"}, "f1_x1": {"type": "integer"}, "f1_y1": {"type": "integer"}, "duration_ms": {"type": "integer", "default": 300}}, "required": ["f0_x0", "f0_y0", "f0_x1", "f0_y1", "f1_x0", "f1_y0", "f1_x1", "f1_y1"]}},
-    {"name": "aib_fs_stat", "description": "Exact kernel file stat (exists, size, mode, mtime_ns) with FBE support.", "inputSchema": {"type": "object", "properties": {"remote_path": {"type": "string"}}, "required": ["remote_path"]}},
+    {"name": "aib_gesture_swipe", "description": "Smooth quadratic Bezier swipe or drag-and-drop (500Hz hrtimer in Tier 1).", "inputSchema": {"type": "object", "properties": {"x0": {"type": "integer"}, "y0": {"type": "integer"}, "x1": {"type": "integer"}, "y1": {"type": "integer"}, "cx": {"type": "integer", "default": -1}, "cy": {"type": "integer", "default": -1}, "duration_ms": {"type": "integer", "default": 250}, "hold_end_ms": {"type": "integer", "default": 0}}, "required": ["x0", "y0", "x1", "y1"]}},
+    {"name": "aib_gesture_pinch", "description": "Simultaneous 2-finger pinch/zoom gesture (500Hz hrtimer in Tier 1).", "inputSchema": {"type": "object", "properties": {"f0_x0": {"type": "integer"}, "f0_y0": {"type": "integer"}, "f0_x1": {"type": "integer"}, "f0_y1": {"type": "integer"}, "f1_x0": {"type": "integer"}, "f1_y0": {"type": "integer"}, "f1_x1": {"type": "integer"}, "f1_y1": {"type": "integer"}, "duration_ms": {"type": "integer", "default": 300}}, "required": ["f0_x0", "f0_y0", "f0_x1", "f0_y1", "f1_x0", "f1_y0", "f1_x1", "f1_y1"]}},
+    {"name": "aib_fs_stat", "description": "Exact file stat (exists, size, mode, mtime_ns) with FBE support.", "inputSchema": {"type": "object", "properties": {"remote_path": {"type": "string"}}, "required": ["remote_path"]}},
     {"name": "aib_wait_async_event", "description": "Zero-polling wait for unsolicited push events (REFLEX_HIT, CRASH, GESTURE_DONE).", "inputSchema": {"type": "object", "properties": {"timeout_ms": {"type": "integer", "default": 3000}}}},
     {"name": "aib_display_set_size", "description": "Configure physical display width/height for resolution-independent touch scaling on any Android phone.", "inputSchema": {"type": "object", "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}, "rotation": {"type": "integer", "default": 0}}, "required": ["width", "height"]}},
+    {"name": "aib_gradle_build", "description": "Run a Gradle task (default assembleDebug) inside an Android project, extract concise compiler errors, and locate generated APKs.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "task": {"type": "string", "default": "assembleDebug"}, "extra_args": {"type": "array", "items": {"type": "string"}}, "timeout_sec": {"type": "integer", "default": 300}}, "required": ["project_dir"]}},
+    {"name": "aib_apk_install", "description": "Install an APK onto a connected Android device (-r -g by default) and report package_name & launchable_activity via aapt2.", "inputSchema": {"type": "object", "properties": {"apk_path": {"type": "string"}, "grant_permissions": {"type": "boolean", "default": True}, "replace": {"type": "boolean", "default": True}, "serial": {"type": "string", "default": ""}}, "required": ["apk_path"]}},
+    {"name": "aib_app_launch", "description": "Launch an Android app package/activity (optional clear_data or force_stop) and return its live PID.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string"}, "activity": {"type": "string", "default": ""}, "clear_data": {"type": "boolean", "default": False}, "force_stop": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}, "required": ["package_name"]}},
+    {"name": "aib_logcat_tail", "description": "Fetch crash/ANR/package-filtered logcat tail for rapid runtime diagnosis without flooding context.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string", "default": ""}, "pid": {"type": "integer", "default": 0}, "level": {"type": "string", "default": "E"}, "lines": {"type": "integer", "default": 80}, "clear_after": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}}},
+    {"name": "aib_ui_tree", "description": "Dump and parse Android Accessibility UI tree into compact JSON nodes with text, res_id, bounds, and center [x, y] coordinates for aib_tap.", "inputSchema": {"type": "object", "properties": {"serial": {"type": "string", "default": ""}, "max_nodes": {"type": "integer", "default": 120}, "interactive_only": {"type": "boolean", "default": False}}}},
 ]
 
 
@@ -179,16 +480,26 @@ def main():
         method = req.get("method")
         try:
             if method == "initialize":
-                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "2.0.0"}}
+                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "2.1.0"}}
             elif method == "tools/list":
                 res = {"tools": TOOLS}
             elif method == "tools/call":
-                if cli is None:
-                    import contextlib
-                    with contextlib.redirect_stdout(sys.stderr):
-                        cli = AIBridgeClient()
                 p = req["params"]
-                out = handle_tool(cli, p["name"], p.get("arguments", {}))
+                tname = p["name"]
+                targs = p.get("arguments", {})
+                if tname in DEV_LOOP_TOOLS:
+                    out = handle_dev_tool(tname, targs)
+                else:
+                    if cli is None:
+                        with contextlib.redirect_stdout(sys.stderr):
+                            cli = AIBridgeClient()
+                    try:
+                        out = handle_tool(cli, tname, targs)
+                    except OSError:
+                        with contextlib.suppress(Exception):
+                            cli.close()
+                        cli = None
+                        raise
                 res = {"content": [{"type": "text", "text": json.dumps(out, ensure_ascii=False)}]}
             else:
                 res = {}

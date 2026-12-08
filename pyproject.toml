@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aibridge"
-version = "2.0.0"
-description = "Universal 3-tier Android bridge & 22-tool MCP server (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4-6.6+ EL1 Kernel USB): 0.14ms RTT, 8ms frame grab, and CoW rollback."
+version = "2.1.0"
+description = "Universal 3-tier Android bridge, Indie-4 spec-first workflow, and 27-tool MCP server (Gradle build, APK install, UI tree, Logcat + Unrooted, Magisk/KSU & Linux 4.4-6.6+ Kernel)."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT AND GPL-2.0-only" }

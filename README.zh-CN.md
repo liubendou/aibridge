@@ -1,6 +1,6 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>面向 Claude Code / Cursor / Codex / Antigravity 的全机型 Android 通用直通桥与 22 工具 MCP 服务器：免 Root、Magisk/KernelSU 通用模块、Linux 4.4–6.6+ 内核直通三层自适应</strong></p>
+  <p><strong>面向 Claude Code / Cursor / Codex / Antigravity 的全机型 Android 独立开发工作台与 27 工具 MCP 服务器：Indie-4 先定盘再动工流程 + 编译/装包/日志/控件树 + 免 Root / Magisk / 内核三层自适应</strong></p>
 
   <p>
     <a href="README.md">English</a> |
@@ -44,16 +44,17 @@
 
 复制下面这句话发给你的 **Claude Code / Cursor / Codex / Antigravity**：
 
-> 帮我安装并配置 `https://github.com/liubendou/aibridge`，挂载它的 22 工具 MCP 服务，并运行 `python3 host/aibridge_client.py sysinfo --json --yes` 自动探测并验证我的安卓手机。
+> 帮我安装并配置 `https://github.com/liubendou/aibridge`，挂载它的 27 工具 MCP 服务，并运行 `python3 host/aibridge_client.py sysinfo --json --yes` 自动探测并验证我的安卓手机。
 
-或者在终端一行命令安装：
+或者在终端一行命令安装（可顺带拉取精选 Google 官方 `android/skills` 开发规范）：
 
 ```bash
-# 方式 A：作为 Agent Skill 安装（直通 skills.sh 生态）
+# 方式 A：作为 Agent Skill 安装（含 aibridge + android-indie-flow + android-aibridge-qa）
 npx skills add liubendou/aibridge
 
-# 方式 B：安装本地 CLI 并接入 Claude Code MCP
+# 方式 B：安装本地 CLI、接入 27 工具 MCP 并同步精选 Google 官方 Android Skills
 pip install -e . && claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
+python3 scripts/sync_official_android_skills.py --json --yes
 ```
 
 ---

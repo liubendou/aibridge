@@ -1,11 +1,11 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>Universal 3-Tier Android Bridge &amp; 22-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Works on Any Android 8–16 Phone (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4–6.6+ EL1 Kernel Mode at 0.14 ms RTT)</strong></p>
+  <p><strong>Universal 3-Tier Android Bridge, Indie-4 Spec-First Workflow &amp; 27-Tool MCP Server for Claude Code, Cursor, Codex, and Antigravity — Build &amp; Verify Apps on Any Android 8–16 Phone (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4–6.6+ EL1 Kernel Mode at 0.14 ms RTT)</strong></p>
 
   <p>
     <a href="https://github.com/liubendou/aibridge/releases"><img src="https://img.shields.io/github/v/release/liubendou/aibridge" alt="Release"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv2%20%2F%20MIT-blue.svg" alt="License"></a>
-    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-22%20Tools-green.svg" alt="MCP"></a>
+    <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-27%20Tools-green.svg" alt="MCP"></a>
     <a href="README.zh-CN.md">简体中文</a>
   </p>
 
@@ -123,7 +123,17 @@ Add to `.mcp.json`, `~/.cursor/mcp.json`, or Antigravity MCP settings:
 }
 ```
 
-Exposes **22 tools**: `aib_sysinfo`, `aib_display_set_size`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
+Exposes **27 tools** (22 device bridge + 5 Android dev-loop tools):
+- **Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
+- **3-Tier Device Bridge (22)**: `aib_sysinfo`, `aib_display_set_size`, `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`, `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`, `aib_mem_read`, `aib_mem_patch`, `aib_snap_create`, `aib_snap_restore`, `aib_time_freeze`, `aib_time_resume`, `aib_time_scale`, `aib_telem_subscribe`, `aib_telem_poll`, `aib_fs_stat`, `aib_fs_push`, `aib_fs_pull`.
+
+### Indie-4 Spec-First Workflow & Official Android Skills (`v2.1.0`)
+- **`skills/android-indie-flow/SKILL.md` + `templates/APP_SPEC_TEMPLATE.md`**: Enforces a lean 6-question interview, 2026 open-source stack selection (Jetpack Compose + Material 3 / KMP + CMP / Flutter), and 1-page `APP_SPEC.md` sign-off *before* writing business code.
+- **`skills/android-aibridge-qa/SKILL.md`**: Automated `aib_gradle_build` → `aib_apk_install` → `aib_app_launch` → `aib_frame_grab` + `aib_ui_tree` → `aib_logcat_tail` verification loop.
+- **Sync curated official Google [`android/skills`](https://github.com/android/skills) (Apache-2.0)** in one command:
+  ```bash
+  python3 scripts/sync_official_android_skills.py --json --yes
+  ```
 
 ---
 

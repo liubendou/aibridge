@@ -25,18 +25,32 @@ jobs:
           print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
           EOF
           python3 scripts/build_universal_module.py
-      - name: Verify 22-Tool MCP JSON-RPC Handshake (Hardware-Free)
+      - name: Verify 27-Tool MCP JSON-RPC Handshake & Offline Dev Tools
         run: |
           python3 - <<'EOF'
-          import json, subprocess, sys
-          p = subprocess.Popen([sys.executable, "host/aibridge_mcp.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-          p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}) + "\n")
-          p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
-          p.stdin.close()
-          lines = [json.loads(line) for line in p.stdout if line.strip()]
-          assert lines[0]["result"]["serverInfo"]["name"] == "aibridge", lines[0]
-          assert len(lines[1]["result"]["tools"]) == 22, len(lines[1]["result"]["tools"])
-          print("Verified 22 AIBridge MCP tools cleanly.")
+          import json, os, subprocess, sys, tempfile
+          sys.path.insert(0, "host")
+          import aibridge_mcp
+
+          xml = '<hierarchy rotation="0"><node text="Save" resource-id="app:id/save" class="android.widget.Button" clickable="true" scrollable="false" enabled="true" bounds="[10,20][110,80]"/></hierarchy>'
+          nodes = aibridge_mcp.parse_ui_tree_xml(xml, interactive_only=True)
+          assert len(nodes) == 1 and nodes[0]["center"] == [60, 50], nodes
+
+          with tempfile.TemporaryDirectory() as tmp:
+              gw = os.path.join(tmp, "gradlew")
+              open(gw, "w").write("#!/bin/sh\nmkdir -p app/build/outputs/apk/debug\nprintf 'PK' > app/build/outputs/apk/debug/app-debug.apk\necho BUILD SUCCESSFUL\n")
+              os.chmod(gw, 0o755)
+              p = subprocess.Popen([sys.executable, "host/aibridge_mcp.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aib_gradle_build", "arguments": {"project_dir": tmp}}}) + "\n")
+              p.stdin.close()
+              lines = [json.loads(line) for line in p.stdout if line.strip()]
+              assert lines[0]["result"]["serverInfo"]["name"] == "aibridge", lines[0]
+              assert len(lines[1]["result"]["tools"]) == 27, len(lines[1]["result"]["tools"])
+              build_res = json.loads(lines[2]["result"]["content"][0]["text"])
+              assert build_res["ok"] is True and len(build_res["apks"]) == 1, build_res
+          print("Verified 27 AIBridge MCP tools + UI parser + offline Gradle tool cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |

@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.liubendou/aibridge",
-  "description": "Universal 22-tool Android bridge MCP server for Android 8-16 (Unrooted, Magisk/KernelSU/APatch, and Linux 4.4-6.6+ EL1 Kernel USB): 0.14ms RTT, 8ms frame grab, CoW rollback, and Binder AIDL tracing.",
-  "version": "2.0.0",
+  "description": "Universal 27-tool Android dev & device bridge MCP server (Gradle build, APK install, UI tree, Logcat + Unrooted, Magisk/KernelSU/APatch, and Linux 4.4-6.6+ EL1 Kernel USB): 0.14ms RTT, 8ms frame grab, and CoW rollback.",
+  "version": "2.1.0",
   "repository": {
     "url": "https://github.com/liubendou/aibridge",
     "source": "github"
@@ -11,7 +11,7 @@
     {
       "registry_name": "pypi",
       "name": "aibridge",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "runtime": "python"
     }
   ]

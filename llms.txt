@@ -1,13 +1,14 @@
 # AIBridge
 
-> AIBridge is an open-source universal 3-tier Android bridge and 22-tool Model Context Protocol (MCP) server for AI coding agents driving physical Android 8–16 hardware. It works out of the box on unrooted retail phones (Tier 3 universal DEX agent), rooted phones across Snapdragon/Dimensity/Tensor/Exynos via a zero-compile Magisk/KernelSU/SukiSU/APatch module (Tier 2), and unlocked Linux 4.4–6.6+ kernels via an automated EL1 USB gadget patcher (Tier 1). In Tier 1 kernel mode on physical hardware (Xiaomi Mi 6 / Android 15), it cuts control RTT from 28.5 ms to 0.14 ms, reduces screen capture from 625.4 ms to 8.07 ms (0.21 ms / 0 bytes when idle), and adds 0.43 ms CoW process rollback, per-app time dilation, ptrace-less live .text patching, and Binder UTF-16 AIDL interface decoding for Claude Code, Cursor, Codex, and Antigravity.
+> AIBridge is an open-source universal 3-tier Android bridge, Indie-4 spec-first Android workflow, and 27-tool Model Context Protocol (MCP) server for AI coding agents building and testing Android 8–16 apps on physical hardware. It works out of the box on unrooted retail phones (Tier 3 universal DEX agent), rooted phones across Snapdragon/Dimensity/Tensor/Exynos via a zero-compile Magisk/KernelSU/SukiSU/APatch module (Tier 2), and unlocked Linux 4.4–6.6+ kernels via an automated EL1 USB gadget patcher (Tier 1). In Tier 1 kernel mode on physical hardware (Xiaomi Mi 6 / Android 15), it cuts control RTT from 28.5 ms to 0.14 ms, reduces screen capture from 625.4 ms to 8.07 ms (0.21 ms / 0 bytes when idle), and adds 0.43 ms CoW process rollback, per-app time dilation, ptrace-less live .text patching, and Binder UTF-16 AIDL interface decoding for Claude Code, Cursor, Codex, and Antigravity.
 
 ## Core Entry Points
 - [README](https://github.com/liubendou/aibridge/blob/main/README.md): 3-tier universal compatibility matrix, Before/After comparison, named competitor matrix, and 1-command setup
 - [Chinese Documentation](https://github.com/liubendou/aibridge/blob/main/README.zh-CN.md): Full Simplified Chinese guide
-- [Agent Skill](https://github.com/liubendou/aibridge/blob/main/skills/aibridge/SKILL.md): Reusable skill for `npx skills add liubendou/aibridge`
-- [Benchmarks](https://github.com/liubendou/aibridge/blob/main/benchmarks/README.md): Reproducible hardware numbers vs. standard ADB
-- [MCP Server](https://github.com/liubendou/aibridge/blob/main/host/aibridge_mcp.py): Zero-dependency 22-tool JSON-RPC 2.0 MCP server
+- [Agent Skills](https://github.com/liubendou/aibridge/tree/main/skills): Reusable skills (`aibridge`, `android-indie-flow`, `android-aibridge-qa`) for `npx skills add liubendou/aibridge`
+- [App Spec Template](https://github.com/liubendou/aibridge/blob/main/templates/APP_SPEC_TEMPLATE.md): 1-page spec & open-source stack sign-off template
+- [Official Android Skills Sync](https://github.com/liubendou/aibridge/blob/main/scripts/sync_official_android_skills.py): 1-command sync of curated Apache-2.0 skills from `github.com/android/skills`
+- [MCP Server](https://github.com/liubendou/aibridge/blob/main/host/aibridge_mcp.py): Zero-dependency 27-tool JSON-RPC 2.0 MCP server (22 device bridge + 5 Gradle/APK/UI-tree/Logcat dev tools)
 - [Universal Agent](https://github.com/liubendou/aibridge/blob/main/device/AibUniversalAgent.java): Architecture-independent Android 8–16 DEX agent
 - [Universal Kernel Patcher](https://github.com/liubendou/aibridge/blob/main/scripts/patch_any_kernel.py): Automated Linux 4.4–6.6+ (Non-GKI MDSS & GKI DRM/KMS) kernel patcher
 - [Kernel Modules](https://github.com/liubendou/aibridge/tree/main/kernel_patches): Portable C kernel modules + `aibridge_compat.h`
