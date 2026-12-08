@@ -1,17 +1,18 @@
-# AIBridge v3.2.0 24 小时集中发射包（建议周二或周三北京时间 22:00 同步引爆冲 GitHub Trending）
+# AIBridge v3.3.0 24 小时集中发射包（建议周二或周三北京时间 22:00 同步引爆冲 GitHub Trending）
 
-## 一、GitHub 仓库元数据与 Release v3.2.0 核对清单
+## 一、GitHub 仓库元数据与 Release v3.3.0 核对清单
 
 - **仓库地址**：`https://github.com/liubendou/aibridge`（旧地址 `liubendou/sagit-ai-kernel` 自动 301 重定向）
 - **英文 About 简介**：
-  `Zero-pitfall 2026 Android dev studio & 32-tool MCP across 4 editions: Virtual (AVD/Redroid), Lite (Locked-BL Unrooted), Root (Magisk/KSU) & 0.14ms Kernel.`
+  `Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-lib OSS arsenal, micro-SFX/AGSL shaders, perf/visual-diff QA & 36-tool MCP across 4 editions.`
 - **14 个高权重 Topics**：
   `mcp`, `mcp-server`, `agent-skills`, `claude-code`, `cursor`, `android`, `android-kernel`, `android-15`, `linux-kernel`, `gki`, `magisk`, `kernelsu`, `mobile-automation`, `ai-agents`
-- **Release `v3.2.0` 四大附件（已发布并校验通过）**：
-  1. `aibridge-universal-module.zip`（17 KB 通用 Magisk / KernelSU / SukiSU / APatch 模块，`Root` 版）
-  2. `aibridge_agent.jar`（16 KB 架构无关通用 DEX 引擎，`Virtual` 与 `Lite` 免 Root 版）
-  3. `boot_ai_final_sagit_v3.2.0.img`（小米 6 `sagit` 参考预编译通用内核镜像，`Kernel` 版）
-  4. `SHA256SUMS.txt`（完整性校验清单）
+- **Release `v3.3.0` 五大附件**：
+  1. `aibridge-showcase-v3.3.0.apk`（11.41 MB 实编 100/100 审计 + 16KB 对齐演示 App：微交互触觉 + 6 组微音效 + 5 套 AGSL 着色器）
+  2. `aibridge-universal-module.zip`（17 KB 通用 Magisk / KernelSU / SukiSU / APatch 模块，`Root` 版）
+  3. `aibridge_agent.jar`（16 KB 架构无关通用 DEX 引擎，`Virtual` 与 `Lite` 免 Root 版）
+  4. `boot_ai_final_sagit_v3.3.0.img`（小米 6 `sagit` 参考预编译通用内核镜像，`Kernel` 版）
+  5. `SHA256SUMS.txt`（完整性校验清单）
 
 ---
 
@@ -22,11 +23,10 @@
 ```text
 ADB was never built for AI agents: 625ms screenshots, 65ms taps, zero state rollback — plus JDK/Gradle/16KB store rejections.
 
-Meet AIBridge v3.2 — Zero-Pitfall Android Dev Studio & 32-tool MCP across 4 editions:
-• Virtual: 0 phones (AVD/Redroid + 1–2s VM snapshots)
-• Lite: Locked-BL unrooted (USB or Wi-Fi --wireless + OEM fallback)
-• Root: 17 KB Magisk/KernelSU module (0 kernel compile)
-• Kernel: Linux 4.4–6.6+ EL1 (0.14ms RTT, 8.1ms frame, 0.43ms CoW rollback)
+Meet AIBridge v3.3 — Zero-Pitfall 112-Lib Dev Studio & 36-tool MCP across 4 editions:
+• 112 Verified 2026 Libs (UI/Glass/Lottie/Rive/Media3/Oboe/KMP/Flutter) + 6 Micro-SFX WAVs + 5 AGSL Shaders
+• 24-Point Security/Audio Audit + 16KB ELF64 + Jank % & SSIM Visual Diff
+• Virtual (AVD/Redroid 1–2s snapshots) · Lite (Locked-BL Wi-Fi) · Root (17KB) · Kernel (0.14ms RTT)
 
 Paste to Claude Code / Cursor:
 "Install and configure liubendou/aibridge" 👇
@@ -41,7 +41,7 @@ npx skills add liubendou/aibridge
 ```
 
 ### 2. Hacker News（`Show HN`，克制平实标题 + 作者首评硬核拆解）
-- **Title**：`Show HN: AIBridge v3.2 – Zero-pitfall Android dev studio & 32-tool MCP (Virtual, Locked-BL, Root & 0.14ms Kernel)`
+- **Title**：`Show HN: AIBridge v3.3 – 112-lib Android/KMP/Flutter dev studio, micro-SFX/AGSL & 36-tool MCP (0.14ms kernel)`
 - **URL**：`https://github.com/liubendou/aibridge`
 - **作者首楼评论（发完立刻贴上）**：
 ```text
@@ -62,7 +62,7 @@ Tradeoffs: Android only (use `mobile-next/mobile-mcp` if you need iOS or Accessi
 ## 三、中文社区集中发射文案
 
 ### 1. Linux.do（硬核实测 + 四大版本零踩坑全流程帖）
-- **标题**：`开源 AIBridge v3.2（32 工具 MCP）：2026 零踩坑安卓开发工作台 + 四大版本全通吃（Virtual 零手机 1-2s 快照 / Lite 未解 BL 无线免 Root / Root 17KB 模块 / 0.14ms 内核直通）`
+- **标题**：`开源 AIBridge v3.3（36 工具 MCP）：112 库 2026 多端开源武库 + 微音效/AGSL 动效套件 + 帧率/视觉 Diff + 四大版本全通吃`
 - **正文**：
 ```markdown
 ![前后对比](https://raw.githubusercontent.com/liubendou/aibridge/main/assets/before-after-demo.gif)
@@ -100,7 +100,7 @@ https://github.com/liubendou/aibridge
 ```
 
 ### 2. V2EX `/go/create`（分享创造）
-- **标题**：`[开源] AIBridge v3.2：2026 零踩坑安卓开发工作台与 32 工具 MCP（Virtual 虚拟机快照 / Lite 未解 BL 无线免 Root / Root 模块 / 0.14ms 内核）`
+- **标题**：`[开源] AIBridge v3.3：112 库 2026 零踩坑多端开发工作台与 36 工具 MCP（微音效/AGSL + 24 项审计 + 帧率/视觉 Diff + 四大版本）`
 - **正文**：
 ```text
 背景：用 Claude Code / Cursor 写并测试 Android App 时，既容易踩 JDK/Gradle 僵尸 Daemon/Android 16/17/Google Play 16KB 拒审等大坑，又经常被传统 ADB 625ms 截屏和 65ms 点击拖慢节奏。
@@ -118,10 +118,10 @@ GitHub：https://github.com/liubendou/aibridge
 欢迎拿手头的模拟器、未解 BL 国产机或已 Root/内核机测试反馈！
 ```
 
-### 3. B站 / 小红书 / 抖音竖屏宣传片发布包（已生成成品：`assets/promo/AIBridge_v3.2_*`）
-- **视频成品**：`assets/promo/AIBridge_v3.2_竖屏宣传片_9x16.mp4`（1080×1920 30fps Apple Keynote 风格）
-- **3:4 封面图**：`assets/promo/AIBridge_v3.2_小红书抖音封面_3x4.png`（1242×1660）
-- **双语字幕**：`assets/promo/AIBridge_v3.2_双语字幕.srt`
+### 3. B站 / 小红书 / 抖音竖屏宣传片发布包（已生成成品：`assets/promo/AIBridge_v3.3_*`）
+- **视频成品**：`assets/promo/AIBridge_v3.3_竖屏宣传片_9x16.mp4`（1080×1920 30fps Apple Keynote 风格）
+- **3:4 封面图**：`assets/promo/AIBridge_v3.3_小红书抖音封面_3x4.png`（1242×1660）
+- **双语字幕**：`assets/promo/AIBridge_v3.3_双语字幕.srt`
 - **置顶评论**：`GitHub 开源免费：github.com/liubendou/aibridge（支持 Claude Code / Cursor / Antigravity，一行命令 npx skills add liubendou/aibridge）`
 
 ### 4. 阮一峰《科技爱好者周刊》& HelloGitHub Issue 投稿稿
@@ -145,7 +145,7 @@ GitHub：https://github.com/liubendou/aibridge
 3. **AI 代码文档库**：
    - Context7：打开 `https://context7.com/add-library` 提交 `https://github.com/liubendou/aibridge`（根目录已配好 `context7.json`）
    - DeepWiki：浏览器直接访问 `https://deepwiki.com/liubendou/aibridge` 触发索引（已配好 `.devin/wiki.json`）
-4. **PyPI 官方包源**：`python3 -m build && twine upload dist/*`（`pyproject.toml` 已升至 `3.2.0`）。
+4. **PyPI 官方包源**：`python3 -m build && twine upload dist/*`（`pyproject.toml` 已升至 `3.3.0`，sdist/wheel 已构建校验）。
 
 ---
 

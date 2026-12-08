@@ -4,7 +4,7 @@
 - 首选：`r/ClaudeAI`、`r/AI_Agents`、`r/LocalLLaMA`、`r/cursor`、`r/androiddev`
 
 ## 标题（直接复制）
-`I built AIBridge v3.2: a 32-tool zero-pitfall Android Dev Studio & MCP server for Claude Code & Cursor — Virtual AVD/Redroid, Locked-BL Wi-Fi Lite, Magisk/KSU Root, and 0.14ms Linux 4.4-6.6+ Kernel`
+`I built AIBridge v3.3: a 36-tool zero-pitfall Android/KMP/Flutter Dev Studio & 112-lib OSS Arsenal (UI/Glass/Motion/Micro-UX/Audio + Micro-SFX/AGSL + Perf/Visual Diff) across Virtual, Locked-BL Wi-Fi Lite, Magisk/KSU Root & 0.14ms Kernel`
 
 ## 正文（直接复制）
 ```markdown
@@ -14,7 +14,7 @@ Whenever I used Claude Code or Cursor to build and test Android apps, two bottle
 
 I originally built a Linux EL1 kernel USB gadget bridge on my Xiaomi Mi 6 (`0.14ms` RTT, `8.07ms` frame grab, `0.43ms` CoW rollback). The immediate feedback was obvious: *"Cool, but I don't own a Xiaomi Mi 6, my phone's bootloader is locked, or I just want to develop on a VM in CI."*
 
-So in **AIBridge v3.2**, we combined a **Zero-Pitfall 2026 Android Dev Studio** (zero-sudo JDK 21 + zombie daemon cleaner, 2s AGP 9 + Compose M3 scaffolder, 20-point static security/concurrency/Android 14–17 auditor, pure-Python 16KB ELF64 APK/AAB checker) with **4 standard editions** sharing one **32-tool zero-dependency Python MCP server** (`AIBridgeClient(backend="auto")`):
+So in **AIBridge v3.3**, we combined a **Zero-Pitfall 2026 Multi-Stack Dev Studio** (zero-sudo JDK 21 + zombie daemon cleaner, 2s AGP 9 + Compose M3 scaffolder, **112-library 2026 OSS Arsenal** spanning Android/Compose UI, Haze 2.1, Liquid Glass, Lottie/Rive, Reorderable/Swipe2, Media3/Oboe/Vosk, SceneView 3D, KMP & 21 Flutter 2026 packages, **6 procedural royalty-free `.wav` micro-SFX + 5 Android 13+ AGSL shaders**, 24-point security/perf/audio-leak auditor, pure-Python 16KB ELF64 APK checker, plus `aib_perf_probe` Jank % & `aib_ui_diff` SSIM visual diff) with **4 standard editions** sharing one **36-tool zero-dependency Python MCP server** (`AIBridgeClient(backend="auto")`):
 
 ### 4 Standard Editions (Android 8–16, Zero Code Changes)
 1. **`AIBridge Virtual` — Zero Physical Phones (AVD / Docker Redroid)**: New `aib_vm_manage` MCP tool boots Android AVD (QEMU/KVM) or Docker Redroid (`redroid/redroid:16.0.0-latest`) with the same 16 KB DEX agent plus **1–2s full-VM snapshots (`snapshot_save` / `snapshot_load`)** for rapid rollback in dev & CI.

@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 """
-aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.3.0, 33 Tools)
+aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.3.0, 36 Tools)
 Combines the Zero-Pitfall 2026 Indie Android Dev Suite (Fast · Comprehensive · Accurate · Safe),
-the 60-library 2026 Open-Source Arsenal & Injector, Android Dev/QA Loop tools, and 4-edition Android 8-16 bridge:
+the 112-library 2026 Multi-Stack OSS Arsenal & Auto-Injector, Procedural Micro-SFX + AGSL Shaders,
+Quantitative Perf/Jank & Visual Diff QA, Android Dev/QA Loop tools, and 4-edition Android 8-16 bridge:
 
-Zero-Pitfall Starter, OSS Arsenal, Audit & Virtual VM Tools (6):
+Zero-Pitfall Starter, OSS Arsenal, Assets, Audit & Virtual VM Tools (7):
   - aib_env_doctor      : Auto-diagnose JDK/javac, zombie Gradle daemons, VM readiness, SDK & mirrors
   - aib_project_scaffold: Generate a 100/100 audited Compose + M3 + Edge-to-Edge + Android 16/17 app (+ --packs/--libs)
-  - aib_oss_catalog     : Browse, search, recommend, inspect & auto-inject 60+ 2026 UI/Animation/Motion/Audio/AI OSS libraries
+  - aib_oss_catalog     : Browse, search, recommend, inspect & auto-inject 112 verified 2026 Android/KMP/Flutter OSS libraries
+  - aib_assets_gen      : Synthesize 6 royalty-free micro-SFX .wav files & 5 Android 13+ AGSL RuntimeShaders
   - aib_security_audit  : 24-point Android security, concurrency, perf, audio leak, privacy & Android 14-17 static audit
   - aib_apk_audit       : Pure-Python ELF64 16KB memory page-alignment & APK/AAB release checker
   - aib_vm_manage       : Virtual Edition manager for Android AVD / Docker Redroid + 1-2s VM snapshots
 
-Android Dev & QA Loop Tools (5):
+Android Dev, Performance & Visual QA Loop Tools (7):
   - aib_gradle_build   : Run Gradle tasks, extract concise errors + error_signature, locate APKs/AABs
   - aib_apk_install    : Install APK to connected device/VM & detect package/activity via aapt2
   - aib_app_launch     : Cold/warm launch package (+ optional clear/force-stop) & resolve live PID
   - aib_logcat_tail    : Structured crash/ANR/package-filtered logcat tail
   - aib_ui_tree        : Parse Android Accessibility XML into compact JSON nodes with center [x, y]
+  - aib_perf_probe     : Measure cold-start ms, gfxinfo Jank % / P95 / P99 smoothness grade & PSS memory
+  - aib_ui_diff        : Pure-Python pixel-level SSIM, MAE, changed bbox & magenta diff heatmap between screenshots
 
 4-Edition Universal Device Bridge Tools (22):
   - aib_sysinfo, aib_display_set_size
@@ -52,6 +56,7 @@ DEV_LOOP_TOOLS = {
     "aib_env_doctor",
     "aib_project_scaffold",
     "aib_oss_catalog",
+    "aib_assets_gen",
     "aib_security_audit",
     "aib_apk_audit",
     "aib_vm_manage",
@@ -60,6 +65,8 @@ DEV_LOOP_TOOLS = {
     "aib_app_launch",
     "aib_logcat_tail",
     "aib_ui_tree",
+    "aib_perf_probe",
+    "aib_ui_diff",
 }
 
 _SCRIPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
@@ -214,6 +221,7 @@ def handle_dev_tool(name: str, args: dict) -> dict:
                 category=str(args.get("category", "")),
                 kmp_only=bool(args.get("kmp_only", False)),
                 safe_16kb_only=bool(args.get("safe_16kb_only", False)),
+                ecosystem=str(args.get("ecosystem", "")),
             )
         if action == "search":
             return aib_catalog.list_libraries(
@@ -221,6 +229,7 @@ def handle_dev_tool(name: str, args: dict) -> dict:
                 query=str(args.get("query", "")),
                 kmp_only=bool(args.get("kmp_only", False)),
                 safe_16kb_only=bool(args.get("safe_16kb_only", False)),
+                ecosystem=str(args.get("ecosystem", "")),
             )
         if action == "recommend":
             return aib_catalog.recommend_for_prompt(
@@ -239,6 +248,43 @@ def handle_dev_tool(name: str, args: dict) -> dict:
             pdir = Path(os.path.expanduser(str(args["project_dir"]))).resolve()
             return aib_catalog.inspect_project(pdir)
         raise ValueError(f"Unknown aib_oss_catalog action: {action}")
+
+    if name == "aib_assets_gen":
+        from pathlib import Path
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_assets
+        pdir = Path(os.path.expanduser(str(args["project_dir"]))).resolve()
+        return aib_assets.generate_into_project(
+            project_dir=pdir,
+            include_sfx=bool(args.get("include_sfx", True)),
+            include_shaders=bool(args.get("include_shaders", True)),
+        )
+
+    if name == "aib_perf_probe":
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_perf
+        return aib_perf.run_perf_probe(
+            package_name=str(args["package_name"]),
+            activity=str(args.get("activity", "")),
+            serial=str(args.get("serial", "")),
+            measure_cold_start=bool(args.get("measure_cold_start", False)),
+            reset_stats=bool(args.get("reset_stats", False)),
+        )
+
+    if name == "aib_ui_diff":
+        from pathlib import Path
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_perf
+        out_diff = Path(os.path.expanduser(str(args["out_diff_ppm"]))).resolve() if args.get("out_diff_ppm") else None
+        return aib_perf.compute_ui_diff(
+            before_path=Path(os.path.expanduser(str(args["before_path"]))).resolve(),
+            after_path=Path(os.path.expanduser(str(args["after_path"]))).resolve(),
+            threshold=int(args.get("threshold", 12)),
+            out_diff_ppm=out_diff,
+        )
 
     if name == "aib_project_scaffold":
         from pathlib import Path
@@ -501,7 +547,10 @@ TOOLS = [
     {"name": "aib_ui_tree", "description": "Dump and parse Android Accessibility UI tree into compact JSON nodes with text, res_id, bounds, and center [x, y] coordinates for aib_tap.", "inputSchema": {"type": "object", "properties": {"serial": {"type": "string", "default": ""}, "max_nodes": {"type": "integer", "default": 120}, "interactive_only": {"type": "boolean", "default": False}}}},
     {"name": "aib_env_doctor", "description": "Zero-pitfall Android environment doctor: checks full JDK/javac match, Android SDK/licenses/build-tools, disk space, Gradle Daemon RAM pile-up, Maven mirror latency, and connected Android devices. Pass auto_fix=true or clean_daemons=true to self-heal.", "inputSchema": {"type": "object", "properties": {"skip_network": {"type": "boolean", "default": False}, "auto_fix": {"type": "boolean", "default": False}, "clean_daemons": {"type": "boolean", "default": False}}}},
     {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 16/17 adaptive + UDF + R8 + Golden AGP 9/8 catalog) with optional 2026 OSS preset packs (ui_delight, motion_fx, micro_ux, audio_pro, ai_chat, data_pro, media_camera, perf_qa) and individual libraries.", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}}, "required": ["app_name", "package_name", "out_dir"]}},
-    {"name": "aib_oss_catalog", "description": "Curated 2026 Android/Compose Open-Source Library Arsenal (60 libraries across 11 domains: UI/Glass, Animation, Visual FX, Micro-Interactions/Haptics, Audio/Waveforms/Oboe/Vosk, Vision/CameraX, Charts/Markdown, Nav3/DI/MVI, Network/Storage, On-Device AI, Perf/QA) with 8 preset packs, smart recommendation, legacy dependency audit, and idempotent Version Catalog + ProGuard + Kotlin starter injection.", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["list", "search", "recommend", "install", "inspect"]}, "category": {"type": "string", "default": ""}, "query": {"type": "string", "default": ""}, "prompt": {"type": "string", "default": ""}, "project_dir": {"type": "string", "default": ""}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}, "kmp_only": {"type": "boolean", "default": False}, "safe_16kb_only": {"type": "boolean", "default": False}, "write_starters": {"type": "boolean", "default": True}, "max_libs": {"type": "integer", "default": 12}}, "required": ["action"]}},
+    {"name": "aib_oss_catalog", "description": "Curated 2026 Multi-Stack Open-Source Library Arsenal (112 libraries across 15 domains: Android/Compose UI, Glass, Animation, Micro-UX, Audio/Waveforms/Oboe/Vosk, Vision, Charts, Nav3/MVI, KMP, 3D Filament/SceneView, Security/Sentry & Flutter 2026) with 10 preset packs, recommender, legacy dep audit, and idempotent Gradle/ProGuard/Kotlin/SFX/AGSL injection.", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["list", "search", "recommend", "install", "inspect"]}, "category": {"type": "string", "default": ""}, "ecosystem": {"type": "string", "default": ""}, "query": {"type": "string", "default": ""}, "prompt": {"type": "string", "default": ""}, "project_dir": {"type": "string", "default": ""}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}, "kmp_only": {"type": "boolean", "default": False}, "safe_16kb_only": {"type": "boolean", "default": False}, "write_starters": {"type": "boolean", "default": True}, "max_libs": {"type": "integer", "default": 12}}, "required": ["action"]}},
+    {"name": "aib_assets_gen", "description": "Generate 6 royalty-free Apple-grade micro-SFX .wav files (tap/toggle/pop/confirm/success/error) into app/src/main/res/raw/ and 5 Android 13+ AGSL RuntimeShader Compose modifiers (auroraMesh, liquidGlowBorder, tactileRipple, frostedGrain, liquidProgress) with automatic Android 8-12 fallbacks.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "include_sfx": {"type": "boolean", "default": True}, "include_shaders": {"type": "boolean", "default": True}}, "required": ["project_dir"]}},
+    {"name": "aib_perf_probe", "description": "Quantitative Android performance probe: measures cold-start TotalTime/WaitTime ms (am start -W), parses dumpsys gfxinfo for Jank %, P50/P90/P95/P99 frame times and A+/A/B/C smoothness grade, plus live PSS memory.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string"}, "activity": {"type": "string", "default": ""}, "serial": {"type": "string", "default": ""}, "measure_cold_start": {"type": "boolean", "default": False}, "reset_stats": {"type": "boolean", "default": False}}, "required": ["package_name"]}},
+    {"name": "aib_ui_diff", "description": "Pure-Python visual regression engine: compares before/after PPM or PNG screenshots, computing block-SSIM, MAE, changed pixel %, changed bounding box, and optional magenta diff heatmap image.", "inputSchema": {"type": "object", "properties": {"before_path": {"type": "string"}, "after_path": {"type": "string"}, "threshold": {"type": "integer", "default": 12}, "out_diff_ppm": {"type": "string", "default": ""}}, "required": ["before_path", "after_path"]}},
     {"name": "aib_security_audit", "description": "Run 24-point 2026 Android production, security, perf & media audit (secrets, keystores, cleartext, exported components, SSL/WebView, Android 14-17 FGS/Edge-to-Edge/large-screen/reflection, GlobalScope/CancellationException/collectAsState, Nav2+Nav3 mix, China privacy SDK init, R8 keep rules, fake mocks, mutable UiState stability, audio/media handle leaks, IconButton accessibility, deprecated legacy deps).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
     {"name": "aib_apk_audit", "description": "Pure-Python APK/AAB binary auditor: verifies Google Play API 35+ mandatory 16KB ELF64 PT_LOAD & ZIP alignment for all 64-bit native .so libraries, DEX count, size, and scans assets for leaked keystores or API keys.", "inputSchema": {"type": "object", "properties": {"artifact_path": {"type": "string"}}, "required": ["artifact_path"]}},
     {"name": "aib_vm_manage", "description": "AIBridge Virtual Edition manager: inspect KVM/AVD/Docker readiness, create/start/stop headless Android AVDs or Docker Redroid containers, and run 1-2s full-VM snapshots (snapshot_save / snapshot_load / snapshot_list).", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["status", "avd_list", "avd_create", "avd_start", "avd_stop", "snapshot_save", "snapshot_load", "snapshot_list", "snapshot_delete", "redroid_start", "redroid_stop"]}, "name": {"type": "string"}, "api_level": {"type": "integer", "default": 35}, "serial": {"type": "string", "default": "emulator-5554"}, "tag": {"type": "string", "default": "aibridge_snap"}, "headless": {"type": "boolean", "default": True}, "port": {"type": "integer", "default": 5555}, "image": {"type": "string", "default": "redroid/redroid:16.0.0-latest"}, "container_name": {"type": "string", "default": "aibridge-redroid"}}, "required": ["action"]}},

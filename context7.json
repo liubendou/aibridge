@@ -1,16 +1,16 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "AIBridge",
-  "description": "Zero-pitfall 2026 Android indie dev studio, 60-library OSS arsenal & 33-tool MCP server (Fast · Comprehensive · Accurate · Safe) across 4 editions: Virtual (AVD/Redroid + 1-2s VM snapshots), Lite (Locked-BL Unrooted + Wi-Fi wireless + OEM fallback), Root (17KB Magisk/KSU), and Kernel (0.14ms EL1 USB).",
-  "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates", "docs", "data", "tests"],
+  "description": "Zero-pitfall 2026 Android/KMP/Flutter indie dev studio, 112-library OSS arsenal, micro-SFX/AGSL shader kit, perf/visual-diff QA & 36-tool MCP server across 4 editions (Virtual, Lite, Root, Kernel).",
+  "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates", "docs", "data", "tests", "examples"],
   "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump", "dist"],
   "excludeFiles": [],
   "rules": [
     "Run aib_env_doctor(auto_fix=True) before scaffolding to auto-resolve JRE-only javac mismatches, zombie Gradle daemons, VM readiness, and Aliyun mirror latency.",
     "Before writing business code for a new Android app, run the Indie-4 spec-first workflow (skills/android-indie-flow/SKILL.md) and confirm a 1-page APP_SPEC.md with the developer.",
     "Generate new apps via aib_project_scaffold (Golden AGP 9/8 version catalog, Edge-to-Edge, Material 3, Android 16/17 adaptive, PrivacyConsentGate, R8) instead of hand-writing error-prone Gradle configs.",
-    "Use aib_oss_catalog (recommend / search / install / inspect) to pick and idempotently inject 60+ verified 2026 UI, animation, visual FX, micro-interaction, audio, chart, and AI libraries instead of hand-guessing Maven versions.",
-    "Always run aib_security_audit (24-point static audit) and aib_apk_audit (16KB ELF64 page-alignment check) before shipping to enforce 0 CRITICAL / 0 HIGH pitfalls.",
+    "Use aib_oss_catalog (112 verified Android/KMP/Flutter libraries) and aib_assets_gen (6 royalty-free micro-SFX .wav + 5 AGSL shaders) instead of hand-guessing Maven versions or writing unsafe raw MediaPlayer code.",
+    "Always run aib_security_audit (24-point static audit), aib_apk_audit (16KB ELF64 page-alignment check), aib_perf_probe (cold-start & Jank %), and aib_ui_diff (SSIM visual diff) before shipping.",
     "When no physical Android device is attached, use aib_vm_manage (Virtual edition AVD/Redroid + 1-2s VM snapshots) or connect a locked-BL phone over Wi-Fi with --wireless <ip:port> (Lite edition).",
     "Always invoke CLI commands with --json --yes for non-interactive machine-readable output."
   ]

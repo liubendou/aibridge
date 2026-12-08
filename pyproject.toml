@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "aibridge"
 version = "3.3.0"
-description = "Zero-pitfall 2026 Android indie dev studio, 60-library OSS arsenal & 33-tool MCP server across 4 editions (Virtual AVD/Redroid, Lite Locked-BL Unrooted, Root Magisk/KSU, and 0.14ms Kernel)."
+description = "Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal, micro-SFX/AGSL shader kit, perf/visual-diff QA & 36-tool MCP server across 4 editions."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT AND GPL-2.0-only" }
+license = "MIT AND GPL-2.0-only"
 authors = [{ name = "liubendou" }]
 keywords = [
   "mcp",
@@ -48,4 +48,10 @@ aibridge = "host.aibridge_client:main"
 aibridge-mcp = "host.aibridge_mcp:main"
 
 [tool.setuptools]
-packages = ["host"]
+packages = ["host", "scripts"]
+include-package-data = true
+
+[tool.setuptools.data-files]
+"share/aibridge/data" = ["data/oss_catalog.json"]
+"share/aibridge/templates" = ["templates/APP_SPEC_TEMPLATE.md"]
+"share/aibridge/device/prebuilt" = ["device/prebuilt/aibridge_agent.jar"]

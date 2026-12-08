@@ -24,6 +24,9 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
 CATALOG_PATH = ROOT / "data" / "oss_catalog.json"
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import aib_assets  # noqa: E402
 
 
 def load_catalog() -> dict:
@@ -315,13 +318,15 @@ object ExpressiveShapeTokens {{
     raise ValueError(f"Unknown starter template: {tpl_id}")
 
 
-def list_libraries(category: str = "", query: str = "", kmp_only: bool = False, safe_16kb_only: bool = False) -> dict:
+def list_libraries(category: str = "", query: str = "", kmp_only: bool = False, safe_16kb_only: bool = False, ecosystem: str = "") -> dict:
     cat = load_catalog()
     libs = cat["libraries"]
     q_tokens = [tok.strip().lower() for tok in re.split(r"[\s,，、/+]+", query) if tok.strip()] if query else []
 
     out = []
     for lib in libs:
+        if ecosystem and lib.get("ecosystem", "android") != ecosystem:
+            continue
         if category and lib["category"] != category:
             continue
         if kmp_only and not lib.get("kmp_ready"):
@@ -376,6 +381,8 @@ def recommend_for_prompt(prompt: str, max_libs: int = 12) -> dict:
         "data_pro": ["记账", "图表", "统计", "日历", "打卡", "习惯", "记录", "离线", "数据库", "提醒", "chart", "calendar", "habit", "tracker", "offline", "room", "stats"],
         "media_camera": ["相机", "拍照", "相册", "大图", "缩放", "扫码", "二维码", "camera", "photo", "gallery", "zoom", "qr", "barcode"],
         "perf_qa": ["性能", "优化", "启动", "内存", "泄漏", "单测", "上线", "发布", "perf", "startup", "leak", "test", "release"],
+        "kmp_pro": ["kmp", "cmp", "ios", "跨平台", "桌面", "multiplatform", "cupertino", "sqldelight"],
+        "security_obs": ["加密", "安全", "指纹", "人脸", "崩溃", "监控", "日志", "sentry", "tink", "security", "crypto", "passkey"],
     }
 
     pack_scores = []
@@ -511,6 +518,22 @@ def install_into_project(
     if not chosen_lib_ids:
         return {"ok": False, "error": "Specify at least one pack or lib to install."}
 
+    android_lib_ids = [lid for lid in chosen_lib_ids if lib_map[lid].get("ecosystem", "android") != "flutter"]
+    flutter_lib_ids = [lid for lid in chosen_lib_ids if lib_map[lid].get("ecosystem", "android") == "flutter"]
+
+    flutter_pub_pkgs = [lib_map[lid]["artifacts"][0]["name"] for lid in flutter_lib_ids]
+    flutter_pub_cmd = f"flutter pub add {' '.join(flutter_pub_pkgs)}" if flutter_pub_pkgs else ""
+
+    if not android_lib_ids and flutter_lib_ids:
+        return {
+            "ok": True,
+            "project_dir": str(project_dir),
+            "ecosystem": "flutter",
+            "installed_packs": packs or [],
+            "installed_libraries": flutter_lib_ids,
+            "flutter_pub_add_cmd": flutter_pub_cmd,
+        }
+
     toml_path = project_dir / "gradle" / "libs.versions.toml"
     app_gradle_path = project_dir / "app" / "build.gradle.kts"
     proguard_path = project_dir / "app" / "proguard-rules.pro"
@@ -526,7 +549,7 @@ def install_into_project(
     needs_jitpack = False
     warnings_16kb: list[str] = []
 
-    for lid in chosen_lib_ids:
+    for lid in android_lib_ids:
         lib = lib_map[lid]
         if lib.get("maven_repo") == "jitpack":
             needs_jitpack = True
@@ -589,13 +612,22 @@ def install_into_project(
             proguard_path.write_text(ptxt, encoding="utf-8")
             added_rules = len(missing)
 
-    # 5. Write runnable starter Kotlin templates if requested
+    # 5. Write runnable starter Kotlin templates, procedural WAV micro-SFX & AGSL shaders if requested
     generated_files: list[str] = []
+    sfx_generated: list[str] = []
     if write_starters and chosen_templates:
         pkg = _detect_package_name(project_dir)
-        if pkg:
-            java_root = project_dir / "app" / "src" / "main" / "java" / Path(*pkg.split("."))
-            for tid in chosen_templates:
+        java_root = project_dir / "app" / "src" / "main" / "java" / Path(*pkg.split(".")) if pkg else None
+        for tid in chosen_templates:
+            if tid == "micro_sfx_wav":
+                sfx_res = aib_assets.generate_sfx_pack(project_dir / "app" / "src" / "main" / "res" / "raw")
+                for sf in sfx_res:
+                    sfx_generated.append(f"app/src/main/res/raw/{sf['file']}")
+            elif tid == "agsl_shaders" and pkg:
+                agsl_res = aib_assets.generate_into_project(project_dir, include_sfx=False, include_shaders=True)
+                if agsl_res.get("agsl_shader_file"):
+                    generated_files.append(agsl_res["agsl_shader_file"])
+            elif java_root is not None:
                 rel_p, code = _render_starter_template(tid, pkg)
                 dst = java_root / rel_p
                 if not dst.is_file():
@@ -607,13 +639,15 @@ def install_into_project(
         "ok": True,
         "project_dir": str(project_dir),
         "installed_packs": packs or [],
-        "installed_libraries": chosen_lib_ids,
+        "installed_libraries": android_lib_ids,
+        "flutter_pub_add_cmd": flutter_pub_cmd,
         "added_toml_versions": added_vers,
         "added_toml_libraries": added_libs,
         "added_gradle_dependencies": len(new_deps),
         "added_proguard_rules": added_rules,
         "jitpack_repository_added": jitpack_added,
         "generated_starter_files": generated_files,
+        "generated_sfx_files": sfx_generated,
         "warnings_16kb": warnings_16kb,
     }
 
@@ -683,21 +717,25 @@ def render_markdown_arsenal() -> str:
     for pid, p in cat["presets"].items():
         lines.append(f"| `{pid}` | **{p['name_zh']}** | {p['description_zh']} |")
 
-    lines.extend(["", "## 二、11 大领域 60 个 2026 精选开源库清单", ""])
+    lines.extend(["", f"## 二、{len(cat['categories'])} 大领域 {len(cat['libraries'])} 个 2026 精选开源库清单", ""])
     for cid, cinfo in cat_map.items():
         libs = grouped.get(cid, [])
         if not libs:
             continue
         lines.append(f"### {cinfo['name_zh']}（{cinfo['name_en']} · {len(libs)}）")
         lines.append("")
-        lines.append("| ID | 开源库 | 2026 验证坐标 | 16KB 安全 | KMP | 核心能力 |")
+        lines.append("| ID | 开源库 | 2026 验证坐标 | 16KB 安全 | 生态 | 核心能力 |")
         lines.append("| :--- | :--- | :--- | :---: | :---: | :--- |")
         for lib in libs:
             a0 = lib["artifacts"][0]
-            coord = f"`{a0['group']}:{a0['name']}:{a0['version']}`" if a0["version"] else f"`{a0['group']}:{a0['name']}` (BOM)"
+            if lib.get("ecosystem") == "flutter":
+                coord = f"`{a0['name']}: {a0['version']}` (pub.dev)"
+                eco = "Flutter"
+            else:
+                coord = f"`{a0['group']}:{a0['name']}:{a0['version']}`" if a0["version"] else f"`{a0['group']}:{a0['name']}` (BOM)"
+                eco = "KMP/CMP" if lib.get("kmp_ready") else "Android"
             safe = "✅" if lib.get("page_16kb_safe") else "⚠️ 验包"
-            kmp = "✅" if lib.get("kmp_ready") else "Android"
-            lines.append(f"| `{lib['id']}` | [{lib['name']}]({lib['github']}) | {coord} | {safe} | {kmp} | {lib['summary_zh']} |")
+            lines.append(f"| `{lib['id']}` | [{lib['name']}]({lib['github']}) | {coord} | {safe} | {eco} | {lib['summary_zh']} |")
         lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"

@@ -2,7 +2,7 @@
 """
 promo_audio.py - Generate scene-synced Chinese neural voiceover (edge-tts),
 Apple-style bright upbeat minimalist BGM + subtle UI transition SFX (pure numpy),
-bilingual SRT subtitles, and exact millisecond timeline.json for AIBridge v3.2 9:16 promo video.
+bilingual SRT subtitles, and exact millisecond timeline.json for AIBridge v3.3 9:16 promo video.
 """
 import asyncio
 import json
@@ -33,24 +33,24 @@ SCENES = [
     {
         "id": "scene2_brand",
         "title": "品牌亮相",
-        "zh": "这是开源的 AIBridge 3.2，以快速、全面、准确、安全为核心，内置四大版本，让零基础也能零踩坑开发安卓软件。",
-        "en": "Meet open-source AIBridge 3.2: 4 editions built for Fast, Comprehensive, Accurate & Safe Android dev.",
+        "zh": "这是开源的 AIBridge 3.3，自带 112 个 2026 精选开源库武库、微音效与 AGSL 动效套件，让零基础也能做出旗舰级安卓软件。",
+        "en": "Meet open-source AIBridge 3.3: 112 curated 2026 OSS libraries, micro-SFX, AGSL shaders & 4 editions.",
         "pad_before": 0.20,
         "pad_after": 0.35,
     },
     {
         "id": "scene3_fast",
         "title": "零门槛一次出包",
-        "zh": "开工先自动体检，免 sudo 补齐 JDK 21、清僵尸进程、测速阿里云镜像；再 6 个问题锁定需求，2 秒建现代工程，33 秒直接编出真 APK。",
-        "en": "Auto-fixes JDK 21 & zombie daemons, locks a 1-page spec, scaffolds in 2s, builds a real APK in 33s.",
+        "zh": "开工自动免 sudo 补齐 JDK 21、清僵尸进程，再用 10 套预设包一键注入毛玻璃、粒子动效、微交互触觉、零版权微音效和 5 套 AGSL 着色器，一次编出实测 APK。",
+        "en": "Auto-fixes JDK 21, injects 112 UI/Motion/Audio libs + 6 WAV micro-SFX + 5 AGSL shaders, and builds a real APK.",
         "pad_before": 0.20,
         "pad_after": 0.35,
     },
     {
         "id": "scene4_safe",
-        "title": "20项防雷与16KB验包",
-        "zh": "内置 20 项 2026 防雷审计，拦住密钥泄露、并发泄漏、Android 16 锁屏和隐私红线，还能纯本地校验 Google Play 16KB 内存页对齐。",
-        "en": "20-point 2026 audit catches leaked keys, concurrency & Android 16 bugs — plus 16KB ELF APK checks.",
+        "title": "24项防雷与帧率视觉验收",
+        "zh": "内置 24 项安全、重组与音频防泄漏审计，纯本地校验 16KB 内存页对齐，还能直接测冷启动、掉帧率与像素级 SSIM 视觉 Diff。",
+        "en": "24-point security, Compose & audio-leak audit, pure-Python 16KB ELF64 check, plus Jank % & pixel SSIM diff.",
         "pad_before": 0.20,
         "pad_after": 0.35,
     },
@@ -65,8 +65,8 @@ SCENES = [
     {
         "id": "scene6_cta",
         "title": "一句话开用",
-        "zh": "32 个 MCP 工具完全开源，复制一句话让 Claude Code、Cursor 或 Antigravity 自己装上，去 GitHub 搜 AIBridge 马上开干！",
-        "en": "32 open-source MCP tools for Claude Code, Cursor & Antigravity. Search liubendou/aibridge on GitHub.",
+        "zh": "36 个 MCP 工具与 112 个开源库完全开源，复制一句话让 Claude Code、Cursor 或 Antigravity 自己装上，去 GitHub 搜 AIBridge 马上开干！",
+        "en": "36 open-source MCP tools & 112 OSS libraries for Claude Code, Cursor & Antigravity. Search liubendou/aibridge on GitHub.",
         "pad_before": 0.20,
         "pad_after": 1.10,
     },
@@ -290,7 +290,7 @@ def main() -> int:
         srt_lines.append(item["zh"])
         srt_lines.append(item["en"])
         srt_lines.append("")
-    (work / "AIBridge_v3.2_双语字幕.srt").write_text("\n".join(srt_lines), encoding="utf-8")
+    (work / "AIBridge_v3.3_双语字幕.srt").write_text("\n".join(srt_lines), encoding="utf-8")
 
     print(json.dumps({"ok": True, "total_sec": meta["total_sec"], "wav": str(wav_path), "scenes": [(x["id"], x["start_sec"], x["end_sec"]) for x in timeline]}, ensure_ascii=False))
     return 0

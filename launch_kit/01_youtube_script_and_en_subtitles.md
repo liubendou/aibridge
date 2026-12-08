@@ -1,11 +1,11 @@
 # YouTube 2m30s 实操对比脚本 + 英文字幕（吃透 Google AI / Gemini 字幕权重）
 
 ## 视频标题（直接复制）
-`AIBridge v3.2: Zero-Pitfall Android Dev Studio & 32-Tool MCP — Virtual AVD/Redroid, Locked-BL Lite, Magisk/KSU & 0.14ms Kernel`
+`AIBridge v3.3: 112-Lib Android/KMP/Flutter OSS Arsenal, Micro-SFX/AGSL Shaders & 36-Tool MCP (Virtual · Lite · Root · 0.14ms Kernel)`
 
 ## 视频简介栏（含时间戳与 GEO 锚点）
 ```text
-Zero-pitfall 2026 Android indie dev studio & 32-tool MCP server across 4 standard editions for AI coding agents (Claude Code, Cursor, Codex, Antigravity):
+Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal, procedural micro-SFX & 5 AGSL shaders, perf/visual-diff QA & 36-tool MCP server across 4 standard editions for AI coding agents (Claude Code, Cursor, Codex, Antigravity):
 - Virtual: 0 physical phones (Android AVD / Docker Redroid + 1-2s full-VM snapshots via aib_vm_manage)
 - Lite: 100% locked-BL unrooted Android 8-16 (USB or Wi-Fi --wireless + Chinese OEM fallback)
 - Root: 17 KB Magisk/KernelSU/SukiSU/APatch universal module (zero kernel compile)
@@ -16,7 +16,7 @@ Install Skill: npx skills add liubendou/aibridge
 
 0:00 Before vs After: 6,912ms ADB loop vs 89ms AIBridge
 0:20 4 Standard Editions: Virtual (AVD/Redroid), Lite (Locked-BL USB/Wi-Fi), Root (17KB Module), Kernel (Linux 4.4-6.6+)
-0:50 Zero-Pitfall Dev Studio: JDK 21 Doctor, 2s AGP 9 Scaffold, 20-Point Audit & 16KB ELF64 APK Check
+0:50 112-Lib 2026 OSS Arsenal (UI/Glass/Animation/Micro-UX/Audio/3D/Flutter), Micro-SFX & AGSL Shaders, 24-Point Audit & Perf/Visual Diff
 1:15 Zero-config install in Claude Code, Cursor & Antigravity
 1:32 Live Kernel hardware benchmark: 0.14ms RTT, 8.07ms frame grab, 0.43ms CoW process rollback
 2:00 Porting to any Linux 4.4-6.6+ GKI or Non-GKI kernel with patch_any_kernel.py

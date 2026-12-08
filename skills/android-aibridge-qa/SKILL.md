@@ -1,6 +1,6 @@
 ---
 name: android-aibridge-qa
-description: Automated Android build, 24-point security/perf/audio & 16KB APK audit, install, UI inspection, touch testing, crash/ANR diagnosis, and state-rollback verification loop using AIBridge's 33-tool MCP server across 4 editions (Virtual AVD/Redroid, Lite locked-BL USB/Wi-Fi, Root, and Kernel). Use after implementing each Android vertical slice or when debugging bugs on virtual or physical Android 8-16 devices.
+description: Automated Android build, 24-point security/perf/audio & 16KB APK audit, install, UI inspection, touch testing, cold-start/gfxinfo Jank % probe, pixel-level SSIM visual diff, crash/ANR diagnosis, and state-rollback verification loop using AIBridge's 36-tool MCP server across 4 editions. Use after implementing each Android vertical slice or when debugging bugs on virtual or physical Android 8-16 devices.
 ---
 
 # Android AIBridge QA Loop（编译 → 装机 → 视觉与控件双核验 → 零崩溃验收）
@@ -35,7 +35,9 @@ Use this runbook after every Android feature slice or bug fix so the user receiv
      - On **`Root` / `Kernel` Editions**, snapshot process memory via `aib_snap_create(pid=<pid>, snap_id=0)` and revert instantly with `aib_snap_restore(pid=<pid>, snap_id=0)`.
    - Drive the flows from `APP_SPEC.md` using `aib_tap(x, y)`, `aib_gesture_swipe(...)`, `aib_gesture_pinch(...)`, or `aib_reflex_arm(...)` + `aib_wait_async_event(...)`.
 
-6. **Audit Zero Crashes & Zero ANRs**
+6. **Audit Zero Crashes, Smooth 60/120Hz Frame Budget & Visual Diff**
    - Call `aib_logcat_tail(package_name=<pkg>, pid=<pid>, level="E")` to check for `FATAL EXCEPTION`, uncaught Kotlin exceptions, or `ANR in` traces.
+   - Call `aib_perf_probe(package_name=<pkg>, measure_cold_start=True)` to verify cold-start latency, `gfxinfo` Jank % (`A+` / `A`), P95/P99 frame ms, and live PSS memory.
+   - Compare before/after screenshots with `aib_ui_diff(before_path=..., after_path=..., out_diff_ppm=...)` to verify exact UI changes (`ssim`, `changed_pixel_percent`, `changed_bbox`).
    - On `Kernel` Edition devices, also enable `aib_telem_subscribe(filter_pid=<pid>, binder=True, crash=True)` and check `aib_telem_poll()` for native `SIGSEGV` PC/fault addresses and Binder AIDL calls.
    - If an ANR appears, activate the `anr-audit-and-fix` skill to diagnose main-thread blocking before retrying.

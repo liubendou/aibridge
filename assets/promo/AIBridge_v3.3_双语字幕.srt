@@ -1,0 +1,29 @@
+1
+00:00:00,250 --> 00:00:07,707
+用 AI 写安卓 App，写 Demo 只要 5 分钟；但配环境、调 Gradle、过上架，能把人折磨一整周。
+AI builds an Android demo in 5 min — but JDK, Gradle & store rejections can ruin your week.
+
+2
+00:00:08,257 --> 00:00:18,888
+这是开源的 AIBridge 3.3，自带 112 个 2026 精选开源库武库、微音效与 AGSL 动效套件，让零基础也能做出旗舰级安卓软件。
+Meet open-source AIBridge 3.3: 112 curated 2026 OSS libraries, micro-SFX, AGSL shaders & 4 editions.
+
+3
+00:00:19,438 --> 00:00:32,441
+开工自动免 sudo 补齐 JDK 21、清僵尸进程，再用 10 套预设包一键注入毛玻璃、粒子动效、微交互触觉、零版权微音效和 5 套 AGSL 着色器，一次编出实测 APK。
+Auto-fixes JDK 21, injects 112 UI/Motion/Audio libs + 6 WAV micro-SFX + 5 AGSL shaders, and builds a real APK.
+
+4
+00:00:32,991 --> 00:00:43,517
+内置 24 项安全、重组与音频防泄漏审计，纯本地校验 16KB 内存页对齐，还能直接测冷启动、掉帧率与像素级 SSIM 视觉 Diff。
+24-point security, Compose & audio-leak audit, pure-Python 16KB ELF64 check, plus Jank % & pixel SSIM diff.
+
+5
+00:00:44,067 --> 00:00:57,250
+写完直连自测：没手机也能用 Virtual 虚拟机一两秒快照回档，未解 BL 零售机免 Root 无线直连，Root 刷 17KB 模块，内核模式更低至 0.14 毫秒与 0.43 毫秒时光回滚。
+4 editions: Virtual 1-2s VM snapshots, Locked-BL Wi-Fi Lite, 17KB Root, or 0.14ms Kernel + 0.43ms CoW rollback.
+
+6
+00:00:57,850 --> 00:01:08,791
+36 个 MCP 工具与 112 个开源库完全开源，复制一句话让 Claude Code、Cursor 或 Antigravity 自己装上，去 GitHub 搜 AIBridge 马上开干！
+36 open-source MCP tools & 112 OSS libraries for Claude Code, Cursor & Antigravity. Search liubendou/aibridge on GitHub.

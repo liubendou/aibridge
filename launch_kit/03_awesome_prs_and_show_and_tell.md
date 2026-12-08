@@ -3,12 +3,12 @@
 ## 1. `punkpeye/awesome-mcp-servers`（98.9k Stars，分类：`Embedded System` 或 `Developer Tools`）
 - **插入的一行格式**：
 ```markdown
-- [liubendou/aibridge](https://github.com/liubendou/aibridge) 🐍 🏎️ 🐧 - Zero-pitfall 2026 Android dev studio & 32-tool MCP server across 4 editions: Virtual (AVD/Redroid + 1–2s VM snapshots), Lite (locked-BL unrooted USB/Wi-Fi + OEM fallback), Root (17KB Magisk/KernelSU module), and Linux 4.4–6.6+ EL1 Kernel (0.14ms RTT, 8ms frame grab, 0.43ms CoW rollback).
+- [liubendou/aibridge](https://github.com/liubendou/aibridge) 🐍 🏎️ 🐧 - Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal, micro-SFX/AGSL shader kit, perf/visual-diff QA & 36-tool MCP server across 4 editions: Virtual (AVD/Redroid + 1–2s VM snapshots), Lite (locked-BL unrooted USB/Wi-Fi + OEM fallback), Root (17KB Magisk/KernelSU module), and Linux 4.4–6.6+ EL1 Kernel (0.14ms RTT, 8ms frame grab, 0.43ms CoW rollback).
 ```
-- **PR Title**：`Add AIBridge v3.2 (Zero-pitfall Android Dev Studio & 4-edition 32-tool MCP server)`
+- **PR Title**：`Add AIBridge v3.3 (Zero-pitfall 112-Lib Android/KMP/Flutter Dev Studio & 4-edition 36-tool MCP server)`
 - **PR Body**：
 ```markdown
-Adds `AIBridge v3.2`, an open-source Zero-Pitfall 2026 Android Dev Studio and zero-dependency 32-tool Python stdio MCP server (`host/aibridge_mcp.py`) featuring a zero-sudo JDK 21 env doctor, 2s AGP 9 + Compose M3 scaffolder, 20-point static security auditor, pure-Python 16KB ELF64 APK/AAB checker, and 4 automatic device editions:
+Adds `AIBridge v3.3`, an open-source Zero-Pitfall 2026 Mobile Dev Studio and zero-dependency 36-tool Python stdio MCP server (`host/aibridge_mcp.py`) featuring a zero-sudo JDK 21 env doctor, 2s AGP 9 + Compose M3 scaffolder, 112-library multi-stack OSS arsenal (`aib_oss_catalog`), procedural micro-SFX & 5 AGSL shader generator (`aib_assets_gen`), 24-point security/perf/audio-leak auditor, pure-Python 16KB ELF64 APK/AAB checker, `aib_perf_probe`/`aib_ui_diff` QA, and 4 automatic device editions:
 - **Virtual**: Zero physical phones via Android AVD / Docker Redroid + 1–2s full-VM snapshots (`aib_vm_manage`)
 - **Lite**: 100% locked-BL unrooted Android 8–16 (USB or Wi-Fi `--wireless` + Chinese OEM touch fallback)
 - **Root**: 17 KB Magisk/KernelSU/SukiSU/APatch universal module (`/proc/<pid>/mem` R/W & snapshots)
@@ -22,7 +22,7 @@ Adds `AIBridge v3.2`, an open-source Zero-Pitfall 2026 Android Dev Studio and ze
 ## 2. `sickn33/agentic-awesome-skills`（50.9k Stars）& `VoltAgent/awesome-agent-skills`
 - **插入的一行格式**：
 ```markdown
-- **[AIBridge](https://github.com/liubendou/aibridge)** (`npx skills add liubendou/aibridge`) - Zero-pitfall 2026 Android dev studio skill & 32-tool MCP server across 4 editions (Virtual AVD/Redroid + 1–2s snapshots, Lite locked-BL USB/Wi-Fi, 17KB Magisk/KSU Root, and 0.14ms Linux 4.4–6.6+ EL1 Kernel).
+- **[AIBridge](https://github.com/liubendou/aibridge)** (`npx skills add liubendou/aibridge`) - Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal, micro-SFX/AGSL shaders & 36-tool MCP server across 4 editions (Virtual AVD/Redroid + 1–2s snapshots, Lite locked-BL USB/Wi-Fi, 17KB Magisk/KSU Root, and 0.14ms Linux 4.4–6.6+ EL1 Kernel).
 ```
 
 ---
@@ -30,7 +30,7 @@ Adds `AIBridge v3.2`, an open-source Zero-Pitfall 2026 Android Dev Studio and ze
 ## 3. `ComposioHQ/awesome-claude-skills`（81.1k Stars）
 - **插入的一行格式**：
 ```markdown
-- [AIBridge](https://github.com/liubendou/aibridge) - Let Claude Code build, audit (20-point + 16KB ELF64), and drive Android 8–16 via a 32-tool MCP server across Virtual (AVD/Redroid), Lite (locked-BL USB/Wi-Fi), Root (Magisk/KSU), and 0.14ms EL1 Kernel mode.
+- [AIBridge](https://github.com/liubendou/aibridge) - Let Claude Code build, inject 112 verified 2026 OSS libraries + micro-SFX/AGSL shaders, audit (24-point + 16KB ELF64 + Jank %/SSIM diff), and drive Android 8–16 via a 36-tool MCP server across Virtual, Lite, Root, and 0.14ms EL1 Kernel mode.
 ```
 
 ---
@@ -38,7 +38,7 @@ Adds `AIBridge v3.2`, an open-source Zero-Pitfall 2026 Android Dev Studio and ze
 ## 4. `Arindam200/awesome-ai-apps`（17.3k Stars）
 - **插入的一行格式**：
 ```markdown
-- **[AIBridge](https://github.com/liubendou/aibridge)** - Zero-pitfall 2026 Android dev studio & 32-tool MCP server across Virtual AVD/Redroid, locked-BL unrooted phones (USB/Wi-Fi), Magisk/KernelSU root modules, and Linux 4.4–6.6+ kernels.
+- **[AIBridge](https://github.com/liubendou/aibridge)** - Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal & 36-tool MCP server across Virtual AVD/Redroid, locked-BL unrooted phones (USB/Wi-Fi), Magisk/KernelSU root modules, and Linux 4.4–6.6+ kernels.
 ```
 
 ---
@@ -46,16 +46,16 @@ Adds `AIBridge v3.2`, an open-source Zero-Pitfall 2026 Android Dev Studio and ze
 ## 5. `WenyuChiou/awesome-agentic-ai-zh`（9.2k Stars，中文 Agent 合集）
 - **插入的一行格式**：
 ```markdown
-- [AIBridge](https://github.com/liubendou/aibridge) - 面向 2026 零踩坑安卓开发的开源工作台与 32 工具 MCP / Skill（免 sudo 补 JDK 21、20 项防雷审计、16KB ELF64 验包，并内置 Virtual 虚拟机快照、Lite 未解 BL 无线免 Root、Root 17KB 模块与 0.14ms 内核直通四大版本）。
+- [AIBridge](https://github.com/liubendou/aibridge) - 面向 2026 零踩坑安卓/KMP/Flutter 开发的开源工作台、112 库全栈开源武库、微音效/AGSL 动效套件与 36 工具 MCP / Skill（24 项防雷与性能审计、16KB 验包、帧率与视觉 Diff，内置 Virtual / Lite / Root / 0.14ms Kernel 四大版本）。
 ```
 
 ---
 
 ## 6. 顶流宿主仓库 `Show and Tell` 讨论帖（发在 `modelcontextprotocol/servers` Discussions）
-- **Title**：`Show & Tell: AIBridge v3.2 – Zero-Pitfall Android Dev Studio & 32-Tool MCP Server (Virtual, Locked-BL Lite, Magisk/KSU Root & 0.14ms Kernel)`
+- **Title**：`Show & Tell: AIBridge v3.3 – Zero-Pitfall 112-Lib Android/KMP/Flutter Dev Studio & 36-Tool MCP Server (Virtual, Locked-BL Lite, Magisk/KSU Root & 0.14ms Kernel)`
 - **Body**：
 ```markdown
-Sharing **AIBridge v3.2** (`https://github.com/liubendou/aibridge`), a zero-dependency 32-tool Python stdio MCP server (`host/aibridge_mcp.py`) combining a zero-pitfall 2026 Android dev studio (zero-sudo JDK 21 & daemon RAM doctor, 2s AGP 9 + Compose M3 scaffolder, 20-point security/Android 14–17 auditor, pure-Python 16KB ELF64 APK/AAB checker) with 4 automatic device editions (`AIBridgeClient(backend="auto")`):
+Sharing **AIBridge v3.3** (`https://github.com/liubendou/aibridge`), a zero-dependency 36-tool Python stdio MCP server (`host/aibridge_mcp.py`) combining a zero-pitfall 2026 dev studio (zero-sudo JDK 21 doctor, 2s AGP 9 scaffolder, **112-library multi-stack OSS arsenal & injector**, **6 royalty-free micro-SFX WAVs + 5 AGSL shaders**, 24-point security/perf/audio-leak auditor, pure-Python 16KB ELF64 checker, `aib_perf_probe` Jank % & `aib_ui_diff` SSIM visual diff) with 4 automatic device editions (`AIBridgeClient(backend="auto")`):
 
 1. **`Virtual` (Zero Physical Phones)**: New `aib_vm_manage` tool for Android AVD (QEMU/KVM) & Docker Redroid (`redroid/redroid:16.0.0-latest`) with **1–2s full-VM snapshots (`snapshot_save` / `snapshot_load`)**.
 2. **`Lite` (100% Locked-BL Unrooted Android 8–16)**: Zero-install 16 KB architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`) over USB or Android 11–16 Wi-Fi Wireless Debugging (`--wireless <ip:port>`), with `since_seq` zero-byte idle dedup, on-device `4x4` visual reflex, and automatic Chinese OEM touch-permission hints + graceful fallback.

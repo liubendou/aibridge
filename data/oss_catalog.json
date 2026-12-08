@@ -2,17 +2,81 @@
   "schema_version": "1.0",
   "catalog_version": "2026.12",
   "categories": [
-    {"id": "ui_design", "name_en": "UI Kits & Design Systems", "name_zh": "UI 组件库与设计系统"},
-    {"id": "animation", "name_en": "Vector, State-Machine & Shared-Element Animation", "name_zh": "矢量、状态机与共享元素动画库"},
-    {"id": "visual_fx", "name_en": "Blur, Liquid Glass, Shaders & Particle FX", "name_zh": "毛玻璃、液态玻璃、Shader 与粒子动效库"},
-    {"id": "micro_interaction", "name_en": "Micro-Interactions, Gestures & Spring Physics", "name_zh": "微动作、微交互、手势与物理弹簧库"},
-    {"id": "audio_media", "name_en": "Audio, Playback, Waveforms, Low-Latency DSP & Offline ASR", "name_zh": "音频、媒体播放、波形、低延迟 DSP 与离线语音库"},
-    {"id": "images_vision", "name_en": "Images, Zoom, CameraX & QR/Barcode", "name_zh": "图片加载、超大图缩放、相机与扫码库"},
-    {"id": "charts_content", "name_en": "Charts, Calendar, Rich Text & Markdown", "name_zh": "数据图表、日历、富文本与 Markdown 库"},
-    {"id": "architecture_nav", "name_en": "Navigation 3, DI, MVI & Compose Stability", "name_zh": "导航、依赖注入、状态机与重组优化库"},
-    {"id": "data_network", "name_en": "Networking, Serialization & Offline Storage", "name_zh": "网络请求、序列化与离线持久化库"},
-    {"id": "ai_map_system", "name_en": "On-Device AI, Maps, Biometrics & System", "name_zh": "端侧 AI、开源地图、生物识别与系统能力库"},
-    {"id": "quality_perf", "name_en": "Baseline Profiles, Leak Detection & Testing", "name_zh": "启动加速、内存泄漏检测与测试库"}
+    {
+      "id": "ui_design",
+      "name_en": "UI Kits & Design Systems",
+      "name_zh": "UI 组件库与设计系统"
+    },
+    {
+      "id": "animation",
+      "name_en": "Vector, State-Machine & Shared-Element Animation",
+      "name_zh": "矢量、状态机与共享元素动画库"
+    },
+    {
+      "id": "visual_fx",
+      "name_en": "Blur, Liquid Glass, Shaders & Particle FX",
+      "name_zh": "毛玻璃、液态玻璃、Shader 与粒子动效库"
+    },
+    {
+      "id": "micro_interaction",
+      "name_en": "Micro-Interactions, Gestures & Spring Physics",
+      "name_zh": "微动作、微交互、手势与物理弹簧库"
+    },
+    {
+      "id": "audio_media",
+      "name_en": "Audio, Playback, Waveforms, Low-Latency DSP & Offline ASR",
+      "name_zh": "音频、媒体播放、波形、低延迟 DSP 与离线语音库"
+    },
+    {
+      "id": "images_vision",
+      "name_en": "Images, Zoom, CameraX & QR/Barcode",
+      "name_zh": "图片加载、超大图缩放、相机与扫码库"
+    },
+    {
+      "id": "charts_content",
+      "name_en": "Charts, Calendar, Rich Text & Markdown",
+      "name_zh": "数据图表、日历、富文本与 Markdown 库"
+    },
+    {
+      "id": "architecture_nav",
+      "name_en": "Navigation 3, DI, MVI & Compose Stability",
+      "name_zh": "导航、依赖注入、状态机与重组优化库"
+    },
+    {
+      "id": "data_network",
+      "name_en": "Networking, Serialization & Offline Storage",
+      "name_zh": "网络请求、序列化与离线持久化库"
+    },
+    {
+      "id": "ai_map_system",
+      "name_en": "On-Device AI, Maps, Biometrics & System",
+      "name_zh": "端侧 AI、开源地图、生物识别与系统能力库"
+    },
+    {
+      "id": "quality_perf",
+      "name_en": "Baseline Profiles, Leak Detection & Testing",
+      "name_zh": "启动加速、内存泄漏检测与测试库"
+    },
+    {
+      "id": "spatial_3d",
+      "name_en": "3D Rendering & Spatial Graphics",
+      "name_zh": "3D 渲染与空间图形库"
+    },
+    {
+      "id": "kmp_shared",
+      "name_en": "KMP / Compose Multiplatform Shared Stack",
+      "name_zh": "KMP / Compose Multiplatform 跨平台共享库"
+    },
+    {
+      "id": "security_obs",
+      "name_en": "Security, Crypto, Logging & Observability",
+      "name_zh": "加密安全、凭证、日志与崩溃观测库"
+    },
+    {
+      "id": "flutter_ecosystem",
+      "name_en": "Flutter 2026 UI, Animation, Audio & State Stack (pub.dev)",
+      "name_zh": "Flutter 2026 UI / 动效 / 音频 / 状态精选库（pub.dev）"
+    }
   ],
   "presets": {
     "ui_delight": {
@@ -20,39 +84,80 @@
       "name_en": "Premium UI & Glassmorphism Pack",
       "description_zh": "毛玻璃 Haze 2.1 + 超椭圆圆角 + 1500+ Lucide 图标 + 弹性 Sonner 轻提示 + 动态配色 MaterialKolor + 官方零白屏启动页 + 自动生成 ExpressiveTokens.kt",
       "description_en": "Haze 2.1 frosted glass + Squircle shapes + Lucide icons + Sonner toasts + MaterialKolor + SplashScreen + generated ExpressiveTokens.kt",
-      "libs": ["haze_blur", "squircle_shape", "lucide_icons", "compose_sonner", "material_kolor", "splash_screen"],
-      "starter_templates": ["expressive_tokens"]
+      "libs": [
+        "haze_blur",
+        "squircle_shape",
+        "lucide_icons",
+        "compose_sonner",
+        "material_kolor",
+        "splash_screen"
+      ],
+      "starter_templates": [
+        "expressive_tokens",
+        "agsl_shaders"
+      ]
     },
     "motion_fx": {
       "name_zh": "旗舰动画与视觉特效包",
       "name_en": "Flagship Animation & Visual FX Pack",
       "description_zh": "Lottie 矢量动画 + Konfetti 物理粒子礼花 + Compose Shimmer 流光骨架屏 + 官方多边形形态变形 + Orbital 共享元素过渡",
       "description_en": "Lottie Compose + Konfetti particle celebrations + Compose Shimmer skeletons + Graphics Shapes morphing + Orbital transitions",
-      "libs": ["lottie_compose", "konfetti_compose", "compose_shimmer", "graphics_shapes", "orbital"],
-      "starter_templates": ["expressive_tokens"]
+      "libs": [
+        "lottie_compose",
+        "konfetti_compose",
+        "compose_shimmer",
+        "graphics_shapes",
+        "orbital"
+      ],
+      "starter_templates": [
+        "expressive_tokens",
+        "agsl_shaders"
+      ]
     },
     "micro_ux": {
       "name_zh": "顶级微交互与物理触觉包",
       "name_en": "Micro-Interactions & Tactile Haptics Pack",
       "description_zh": "拖拽排序 Reorderable + 弹性侧滑 Swipe2 + 级联菜单 Cascade + 物理弹簧 DynamicAnimation + 不可变集合防重组 + 自动生成 MicroMotion.kt（按压回弹/错误微抖/分级触觉反馈）",
       "description_en": "Reorderable drag-sort + Swipe2 actions + Cascade menus + DynamicAnimation springs + Immutable Collections + generated MicroMotion.kt (pressBounce, shake, HapticPreset)",
-      "libs": ["reorderable", "swipe2", "cascade_menu", "dynamicanimation", "immutable_collections"],
-      "starter_templates": ["micro_motion"]
+      "libs": [
+        "reorderable",
+        "swipe2",
+        "cascade_menu",
+        "dynamicanimation",
+        "immutable_collections"
+      ],
+      "starter_templates": [
+        "micro_motion"
+      ]
     },
     "audio_pro": {
       "name_zh": "专业音频播放、波形与微音效包",
       "name_en": "Pro Audio, Waveforms & Micro-SFX Pack",
       "description_zh": "Google Media3 ExoPlayer + 原生 Compose 播控 UI + 后台锁屏 MediaSession + 渐变音频波形图 + 自动生成生命周期安全的 UiSoundEngine.kt 微音效引擎",
       "description_en": "AndroidX Media3 ExoPlayer + Compose UI + MediaSession + AudioWaveform + generated lifecycle-safe UiSoundEngine.kt micro-SFX engine",
-      "libs": ["media3_exoplayer", "media3_ui_compose", "media3_session", "compose_audiowaveform"],
-      "starter_templates": ["ui_sound_engine"]
+      "libs": [
+        "media3_exoplayer",
+        "media3_ui_compose",
+        "media3_session",
+        "compose_audiowaveform"
+      ],
+      "starter_templates": [
+        "ui_sound_engine",
+        "micro_sfx_wav"
+      ]
     },
     "ai_chat": {
       "name_zh": "AI 对话与端侧智能包",
       "name_en": "AI Chat & On-Device Intelligence Pack",
       "description_zh": "Markdown M3 渲染 + Ktor 3 流式 SSE + 零反射 JSON 序列化 + Coil 3 图片 + 流光骨架屏",
       "description_en": "Material 3 Markdown + Ktor 3 streaming SSE + kotlinx.serialization + Coil 3 + Shimmer",
-      "libs": ["markdown_m3", "ktor_client", "kotlinx_serialization", "coil3", "compose_shimmer"],
+      "libs": [
+        "markdown_m3",
+        "ktor_client",
+        "kotlinx_serialization",
+        "coil3",
+        "compose_shimmer"
+      ],
       "starter_templates": []
     },
     "data_pro": {
@@ -60,7 +165,13 @@
       "name_en": "Data Viz & Offline Productivity Pack",
       "description_zh": "Vico M3 专业图表 + Kizitonwose 日历 + DataStore 异步配置 + Room 本地数据库 + WorkManager 后台任务",
       "description_en": "Vico M3 charts + Kizitonwose calendar + DataStore + Room + WorkManager",
-      "libs": ["vico_charts", "kizitonwose_calendar", "datastore", "room", "workmanager"],
+      "libs": [
+        "vico_charts",
+        "kizitonwose_calendar",
+        "datastore",
+        "room",
+        "workmanager"
+      ],
       "starter_templates": []
     },
     "media_camera": {
@@ -68,7 +179,13 @@
       "name_en": "Imaging, Zoom & QR Experience Pack",
       "description_zh": "Coil 3 异步图片 + Telephoto 超大图双指缩放 + CameraX Compose 相机 + Quickie 离线扫码 + QRose 艺术二维码",
       "description_en": "Coil 3 + Telephoto deep zoom + CameraX Compose + Quickie bundled scanner + QRose QR generator",
-      "libs": ["coil3", "telephoto_zoom", "camerax_compose", "quickie_qr", "qrose"],
+      "libs": [
+        "coil3",
+        "telephoto_zoom",
+        "camerax_compose",
+        "quickie_qr",
+        "qrose"
+      ],
       "starter_templates": []
     },
     "perf_qa": {
@@ -76,7 +193,43 @@
       "name_en": "Production Performance & QA Pack",
       "description_zh": "Baseline ProfileInstaller 启动提速 + LeakCanary 内存泄漏侦测 + Turbine Flow 单测 + 不可变集合零重组",
       "description_en": "ProfileInstaller startup boost + LeakCanary debug detector + Turbine Flow testing + Immutable Collections",
-      "libs": ["profileinstaller", "leakcanary", "turbine", "immutable_collections"],
+      "libs": [
+        "profileinstaller",
+        "leakcanary",
+        "turbine",
+        "immutable_collections"
+      ],
+      "starter_templates": []
+    },
+    "kmp_pro": {
+      "name_zh": "KMP 跨平台共享全栈包",
+      "name_en": "KMP / Compose Multiplatform Shared Pack",
+      "description_zh": "SQLDelight 2.4 + Multiplatform Settings + Kermit 日志 + Decompose 路由 + Kotlinx DateTime + Compottie 跨平台动画 + Coil 3",
+      "description_en": "SQLDelight 2.4 + Multiplatform Settings + Kermit + Decompose + kotlinx-datetime + Compottie + Coil 3",
+      "libs": [
+        "sqldelight",
+        "multiplatform_settings",
+        "kermit_logger",
+        "decompose",
+        "kotlinx_datetime",
+        "compottie",
+        "coil3"
+      ],
+      "starter_templates": []
+    },
+    "security_obs": {
+      "name_zh": "企业级加密与可观测护航包",
+      "name_en": "Security, Crypto & Observability Pack",
+      "description_zh": "Google Tink AEAD 加密 + 生物识别 + Timber 日志 + Sentry 崩溃/帧率监控 + Rebugger 重组调试 + Roborazzi 视觉快照回归",
+      "description_en": "Google Tink AEAD + Biometric + Timber + Sentry + Rebugger + Roborazzi visual snapshot testing",
+      "libs": [
+        "google_tink",
+        "biometric",
+        "timber",
+        "sentry_android",
+        "rebugger",
+        "roborazzi"
+      ],
       "starter_templates": []
     }
   },
@@ -131,13 +284,30 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "androidx-material3-expressive", "group": "androidx.compose.material3", "name": "material3", "version": "1.5.0", "config": "implementation"}
+        {
+          "alias": "androidx-material3-expressive",
+          "group": "androidx.compose.material3",
+          "name": "material3",
+          "version": "1.5.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "material3", "expressive", "motion", "button", "toolbar", "主题", "组件", "动效"],
+      "tags": [
+        "ui",
+        "material3",
+        "expressive",
+        "motion",
+        "button",
+        "toolbar",
+        "主题",
+        "组件",
+        "动效"
+      ],
       "summary_zh": "2026 稳定版 Material 3 1.5.0，内置 M3 Expressive 物理弹性 MotionScheme、形态变形按钮、浮动工具栏与波浪进度条。",
       "summary_en": "Stable Material 3 1.5.0 with M3 Expressive physics MotionScheme, shape-morphing buttons, floating toolbars, and wavy progress indicators.",
-      "snippet_kt": "MaterialTheme(motionScheme = MotionScheme.expressive()) { /* Expressive M3 UI */ }"
+      "snippet_kt": "MaterialTheme(motionScheme = MotionScheme.expressive()) { /* Expressive M3 UI */ }",
+      "ecosystem": "android"
     },
     {
       "id": "material3_adaptive",
@@ -151,15 +321,44 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "material3-adaptive", "group": "androidx.compose.material3.adaptive", "name": "adaptive", "version": "1.3.0", "config": "implementation"},
-        {"alias": "material3-adaptive-layout", "group": "androidx.compose.material3.adaptive", "name": "adaptive-layout", "version": "1.3.0", "config": "implementation"},
-        {"alias": "material3-adaptive-navigation", "group": "androidx.compose.material3.adaptive", "name": "adaptive-navigation", "version": "1.3.0", "config": "implementation"}
+        {
+          "alias": "material3-adaptive",
+          "group": "androidx.compose.material3.adaptive",
+          "name": "adaptive",
+          "version": "1.3.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "material3-adaptive-layout",
+          "group": "androidx.compose.material3.adaptive",
+          "name": "adaptive-layout",
+          "version": "1.3.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "material3-adaptive-navigation",
+          "group": "androidx.compose.material3.adaptive",
+          "name": "adaptive-navigation",
+          "version": "1.3.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "adaptive", "foldable", "tablet", "android16", "android17", "折叠屏", "平板", "大屏"],
+      "tags": [
+        "ui",
+        "adaptive",
+        "foldable",
+        "tablet",
+        "android16",
+        "android17",
+        "折叠屏",
+        "平板",
+        "大屏"
+      ],
       "summary_zh": "Android 16/17 强制大屏适配首选，自动提供列表-详情双栏（ListDetailPaneScaffold）与窗口尺寸感知。",
       "summary_en": "Official Android 16/17 large-screen & foldable adaptive layouts including ListDetailPaneScaffold.",
-      "snippet_kt": "val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass"
+      "snippet_kt": "val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass",
+      "ecosystem": "android"
     },
     {
       "id": "compose_unstyled",
@@ -173,13 +372,30 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "composables-core", "group": "com.composables", "name": "core", "version": "1.49.9", "config": "implementation"}
+        {
+          "alias": "composables-core",
+          "group": "com.composables",
+          "name": "core",
+          "version": "1.49.9",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "headless", "unstyled", "dialog", "sheet", "menu", "定制", "设计系统", "无障碍"],
+      "tags": [
+        "ui",
+        "headless",
+        "unstyled",
+        "dialog",
+        "sheet",
+        "menu",
+        "定制",
+        "设计系统",
+        "无障碍"
+      ],
       "summary_zh": "打造苹果风/品牌专属设计系统神器：内置完整无障碍与手势的 BottomSheet、Dialog、Menu、Tabs 无样式原语。",
       "summary_en": "Accessible, unstyled Compose primitives (BottomSheet, Dialog, Menu, Tabs) for custom brand design systems.",
-      "snippet_kt": "val sheetState = rememberModalBottomSheetState(initialDetent = SheetDetent.Hidden)"
+      "snippet_kt": "val sheetState = rememberModalBottomSheetState(initialDetent = SheetDetent.Hidden)",
+      "ecosystem": "android"
     },
     {
       "id": "material_kolor",
@@ -193,13 +409,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "material-kolor-m3", "group": "com.materialkolor", "name": "material-kolor-material3", "version": "6.1.0", "config": "implementation"}
+        {
+          "alias": "material-kolor-m3",
+          "group": "com.materialkolor",
+          "name": "material-kolor-material3",
+          "version": "6.1.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "color", "theme", "palette", "dynamic", "配色", "主题", "取色"],
+      "tags": [
+        "ui",
+        "color",
+        "theme",
+        "palette",
+        "dynamic",
+        "配色",
+        "主题",
+        "取色"
+      ],
       "summary_zh": "任意单个品牌色或专辑封面色一键生成符合 WCAG 对比度的完整 Material 3 明暗主题色板，支持丝滑切色动画。",
       "summary_en": "Generate dynamic Material 3 light/dark themes from any seed color with smooth animated color transitions.",
-      "snippet_kt": "DynamicMaterialTheme(seedColor = Color(0xFF0071E3), animate = true) { content() }"
+      "snippet_kt": "DynamicMaterialTheme(seedColor = Color(0xFF0071E3), animate = true) { content() }",
+      "ecosystem": "android"
     },
     {
       "id": "squircle_shape",
@@ -213,13 +445,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "squircle-shape", "group": "io.github.stoyan-vuchev", "name": "squircle-shape", "version": "2.0.0", "config": "implementation"}
+        {
+          "alias": "squircle-shape",
+          "group": "io.github.stoyan-vuchev",
+          "name": "squircle-shape",
+          "version": "2.0.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "shape", "squircle", "apple", "ios", "超椭圆", "圆角", "质感"],
+      "tags": [
+        "ui",
+        "shape",
+        "squircle",
+        "apple",
+        "ios",
+        "超椭圆",
+        "圆角",
+        "质感"
+      ],
       "summary_zh": "一行替换 RoundedCornerShape，瞬间获得 iOS / HyperOS 同款 G2 曲率连续超椭圆卡片与图标圆角。",
       "summary_en": "Drop-in Apple/iOS-style continuous curvature squircle shapes for Compose cards, buttons, and icons.",
-      "snippet_kt": "Surface(shape = SquircleShape(percent = 28, smoothing = CornerSmoothing.High)) { ... }"
+      "snippet_kt": "Surface(shape = SquircleShape(percent = 28, smoothing = CornerSmoothing.High)) { ... }",
+      "ecosystem": "android"
     },
     {
       "id": "lucide_icons",
@@ -233,13 +481,28 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "icons-lucide", "group": "com.composables", "name": "icons-lucide-android", "version": "2.2.1", "config": "implementation"}
+        {
+          "alias": "icons-lucide",
+          "group": "com.composables",
+          "name": "icons-lucide-android",
+          "version": "2.2.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "icons", "vector", "lucide", "svg", "图标", "矢量"],
+      "tags": [
+        "ui",
+        "icons",
+        "vector",
+        "lucide",
+        "svg",
+        "图标",
+        "矢量"
+      ],
       "summary_zh": "比默认 Material Icons 更现代耐看的 1,500+ 统一描边矢量图标，R8 自动裁剪未用图标，零包体积负担。",
       "summary_en": "1,500+ clean, modern stroke vector icons for Compose with automatic R8 tree-shaking.",
-      "snippet_kt": "Icon(imageVector = Lucide.Sparkles, contentDescription = \"Magic\")"
+      "snippet_kt": "Icon(imageVector = Lucide.Sparkles, contentDescription = \"Magic\")",
+      "ecosystem": "android"
     },
     {
       "id": "compose_sonner",
@@ -253,13 +516,28 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "compose-sonner", "group": "io.github.dokar3", "name": "sonner", "version": "0.4.0", "config": "implementation"}
+        {
+          "alias": "compose-sonner",
+          "group": "io.github.dokar3",
+          "name": "sonner",
+          "version": "0.4.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "toast", "snackbar", "notification", "轻提示", "弹窗", "反馈"],
+      "tags": [
+        "ui",
+        "toast",
+        "snackbar",
+        "notification",
+        "轻提示",
+        "弹窗",
+        "反馈"
+      ],
       "summary_zh": "复刻前端爆款 Sonner：支持多条轻提示卡片立体堆叠、上滑消除、成功/警告/加载态丝滑过渡。",
       "summary_en": "Opinionated, stackable, swipe-to-dismiss toast notifications inspired by Sonner.",
-      "snippet_kt": "val toaster = rememberToasterState(); Toaster(state = toaster); toaster.show(\"Saved!\")"
+      "snippet_kt": "val toaster = rememberToasterState(); Toaster(state = toaster); toaster.show(\"Saved!\")",
+      "ecosystem": "android"
     },
     {
       "id": "flexible_bottomsheet",
@@ -273,13 +551,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "flexible-bottomsheet-m3", "group": "com.github.skydoves", "name": "flexible-bottomsheet-material3", "version": "0.4.0", "config": "implementation"}
+        {
+          "alias": "flexible-bottomsheet-m3",
+          "group": "com.github.skydoves",
+          "name": "flexible-bottomsheet-material3",
+          "version": "0.4.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "bottomsheet", "sheet", "modal", "底部弹窗", "抽屉"],
+      "tags": [
+        "ui",
+        "bottomsheet",
+        "sheet",
+        "modal",
+        "底部弹窗",
+        "抽屉"
+      ],
       "summary_zh": "突破原生 ModalBottomSheet 两段限制，支持小/中/大三段弹性吸附与非模态背景交互。",
       "summary_en": "Three-detent (slightly/intermediately/fully expanded) Material 3 bottom sheet with non-modal interaction.",
-      "snippet_kt": "FlexibleBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFlexibleBottomSheetState()) { ... }"
+      "snippet_kt": "FlexibleBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFlexibleBottomSheetState()) { ... }",
+      "ecosystem": "android"
     },
     {
       "id": "balloon_compose",
@@ -293,13 +585,28 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "skydoves-balloon", "group": "com.github.skydoves", "name": "balloon", "version": "2.0.1", "config": "implementation"}
+        {
+          "alias": "skydoves-balloon",
+          "group": "com.github.skydoves",
+          "name": "balloon",
+          "version": "2.0.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "tooltip", "popover", "onboarding", "引导", "气泡", "提示"],
+      "tags": [
+        "ui",
+        "tooltip",
+        "popover",
+        "onboarding",
+        "引导",
+        "气泡",
+        "提示"
+      ],
       "summary_zh": "带箭头定位、弹性入场动画与高亮遮罩的新手引导/功能提示气泡组件。",
       "summary_en": "Modern tooltips and onboarding popovers with arrows, elastic animations, and highlight overlays.",
-      "snippet_kt": "Balloon(builder = rememberBalloonBuilder { setArrowSize(10) }, balloonContent = { Text(\"Tip\") }) { ... }"
+      "snippet_kt": "Balloon(builder = rememberBalloonBuilder { setArrowSize(10) }, balloonContent = { Text(\"Tip\") }) { ... }",
+      "ecosystem": "android"
     },
     {
       "id": "splash_screen",
@@ -313,13 +620,27 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-core-splashscreen", "group": "androidx.core", "name": "core-splashscreen", "version": "1.2.0", "config": "implementation"}
+        {
+          "alias": "androidx-core-splashscreen",
+          "group": "androidx.core",
+          "name": "core-splashscreen",
+          "version": "1.2.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "splash", "launch", "startup", "启动页", "开屏"],
+      "tags": [
+        "ui",
+        "splash",
+        "launch",
+        "startup",
+        "启动页",
+        "开屏"
+      ],
       "summary_zh": "统一 Android 8–17 冷启动开屏体验，彻底告别启动白屏闪烁并支持退出缩放动效。",
       "summary_en": "Official Android SplashScreen compat API preventing cold-start flashes with custom exit animations.",
-      "snippet_kt": "installSplashScreen().setKeepOnScreenCondition { viewModel.isLoading.value }"
+      "snippet_kt": "installSplashScreen().setKeepOnScreenCondition { viewModel.isLoading.value }",
+      "ecosystem": "android"
     },
     {
       "id": "glance_widget",
@@ -333,14 +654,34 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-glance-appwidget", "group": "androidx.glance", "name": "glance-appwidget", "version": "1.2.0", "config": "implementation"},
-        {"alias": "androidx-glance-material3", "group": "androidx.glance", "name": "glance-material3", "version": "1.2.0", "config": "implementation"}
+        {
+          "alias": "androidx-glance-appwidget",
+          "group": "androidx.glance",
+          "name": "glance-appwidget",
+          "version": "1.2.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "androidx-glance-material3",
+          "group": "androidx.glance",
+          "name": "glance-material3",
+          "version": "1.2.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "widget", "homescreen", "glance", "小组件", "桌面"],
+      "tags": [
+        "ui",
+        "widget",
+        "homescreen",
+        "glance",
+        "小组件",
+        "桌面"
+      ],
       "summary_zh": "用类似 Compose 的声明式语法直接构建 Android 桌面小组件，告别晦涩 RemoteViews XML。",
       "summary_en": "Build responsive Android home-screen widgets using Jetpack Compose-style APIs and Material 3.",
-      "snippet_kt": "class CounterWidget : GlanceAppWidget() { override suspend fun provideGlance(context: Context, id: GlanceId) { ... } }"
+      "snippet_kt": "class CounterWidget : GlanceAppWidget() { override suspend fun provideGlance(context: Context, id: GlanceId) { ... } }",
+      "ecosystem": "android"
     },
     {
       "id": "lottie_compose",
@@ -354,15 +695,31 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "lottie-compose", "group": "com.airbnb.android", "name": "lottie-compose", "version": "6.7.1", "config": "implementation"}
+        {
+          "alias": "lottie-compose",
+          "group": "com.airbnb.android",
+          "name": "lottie-compose",
+          "version": "6.7.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class com.airbnb.lottie.** { *; }"
       ],
-      "tags": ["animation", "lottie", "vector", "after-effects", "动画", "矢量动画", "空态", "引导"],
+      "tags": [
+        "animation",
+        "lottie",
+        "vector",
+        "after-effects",
+        "动画",
+        "矢量动画",
+        "空态",
+        "引导"
+      ],
       "summary_zh": "直接渲染设计师导出的 After Effects JSON / `.lottie` 矢量动画，适合空状态、加载态、勾选成功动效。",
       "summary_en": "Industry-standard After Effects vector animation renderer for Jetpack Compose.",
-      "snippet_kt": "val comp by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.success)); LottieAnimation(comp)"
+      "snippet_kt": "val comp by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.success)); LottieAnimation(comp)",
+      "ecosystem": "android"
     },
     {
       "id": "compottie",
@@ -376,13 +733,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "compottie", "group": "io.github.alexzhirkevich", "name": "compottie", "version": "2.3.2", "config": "implementation"}
+        {
+          "alias": "compottie",
+          "group": "io.github.alexzhirkevich",
+          "name": "compottie",
+          "version": "2.3.2",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["animation", "lottie", "kmp", "multiplatform", "动画", "跨平台"],
+      "tags": [
+        "animation",
+        "lottie",
+        "kmp",
+        "multiplatform",
+        "动画",
+        "跨平台"
+      ],
       "summary_zh": "100% 纯 Kotlin Compose 实现的 Lottie 引擎，支持 Android/iOS/Desktop/Web 一套动效代码通吃。",
       "summary_en": "Pure-Kotlin Compose Multiplatform Lottie renderer supporting Android, iOS, Desktop, and Web.",
-      "snippet_kt": "val comp by rememberLottieComposition { LottieCompositionSpec.JsonString(json) }"
+      "snippet_kt": "val comp by rememberLottieComposition { LottieCompositionSpec.JsonString(json) }",
+      "ecosystem": "android"
     },
     {
       "id": "rive_android",
@@ -396,15 +767,31 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "rive-android", "group": "app.rive", "name": "rive-android", "version": "11.17.0", "config": "implementation"}
+        {
+          "alias": "rive-android",
+          "group": "app.rive",
+          "name": "rive-android",
+          "version": "11.17.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class app.rive.runtime.kotlin.** { *; }"
       ],
-      "tags": ["animation", "rive", "state-machine", "interactive", "avatar", "动画", "状态机", "交互动画"],
+      "tags": [
+        "animation",
+        "rive",
+        "state-machine",
+        "interactive",
+        "avatar",
+        "动画",
+        "状态机",
+        "交互动画"
+      ],
       "summary_zh": "超越传统帧动画的实时交互状态机引擎：角色眼睛跟随输入框视线、按钮按压联动、低 CPU 占用。",
       "summary_en": "Real-time interactive state-machine vector animations reacting directly to touch, inputs, and live data.",
-      "snippet_kt": "// Embed RiveAnimationView via AndroidView or official Compose wrapper with state machine inputs"
+      "snippet_kt": "// Embed RiveAnimationView via AndroidView or official Compose wrapper with state machine inputs",
+      "ecosystem": "android"
     },
     {
       "id": "orbital",
@@ -418,13 +805,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "skydoves-orbital", "group": "com.github.skydoves", "name": "orbital", "version": "0.4.0", "config": "implementation"}
+        {
+          "alias": "skydoves-orbital",
+          "group": "com.github.skydoves",
+          "name": "orbital",
+          "version": "0.4.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["animation", "shared-element", "transition", "morph", "过渡动画", "共享元素"],
+      "tags": [
+        "animation",
+        "shared-element",
+        "transition",
+        "morph",
+        "过渡动画",
+        "共享元素"
+      ],
       "summary_zh": "极简 DSL 实现列表卡片到详情页、小图到大图的多元素尺寸与位置丝滑联动变换。",
       "summary_en": "Clean DSL for multi-element shared transitions, movement, and size transformations in Compose.",
-      "snippet_kt": "Orbital { val item = rememberMovableContentOf { ... }; item() }"
+      "snippet_kt": "Orbital { val item = rememberMovableContentOf { ... }; item() }",
+      "ecosystem": "android"
     },
     {
       "id": "graphics_shapes",
@@ -438,13 +839,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "androidx-graphics-shapes", "group": "androidx.graphics", "name": "graphics-shapes", "version": "1.1.0", "config": "implementation"}
+        {
+          "alias": "androidx-graphics-shapes",
+          "group": "androidx.graphics",
+          "name": "graphics-shapes",
+          "version": "1.1.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["animation", "morph", "shape", "polygon", "expressive", "变形", "几何", "动效"],
+      "tags": [
+        "animation",
+        "morph",
+        "shape",
+        "polygon",
+        "expressive",
+        "变形",
+        "几何",
+        "动效"
+      ],
       "summary_zh": "Material 3 Expressive 底层变形引擎：支持圆形↔星形↔扇贝↔胶囊任意平滑插值变形。",
       "summary_en": "Official rounded-polygon generator and smooth shape morphing library powering Material 3 Expressive.",
-      "snippet_kt": "val morph = remember { Morph(RoundedPolygon.circle(), RoundedPolygon.star(8)) }"
+      "snippet_kt": "val morph = remember { Morph(RoundedPolygon.circle(), RoundedPolygon.star(8)) }",
+      "ecosystem": "android"
     },
     {
       "id": "haze_blur",
@@ -458,14 +875,37 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "haze-core", "group": "dev.chrisbanes.haze", "name": "haze", "version": "2.1.0", "config": "implementation"},
-        {"alias": "haze-blur", "group": "dev.chrisbanes.haze", "name": "haze-blur", "version": "2.1.0", "config": "implementation"}
+        {
+          "alias": "haze-core",
+          "group": "dev.chrisbanes.haze",
+          "name": "haze",
+          "version": "2.1.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "haze-blur",
+          "group": "dev.chrisbanes.haze",
+          "name": "haze-blur",
+          "version": "2.1.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["fx", "blur", "glassmorphism", "frosted", "shader", "毛玻璃", "模糊", "动效", "质感"],
+      "tags": [
+        "fx",
+        "blur",
+        "glassmorphism",
+        "frosted",
+        "shader",
+        "毛玻璃",
+        "模糊",
+        "动效",
+        "质感"
+      ],
       "summary_zh": "Compose 生态头号毛玻璃库：支持顶栏/底栏实时背景模糊、噪点纹理与渐进式模糊渐变，丝滑 120Hz。",
       "summary_en": "Flagship real-time frosted glass, progressive blur, and noise tinting for Compose headers and bars.",
-      "snippet_kt": "val hazeState = rememberHazeState(); Box(Modifier.hazeSource(hazeState)); TopBar(Modifier.hazeEffect(hazeState))"
+      "snippet_kt": "val hazeState = rememberHazeState(); Box(Modifier.hazeSource(hazeState)); TopBar(Modifier.hazeEffect(hazeState))",
+      "ecosystem": "android"
     },
     {
       "id": "backdrop_liquid_glass",
@@ -479,13 +919,30 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "kyant-backdrop", "group": "io.github.kyant0", "name": "backdrop", "version": "2.0.1", "config": "implementation"}
+        {
+          "alias": "kyant-backdrop",
+          "group": "io.github.kyant0",
+          "name": "backdrop",
+          "version": "2.0.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["fx", "liquid-glass", "shader", "agsl", "refraction", "液态玻璃", "折射", "着色器", "动效"],
+      "tags": [
+        "fx",
+        "liquid-glass",
+        "shader",
+        "agsl",
+        "refraction",
+        "液态玻璃",
+        "折射",
+        "着色器",
+        "动效"
+      ],
       "summary_zh": "基于 Android 13+ AGSL RuntimeShader 实现的实时液态玻璃透镜折射、色散高光与流体边缘动效。",
       "summary_en": "Real-time AGSL RuntimeShader liquid-glass refraction, chromatic dispersion, and lens effects for Compose.",
-      "snippet_kt": "val backdrop = rememberLayerBackdrop(); Box(Modifier.layerBackdrop(backdrop))"
+      "snippet_kt": "val backdrop = rememberLayerBackdrop(); Box(Modifier.layerBackdrop(backdrop))",
+      "ecosystem": "android"
     },
     {
       "id": "cloudy_blur",
@@ -499,13 +956,26 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "skydoves-cloudy", "group": "com.github.skydoves", "name": "cloudy", "version": "0.7.1", "config": "implementation"}
+        {
+          "alias": "skydoves-cloudy",
+          "group": "com.github.skydoves",
+          "name": "cloudy",
+          "version": "0.7.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["fx", "blur", "compat", "高斯模糊", "动效"],
+      "tags": [
+        "fx",
+        "blur",
+        "compat",
+        "高斯模糊",
+        "动效"
+      ],
       "summary_zh": "兼顾 Android 8–11 旧机型的跨平台高斯模糊方案，自动在 Android 12+ 切至原生 RenderEffect。",
       "summary_en": "Backwards-compatible Gaussian blur across Android 8-16 using RenderEffect on modern devices.",
-      "snippet_kt": "Image(modifier = Modifier.cloudy(radius = 20), ...)"
+      "snippet_kt": "Image(modifier = Modifier.cloudy(radius = 20), ...)",
+      "ecosystem": "android"
     },
     {
       "id": "konfetti_compose",
@@ -519,13 +989,29 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "konfetti-compose", "group": "nl.dionsegijn", "name": "konfetti-compose", "version": "2.2.0", "config": "implementation"}
+        {
+          "alias": "konfetti-compose",
+          "group": "nl.dionsegijn",
+          "name": "konfetti-compose",
+          "version": "2.2.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["fx", "confetti", "particles", "celebration", "粒子", "礼花", "庆祝", "动效"],
+      "tags": [
+        "fx",
+        "confetti",
+        "particles",
+        "celebration",
+        "粒子",
+        "礼花",
+        "庆祝",
+        "动效"
+      ],
       "summary_zh": "打卡完成、升级解锁、支付成功时的物理重力彩带礼花粒子爆发，情绪价值拉满。",
       "summary_en": "Physics-driven confetti and particle celebration system for streaks, milestones, and completions.",
-      "snippet_kt": "KonfettiView(modifier = Modifier.fillMaxSize(), parties = listOf(Party(emitter = Emitter(100, TimeUnit.MILLISECONDS).max(80))))"
+      "snippet_kt": "KonfettiView(modifier = Modifier.fillMaxSize(), parties = listOf(Party(emitter = Emitter(100, TimeUnit.MILLISECONDS).max(80))))",
+      "ecosystem": "android"
     },
     {
       "id": "compose_shimmer",
@@ -539,13 +1025,28 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "compose-shimmer", "group": "com.valentinilk.shimmer", "name": "compose-shimmer", "version": "1.5.0", "config": "implementation"}
+        {
+          "alias": "compose-shimmer",
+          "group": "com.valentinilk.shimmer",
+          "name": "compose-shimmer",
+          "version": "1.5.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["fx", "shimmer", "skeleton", "loading", "骨架屏", "流光", "加载动效"],
+      "tags": [
+        "fx",
+        "shimmer",
+        "skeleton",
+        "loading",
+        "骨架屏",
+        "流光",
+        "加载动效"
+      ],
       "summary_zh": "一个 Modifier.shimmer() 让任意加载占位卡片拥有全局同步扫光效果，消除白屏焦虑。",
       "summary_en": "One-modifier synchronized shimmer skeleton loading effect for any Compose layout.",
-      "snippet_kt": "Box(Modifier.fillMaxWidth().height(72.dp).shimmer().background(Color.LightGray))"
+      "snippet_kt": "Box(Modifier.fillMaxWidth().height(72.dp).shimmer().background(Color.LightGray))",
+      "ecosystem": "android"
     },
     {
       "id": "reorderable",
@@ -559,13 +1060,30 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "calvin-reorderable", "group": "sh.calvin.reorderable", "name": "reorderable", "version": "3.1.0", "config": "implementation"}
+        {
+          "alias": "calvin-reorderable",
+          "group": "sh.calvin.reorderable",
+          "name": "reorderable",
+          "version": "3.1.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["micro", "drag", "drop", "reorder", "gesture", "haptics", "微交互", "拖拽排序", "手势"],
+      "tags": [
+        "micro",
+        "drag",
+        "drop",
+        "reorder",
+        "gesture",
+        "haptics",
+        "微交互",
+        "拖拽排序",
+        "手势"
+      ],
       "summary_zh": "支持 LazyColumn / LazyRow / LazyGrid 的无抖动拖拽重排，内置边缘自动滚动与抬起弹簧动画。",
       "summary_en": "Smooth drag-and-drop reordering for LazyColumn, LazyRow, and LazyGrid with auto-scroll and haptics.",
-      "snippet_kt": "val state = rememberReorderableLazyListState(lazyListState) { from, to -> move(from.index, to.index) }"
+      "snippet_kt": "val state = rememberReorderableLazyListState(lazyListState) { from, to -> move(from.index, to.index) }",
+      "ecosystem": "android"
     },
     {
       "id": "swipe2",
@@ -579,13 +1097,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "saket-swipe2", "group": "me.saket.swipe2", "name": "swipe2", "version": "1.3.0", "config": "implementation"}
+        {
+          "alias": "saket-swipe2",
+          "group": "me.saket.swipe2",
+          "name": "swipe2",
+          "version": "1.3.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["micro", "swipe", "gesture", "list", "微交互", "侧滑", "手势", "微动作"],
+      "tags": [
+        "micro",
+        "swipe",
+        "gesture",
+        "list",
+        "微交互",
+        "侧滑",
+        "手势",
+        "微动作"
+      ],
       "summary_zh": "类似 Apple Mail / Things 3 的列表项弹性左滑删除、右滑归档，自带图标放大弹出与阻尼回弹。",
       "summary_en": "Tactile swipe-to-archive and swipe-to-delete list actions with spring overshoot and icon morphs.",
-      "snippet_kt": "SwipeableActionsBox(endActions = listOf(archiveAction)) { ListRow() }"
+      "snippet_kt": "SwipeableActionsBox(endActions = listOf(archiveAction)) { ListRow() }",
+      "ecosystem": "android"
     },
     {
       "id": "cascade_menu",
@@ -599,13 +1133,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "saket-cascade", "group": "me.saket.cascade", "name": "cascade-compose", "version": "2.3.0", "config": "implementation"}
+        {
+          "alias": "saket-cascade",
+          "group": "me.saket.cascade",
+          "name": "cascade-compose",
+          "version": "2.3.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["micro", "menu", "dropdown", "nested", "微交互", "菜单", "微动作"],
+      "tags": [
+        "micro",
+        "menu",
+        "dropdown",
+        "nested",
+        "微交互",
+        "菜单",
+        "微动作"
+      ],
       "summary_zh": "优雅解决多级子菜单切换，自带共享高度缩放与左右滑动微动画。",
       "summary_en": "Nested dropdown menus with animated height transitions and horizontal slide micro-motion.",
-      "snippet_kt": "CascadeDropdownMenu(expanded = open, onDismissRequest = { open = false }) { DropdownMenuItem(text = { Text(\"More\") }, children = { ... }) }"
+      "snippet_kt": "CascadeDropdownMenu(expanded = open, onDismissRequest = { open = false }) { DropdownMenuItem(text = { Text(\"More\") }, children = { ... }) }",
+      "ecosystem": "android"
     },
     {
       "id": "dynamicanimation",
@@ -619,13 +1168,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-dynamicanimation", "group": "androidx.dynamicanimation", "name": "dynamicanimation", "version": "1.1.0", "config": "implementation"}
+        {
+          "alias": "androidx-dynamicanimation",
+          "group": "androidx.dynamicanimation",
+          "name": "dynamicanimation",
+          "version": "1.1.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["micro", "spring", "fling", "physics", "物理弹簧", "微动作", "惯性"],
+      "tags": [
+        "micro",
+        "spring",
+        "fling",
+        "physics",
+        "物理弹簧",
+        "微动作",
+        "惯性"
+      ],
       "summary_zh": "基于真实弹簧刚度与阻尼方程的物理动画引擎，确保手势中途打断依然速度连续零瞬移。",
       "summary_en": "Physics-based SpringAnimation and FlingAnimation engine for velocity-preserving micro-motion.",
-      "snippet_kt": "// Combine SpringForce stiffness/damping ratios with Compose Animatable.animateTo(spring(...))"
+      "snippet_kt": "// Combine SpringForce stiffness/damping ratios with Compose Animatable.animateTo(spring(...))",
+      "ecosystem": "android"
     },
     {
       "id": "lazycolumn_scrollbar",
@@ -639,13 +1203,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "lazycolumn-scrollbar", "group": "com.github.nanihadesuka.LazyColumnScrollbar", "name": "lazycolumnscrollbar", "version": "3.0.0", "config": "implementation"}
+        {
+          "alias": "lazycolumn-scrollbar",
+          "group": "com.github.nanihadesuka.LazyColumnScrollbar",
+          "name": "lazycolumnscrollbar",
+          "version": "3.0.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["micro", "scrollbar", "list", "indicator", "微交互", "滚动条", "长列表"],
+      "tags": [
+        "micro",
+        "scrollbar",
+        "list",
+        "indicator",
+        "微交互",
+        "滚动条",
+        "长列表"
+      ],
       "summary_zh": "弥补 Compose 长列表默认缺滚动条痛点，支持拖动快滚、按压变粗微动效与悬浮气泡字母/日期指示器。",
       "summary_en": "Draggable scrollbar for LazyColumn/LazyGrid with press-expand micro-animation and floating bubble indicators.",
-      "snippet_kt": "LazyColumnScrollbar(state = listState) { LazyColumn(state = listState) { ... } }"
+      "snippet_kt": "LazyColumnScrollbar(state = listState) { LazyColumn(state = listState) { ... } }",
+      "ecosystem": "android"
     },
     {
       "id": "media3_exoplayer",
@@ -659,15 +1238,32 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "media3-exoplayer", "group": "androidx.media3", "name": "media3-exoplayer", "version": "1.11.1", "config": "implementation"}
+        {
+          "alias": "media3-exoplayer",
+          "group": "androidx.media3",
+          "name": "media3-exoplayer",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class androidx.media3.exoplayer.** { *; }"
       ],
-      "tags": ["audio", "video", "player", "media3", "exoplayer", "音频", "播放", "播客", "音乐"],
+      "tags": [
+        "audio",
+        "video",
+        "player",
+        "media3",
+        "exoplayer",
+        "音频",
+        "播放",
+        "播客",
+        "音乐"
+      ],
       "summary_zh": "Google 官方统一媒体内核（ExoPlayer 3），原生支持音频焦点、无缝切歌、变速不变调、HLS/DASH 与 16KB 页对齐。",
       "summary_en": "Google's official Media3 ExoPlayer supporting audio focus, gapless playback, pitch-preserved speed, and 16KB alignment.",
-      "snippet_kt": "val player = remember { ExoPlayer.Builder(context).build() }"
+      "snippet_kt": "val player = remember { ExoPlayer.Builder(context).build() }",
+      "ecosystem": "android"
     },
     {
       "id": "media3_ui_compose",
@@ -681,13 +1277,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "media3-ui-compose", "group": "androidx.media3", "name": "media3-ui-compose", "version": "1.11.1", "config": "implementation"}
+        {
+          "alias": "media3-ui-compose",
+          "group": "androidx.media3",
+          "name": "media3-ui-compose",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "video", "compose", "player-ui", "音频", "播放器", "界面"],
+      "tags": [
+        "audio",
+        "video",
+        "compose",
+        "player-ui",
+        "音频",
+        "播放器",
+        "界面"
+      ],
       "summary_zh": "无需再套 AndroidView PlayerView！官方原生 Compose 播放器状态绑定与播放/暂停/进度控件。",
       "summary_en": "Official Jetpack Compose state holders and surfaces for Media3 players without legacy AndroidView wrappers.",
-      "snippet_kt": "val playPauseState = rememberPlayPauseButtonState(player)"
+      "snippet_kt": "val playPauseState = rememberPlayPauseButtonState(player)",
+      "ecosystem": "android"
     },
     {
       "id": "media3_session",
@@ -701,13 +1312,29 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "media3-session", "group": "androidx.media3", "name": "media3-session", "version": "1.11.1", "config": "implementation"}
+        {
+          "alias": "media3-session",
+          "group": "androidx.media3",
+          "name": "media3-session",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "background", "notification", "lockscreen", "音频", "后台播放", "锁屏", "耳机"],
+      "tags": [
+        "audio",
+        "background",
+        "notification",
+        "lockscreen",
+        "音频",
+        "后台播放",
+        "锁屏",
+        "耳机"
+      ],
       "summary_zh": "自动托管通知栏媒体卡片、锁屏封面控制、蓝牙耳机双击切歌与 Android Auto 联动。",
       "summary_en": "Handles background playback services, lock-screen media controls, Bluetooth headset buttons, and notifications.",
-      "snippet_kt": "class PlaybackService : MediaSessionService() { /* expose MediaSession cleanly */ }"
+      "snippet_kt": "class PlaybackService : MediaSessionService() { /* expose MediaSession cleanly */ }",
+      "ecosystem": "android"
     },
     {
       "id": "media3_transformer",
@@ -721,13 +1348,30 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "media3-transformer", "group": "androidx.media3", "name": "media3-transformer", "version": "1.11.1", "config": "implementation"}
+        {
+          "alias": "media3-transformer",
+          "group": "androidx.media3",
+          "name": "media3-transformer",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "video", "edit", "trim", "mix", "transcode", "剪辑", "混音", "音频编辑"],
+      "tags": [
+        "audio",
+        "video",
+        "edit",
+        "trim",
+        "mix",
+        "transcode",
+        "剪辑",
+        "混音",
+        "音频编辑"
+      ],
       "summary_zh": "无需塞入几十 MB FFmpeg：用系统硬件编解码完成音频裁剪、混音淡入淡出、降噪、视频压缩导出。",
       "summary_en": "Hardware-accelerated audio/video trimming, mixing, effects, and transcoding without heavy FFmpeg binaries.",
-      "snippet_kt": "Transformer.Builder(context).build().start(editedMediaItem, outputPath)"
+      "snippet_kt": "Transformer.Builder(context).build().start(editedMediaItem, outputPath)",
+      "ecosystem": "android"
     },
     {
       "id": "oboe",
@@ -741,13 +1385,31 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "google-oboe", "group": "com.google.oboe", "name": "oboe", "version": "1.11.0", "config": "implementation"}
+        {
+          "alias": "google-oboe",
+          "group": "com.google.oboe",
+          "name": "oboe",
+          "version": "1.11.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "low-latency", "aaudio", "synth", "dsp", "daw", "音频", "低延迟", "合成器", "实时变声"],
+      "tags": [
+        "audio",
+        "low-latency",
+        "aaudio",
+        "synth",
+        "dsp",
+        "daw",
+        "音频",
+        "低延迟",
+        "合成器",
+        "实时变声"
+      ],
       "summary_zh": "音乐乐器、节拍器、实时耳返与变声器唯一真神：自动走 AAudio/OpenSLES 达成 <10ms 超低延迟，原生 16KB 页对齐。",
       "summary_en": "Google's C++ low-latency audio engine (AAudio/OpenSL ES) for synthesizers, tuners, and real-time DSP (16KB-aligned).",
-      "snippet_kt": "// Enable prefab = true in buildFeatures and link oboe::oboe in CMakeLists.txt"
+      "snippet_kt": "// Enable prefab = true in buildFeatures and link oboe::oboe in CMakeLists.txt",
+      "ecosystem": "android"
     },
     {
       "id": "compose_audiowaveform",
@@ -761,13 +1423,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "compose-audiowaveform", "group": "com.github.lincollincol", "name": "compose-audiowaveform", "version": "1.1.1", "config": "implementation"}
+        {
+          "alias": "compose-audiowaveform",
+          "group": "com.github.lincollincol",
+          "name": "compose-audiowaveform",
+          "version": "1.1.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "waveform", "visualizer", "scrub", "语音", "波形", "音频可视化"],
+      "tags": [
+        "audio",
+        "waveform",
+        "visualizer",
+        "scrub",
+        "语音",
+        "波形",
+        "音频可视化"
+      ],
       "summary_zh": "语音备忘录、播客与音乐卡片标配：自定义渐变笔刷、柱宽圆角、手指拖动实时定位进度。",
       "summary_en": "Smooth customizable Compose audio waveform bar visualizer with gradient brushes and touch scrubbing.",
-      "snippet_kt": "AudioWaveform(amplitudes = amps, progress = progress, onProgressChange = onSeek)"
+      "snippet_kt": "AudioWaveform(amplitudes = amps, progress = progress, onProgressChange = onSeek)",
+      "ecosystem": "android"
     },
     {
       "id": "amplituda",
@@ -781,13 +1458,28 @@
       "page_16kb_safe": false,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "amplituda", "group": "com.github.lincollincol", "name": "Amplituda", "version": "v2.3.1", "config": "implementation"}
+        {
+          "alias": "amplituda",
+          "group": "com.github.lincollincol",
+          "name": "Amplituda",
+          "version": "v2.3.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "amplitude", "waveform", "decoder", "振幅", "波形数据", "音频"],
+      "tags": [
+        "audio",
+        "amplitude",
+        "waveform",
+        "decoder",
+        "振幅",
+        "波形数据",
+        "音频"
+      ],
       "summary_zh": "与 Compose AudioWaveform 黄金搭档：快速从本地/网络 MP3/WAV 提取振幅数组（上线前请用 aib_apk_audit 复核 .so 16KB 对齐）。",
       "summary_en": "Fast audio amplitude extraction companion for Compose AudioWaveform (verify native .so 16KB alignment via aib_apk_audit).",
-      "snippet_kt": "Amplituda(context).processAudio(path).get { result -> amplitudes = result.amplitudesAsList() }"
+      "snippet_kt": "Amplituda(context).processAudio(path).get { result -> amplitudes = result.amplitudesAsList() }",
+      "ecosystem": "android"
     },
     {
       "id": "vosk_android",
@@ -801,15 +1493,31 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "vosk-android", "group": "com.alphacephei", "name": "vosk-android", "version": "0.3.75", "config": "implementation"}
+        {
+          "alias": "vosk-android",
+          "group": "com.alphacephei",
+          "name": "vosk-android",
+          "version": "0.3.75",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class org.vosk.** { *; }"
       ],
-      "tags": ["audio", "speech", "asr", "offline", "stt", "语音识别", "离线语音", "听写"],
+      "tags": [
+        "audio",
+        "speech",
+        "asr",
+        "offline",
+        "stt",
+        "语音识别",
+        "离线语音",
+        "听写"
+      ],
       "summary_zh": "零联网零 API 费用的手机端实时语音转文字（内置中/英/日等 20+ 语言轻量模型，保护用户隐私）。",
       "summary_en": "100% offline streaming speech-to-text across 20+ languages including Chinese & English with zero API cost.",
-      "snippet_kt": "val recognizer = Recognizer(model, 16000.0f)"
+      "snippet_kt": "val recognizer = Recognizer(model, 16000.0f)",
+      "ecosystem": "android"
     },
     {
       "id": "coil3",
@@ -823,14 +1531,36 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "coil3-compose", "group": "io.coil-kt.coil3", "name": "coil-compose", "version": "3.7.0", "config": "implementation"},
-        {"alias": "coil3-network-okhttp", "group": "io.coil-kt.coil3", "name": "coil-network-okhttp", "version": "3.7.0", "config": "implementation"}
+        {
+          "alias": "coil3-compose",
+          "group": "io.coil-kt.coil3",
+          "name": "coil-compose",
+          "version": "3.7.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "coil3-network-okhttp",
+          "group": "io.coil-kt.coil3",
+          "name": "coil-network-okhttp",
+          "version": "3.7.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["image", "coil", "async", "cache", "kmp", "图片", "头像", "缓存"],
+      "tags": [
+        "image",
+        "coil",
+        "async",
+        "cache",
+        "kmp",
+        "图片",
+        "头像",
+        "缓存"
+      ],
       "summary_zh": "Compose 时代图片加载绝对主力，原生协程、多级内存/磁盘缓存、无缝淡入动效与 KMP 跨平台。",
       "summary_en": "Kotlin-first, coroutine-native async image loading for Jetpack Compose and KMP.",
-      "snippet_kt": "AsyncImage(model = imageUrl, contentDescription = title, contentScale = ContentScale.Crop)"
+      "snippet_kt": "AsyncImage(model = imageUrl, contentDescription = title, contentScale = ContentScale.Crop)",
+      "ecosystem": "android"
     },
     {
       "id": "telephoto_zoom",
@@ -844,13 +1574,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "telephoto-zoomable-coil3", "group": "me.saket.telephoto", "name": "zoomable-image-coil3", "version": "0.19.0", "config": "implementation"}
+        {
+          "alias": "telephoto-zoomable-coil3",
+          "group": "me.saket.telephoto",
+          "name": "zoomable-image-coil3",
+          "version": "0.19.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["image", "zoom", "pinch", "gallery", "双指缩放", "相册", "高清图", "微交互"],
+      "tags": [
+        "image",
+        "zoom",
+        "pinch",
+        "gallery",
+        "双指缩放",
+        "相册",
+        "高清图",
+        "微交互"
+      ],
       "summary_zh": "丝滑双击/双指缩放与惯性平移，自动对超长图/高清扫描件做亚采样分块解码，永不 OOM。",
       "summary_en": "Pinch/double-tap zoomable images with automatic sub-sampling tiling for massive photos without OOM.",
-      "snippet_kt": "ZoomableAsyncImage(model = photoUrl, contentDescription = null, modifier = Modifier.fillMaxSize())"
+      "snippet_kt": "ZoomableAsyncImage(model = photoUrl, contentDescription = null, modifier = Modifier.fillMaxSize())",
+      "ecosystem": "android"
     },
     {
       "id": "camerax_compose",
@@ -864,15 +1610,42 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "camerax-compose", "group": "androidx.camera", "name": "camera-compose", "version": "1.7.0", "config": "implementation"},
-        {"alias": "camerax-camera2", "group": "androidx.camera", "name": "camera-camera2", "version": "1.7.0", "config": "implementation"},
-        {"alias": "camerax-lifecycle", "group": "androidx.camera", "name": "camera-lifecycle", "version": "1.7.0", "config": "implementation"}
+        {
+          "alias": "camerax-compose",
+          "group": "androidx.camera",
+          "name": "camera-compose",
+          "version": "1.7.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "camerax-camera2",
+          "group": "androidx.camera",
+          "name": "camera-camera2",
+          "version": "1.7.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "camerax-lifecycle",
+          "group": "androidx.camera",
+          "name": "camera-lifecycle",
+          "version": "1.7.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["camera", "photo", "video", "compose", "相机", "拍照", "录像"],
+      "tags": [
+        "camera",
+        "photo",
+        "video",
+        "compose",
+        "相机",
+        "拍照",
+        "录像"
+      ],
       "summary_zh": "官方原生 CameraXViewfinder Compose 预览，抹平各大安卓厂商 Camera2 兼容性坑。",
       "summary_en": "Official Jetpack Compose camera preview, capture, and analysis smoothing out OEM Camera2 quirks.",
-      "snippet_kt": "CameraXViewfinder(surfaceRequest = surfaceRequest, modifier = Modifier.fillMaxSize())"
+      "snippet_kt": "CameraXViewfinder(surfaceRequest = surfaceRequest, modifier = Modifier.fillMaxSize())",
+      "ecosystem": "android"
     },
     {
       "id": "quickie_qr",
@@ -886,13 +1659,27 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "quickie-bundled", "group": "io.github.g00fy2.quickie", "name": "quickie-bundled", "version": "1.12.0", "config": "implementation"}
+        {
+          "alias": "quickie-bundled",
+          "group": "io.github.g00fy2.quickie",
+          "name": "quickie-bundled",
+          "version": "1.12.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["qr", "barcode", "scanner", "camera", "扫码", "二维码"],
+      "tags": [
+        "qr",
+        "barcode",
+        "scanner",
+        "camera",
+        "扫码",
+        "二维码"
+      ],
       "summary_zh": "自带相机权限与手电筒 UI 的零样板二维码扫描器，内置离线识别引擎，国内无 GMS 手机一样秒扫。",
       "summary_en": "Drop-in QR/barcode scanner with bundled offline recognition (works cleanly on China phones without GMS).",
-      "snippet_kt": "val scanLauncher = rememberLauncherForActivityResult(ScanQRCode()) { result -> ... }"
+      "snippet_kt": "val scanLauncher = rememberLauncherForActivityResult(ScanQRCode()) { result -> ... }",
+      "ecosystem": "android"
     },
     {
       "id": "qrose",
@@ -906,13 +1693,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "qrose", "group": "io.github.alexzhirkevich", "name": "qrose", "version": "1.3.1", "config": "implementation"}
+        {
+          "alias": "qrose",
+          "group": "io.github.alexzhirkevich",
+          "name": "qrose",
+          "version": "1.3.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["qr", "generator", "ui", "二维码", "生成", "分享"],
+      "tags": [
+        "qr",
+        "generator",
+        "ui",
+        "二维码",
+        "生成",
+        "分享"
+      ],
       "summary_zh": "纯 Compose 绘制圆点/液态连接/渐变色/居中 Logo 艺术二维码，清晰矢量无锯齿。",
       "summary_en": "Pure-Compose artistic QR code painter with rounded dots, gradients, and center logos.",
-      "snippet_kt": "Image(painter = rememberQrCodePainter(data), contentDescription = \"QR Code\")"
+      "snippet_kt": "Image(painter = rememberQrCodePainter(data), contentDescription = \"QR Code\")",
+      "ecosystem": "android"
     },
     {
       "id": "vico_charts",
@@ -926,13 +1727,30 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "vico-compose-m3", "group": "com.patrykandpatrick.vico", "name": "compose-m3", "version": "3.4.0", "config": "implementation"}
+        {
+          "alias": "vico-compose-m3",
+          "group": "com.patrykandpatrick.vico",
+          "name": "compose-m3",
+          "version": "3.4.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["charts", "graph", "data", "analytics", "m3", "图表", "折线图", "柱状图", "统计"],
+      "tags": [
+        "charts",
+        "graph",
+        "data",
+        "analytics",
+        "m3",
+        "图表",
+        "折线图",
+        "柱状图",
+        "统计"
+      ],
       "summary_zh": "记账、健身、监控、理财类 App 标配图表库：支持折线/柱状/组合/饼图、缩放平移、悬浮标尺与 M3 自动配色。",
       "summary_en": "Production-grade extensible charting library for Compose M3 supporting line, column, pie, zoom, and markers.",
-      "snippet_kt": "CartesianChartHost(rememberCartesianChart(rememberLineCartesianLayer()), modelProducer)"
+      "snippet_kt": "CartesianChartHost(rememberCartesianChart(rememberLineCartesianLayer()), modelProducer)",
+      "ecosystem": "android"
     },
     {
       "id": "compose_charts",
@@ -946,13 +1764,28 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "compose-charts", "group": "io.github.ehsannarmani", "name": "compose-charts", "version": "1.0.0", "config": "implementation"}
+        {
+          "alias": "compose-charts",
+          "group": "io.github.ehsannarmani",
+          "name": "compose-charts",
+          "version": "1.0.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["charts", "animated", "pie", "line", "bar", "图表", "动画图表"],
+      "tags": [
+        "charts",
+        "animated",
+        "pie",
+        "line",
+        "bar",
+        "图表",
+        "动画图表"
+      ],
       "summary_zh": "API 极简、开箱即带入场绘制动效与点击高亮弹窗，几行代码做出精致统计卡片。",
       "summary_en": "Minimal-API animated line, bar, column, and pie charts with smooth enter animations and popups.",
-      "snippet_kt": "LineChart(modifier = Modifier.fillMaxWidth().height(200.dp), data = lines)"
+      "snippet_kt": "LineChart(modifier = Modifier.fillMaxWidth().height(200.dp), data = lines)",
+      "ecosystem": "android"
     },
     {
       "id": "kizitonwose_calendar",
@@ -966,13 +1799,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "kizitonwose-calendar", "group": "com.kizitonwose.calendar", "name": "compose", "version": "2.10.1", "config": "implementation"}
+        {
+          "alias": "kizitonwose-calendar",
+          "group": "com.kizitonwose.calendar",
+          "name": "compose",
+          "version": "2.10.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["calendar", "date", "heatmap", "habit", "日历", "打卡", "热力图", "日程"],
+      "tags": [
+        "calendar",
+        "date",
+        "heatmap",
+        "habit",
+        "日历",
+        "打卡",
+        "热力图",
+        "日程"
+      ],
       "summary_zh": "习惯打卡、服药记录、排班表必备：支持水平/垂直月历、周历与 GitHub 同款热力图，单元格 100% 自定义。",
       "summary_en": "Highly customizable horizontal/vertical month, week, and GitHub-style heatmap calendars for Compose.",
-      "snippet_kt": "HorizontalCalendar(state = calendarState, dayContent = { day -> DayCell(day) })"
+      "snippet_kt": "HorizontalCalendar(state = calendarState, dayContent = { day -> DayCell(day) })",
+      "ecosystem": "android"
     },
     {
       "id": "richeditor_compose",
@@ -986,13 +1835,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "richeditor-compose", "group": "com.mohamedrejeb.richeditor", "name": "richeditor-compose", "version": "1.2.1", "config": "implementation"}
+        {
+          "alias": "richeditor-compose",
+          "group": "com.mohamedrejeb.richeditor",
+          "name": "richeditor-compose",
+          "version": "1.2.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["editor", "rich-text", "notes", "html", "markdown", "富文本", "笔记", "编辑器"],
+      "tags": [
+        "editor",
+        "rich-text",
+        "notes",
+        "html",
+        "markdown",
+        "富文本",
+        "笔记",
+        "编辑器"
+      ],
       "summary_zh": "笔记、日记、文档类 App 必备：支持加粗/斜体/列表/引用/链接及 HTML ↔ Markdown 双向转换。",
       "summary_en": "WYSIWYG rich text editor for Compose with HTML and Markdown serialization.",
-      "snippet_kt": "val state = rememberRichTextState(); RichTextEditor(state = state)"
+      "snippet_kt": "val state = rememberRichTextState(); RichTextEditor(state = state)",
+      "ecosystem": "android"
     },
     {
       "id": "markdown_m3",
@@ -1006,13 +1871,29 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "markdown-renderer-m3", "group": "com.mikepenz", "name": "multiplatform-markdown-renderer-m3", "version": "0.46.0", "config": "implementation"}
+        {
+          "alias": "markdown-renderer-m3",
+          "group": "com.mikepenz",
+          "name": "multiplatform-markdown-renderer-m3",
+          "version": "0.46.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["markdown", "ai", "chat", "docs", "m3", "渲染", "聊天", "文档"],
+      "tags": [
+        "markdown",
+        "ai",
+        "chat",
+        "docs",
+        "m3",
+        "渲染",
+        "聊天",
+        "文档"
+      ],
       "summary_zh": "AI 对话流式输出、知识库与更新日志渲染首选，自动继承 Material 3 排版与色彩体系。",
       "summary_en": "Fast Material 3 Markdown renderer ideal for streaming AI chat bubbles, docs, and changelogs.",
-      "snippet_kt": "Markdown(content = markdownText, modifier = Modifier.fillMaxWidth())"
+      "snippet_kt": "Markdown(content = markdownText, modifier = Modifier.fillMaxWidth())",
+      "ecosystem": "android"
     },
     {
       "id": "navigation3",
@@ -1026,14 +1907,35 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "androidx-navigation3-runtime", "group": "androidx.navigation3", "name": "navigation3-runtime", "version": "1.3.0-alpha06", "config": "implementation"},
-        {"alias": "androidx-navigation3-ui", "group": "androidx.navigation3", "name": "navigation3-ui", "version": "1.3.0-alpha06", "config": "implementation"}
+        {
+          "alias": "androidx-navigation3-runtime",
+          "group": "androidx.navigation3",
+          "name": "navigation3-runtime",
+          "version": "1.3.0-alpha06",
+          "config": "implementation"
+        },
+        {
+          "alias": "androidx-navigation3-ui",
+          "group": "androidx.navigation3",
+          "name": "navigation3-ui",
+          "version": "1.3.0-alpha06",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["navigation", "routing", "backstack", "adaptive", "导航", "路由", "多栈"],
+      "tags": [
+        "navigation",
+        "routing",
+        "backstack",
+        "adaptive",
+        "导航",
+        "路由",
+        "多栈"
+      ],
       "summary_zh": "开发者直接掌控的 Compose 状态化返回栈，天然支持双栏 Scene、弹窗与多返回栈（切勿与 Nav2 混用）。",
       "summary_en": "Next-gen Compose-native navigation with developer-owned backstacks and adaptive multi-pane Scenes.",
-      "snippet_kt": "NavDisplay(backStack = backStack, entryProvider = entryProvider { entry<Home> { HomeScreen() } })"
+      "snippet_kt": "NavDisplay(backStack = backStack, entryProvider = entryProvider { entry<Home> { HomeScreen() } })",
+      "ecosystem": "android"
     },
     {
       "id": "koin_compose",
@@ -1047,13 +1949,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "koin-androidx-compose", "group": "io.insert-koin", "name": "koin-androidx-compose", "version": "4.2.2", "config": "implementation"}
+        {
+          "alias": "koin-androidx-compose",
+          "group": "io.insert-koin",
+          "name": "koin-androidx-compose",
+          "version": "4.2.2",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["di", "koin", "architecture", "viewmodel", "依赖注入", "架构"],
+      "tags": [
+        "di",
+        "koin",
+        "architecture",
+        "viewmodel",
+        "依赖注入",
+        "架构"
+      ],
       "summary_zh": "独立开发者最爱：无需繁重注解处理器，编译飞快，一行 koinViewModel() 完成依赖注入。",
       "summary_en": "Lightweight pragmatic Kotlin DI with zero annotation-processing compile tax and koinViewModel().",
-      "snippet_kt": "val vm: HomeViewModel = koinViewModel()"
+      "snippet_kt": "val vm: HomeViewModel = koinViewModel()",
+      "ecosystem": "android"
     },
     {
       "id": "orbit_mvi",
@@ -1067,13 +1983,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "orbit-compose", "group": "org.orbit-mvi", "name": "orbit-compose", "version": "12.0.1", "config": "implementation"}
+        {
+          "alias": "orbit-compose",
+          "group": "org.orbit-mvi",
+          "name": "orbit-compose",
+          "version": "12.0.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["mvi", "udf", "state", "architecture", "状态管理", "架构"],
+      "tags": [
+        "mvi",
+        "udf",
+        "state",
+        "architecture",
+        "状态管理",
+        "架构"
+      ],
       "summary_zh": "优雅分离持久 UiState 与一次性 SideEffect（Toast/导航），杜绝屏幕旋转重复弹窗 Bug。",
       "summary_en": "Clean MVI container separating durable UiState from one-shot SideEffects like toasts and navigation.",
-      "snippet_kt": "viewModel.collectSideEffect { effect -> when (effect) { ... } }"
+      "snippet_kt": "viewModel.collectSideEffect { effect -> when (effect) { ... } }",
+      "ecosystem": "android"
     },
     {
       "id": "circuit",
@@ -1087,13 +2017,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "slack-circuit-foundation", "group": "com.slack.circuit", "name": "circuit-foundation", "version": "0.39.0", "config": "implementation"}
+        {
+          "alias": "slack-circuit-foundation",
+          "group": "com.slack.circuit",
+          "name": "circuit-foundation",
+          "version": "0.39.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["architecture", "udf", "presenter", "navigation", "架构", "松耦合"],
+      "tags": [
+        "architecture",
+        "udf",
+        "presenter",
+        "navigation",
+        "架构",
+        "松耦合"
+      ],
       "summary_zh": "Slack 开源的 Compose-first 架构：用 @Composable Presenter 驱动状态，极易测试且天然跨平台。",
       "summary_en": "Compose-driven Presenter + UI architecture with built-in backstack and effortless unit testability.",
-      "snippet_kt": "@Composable override fun present(): HomeState { ... }"
+      "snippet_kt": "@Composable override fun present(): HomeState { ... }",
+      "ecosystem": "android"
     },
     {
       "id": "molecule",
@@ -1107,13 +2051,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "molecule-runtime", "group": "app.cash.molecule", "name": "molecule-runtime", "version": "2.2.0", "config": "implementation"}
+        {
+          "alias": "molecule-runtime",
+          "group": "app.cash.molecule",
+          "name": "molecule-runtime",
+          "version": "2.2.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["architecture", "flow", "state", "reactive", "状态流", "响应式"],
+      "tags": [
+        "architecture",
+        "flow",
+        "state",
+        "reactive",
+        "状态流",
+        "响应式"
+      ],
       "summary_zh": "告别复杂 Flow combine 地狱：直接用熟悉的 remember / LaunchedEffect 写出丝滑响应式 StateFlow。",
       "summary_en": "Build reactive StateFlow/Flow streams using Jetpack Compose's runtime instead of nested Flow operators.",
-      "snippet_kt": "val models: StateFlow<UiState> = scope.launchMolecule(RecompositionMode.Immediate) { presenter() }"
+      "snippet_kt": "val models: StateFlow<UiState> = scope.launchMolecule(RecompositionMode.Immediate) { presenter() }",
+      "ecosystem": "android"
     },
     {
       "id": "immutable_collections",
@@ -1127,13 +2085,28 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "kotlinx-collections-immutable", "group": "org.jetbrains.kotlinx", "name": "kotlinx-collections-immutable", "version": "0.5.2", "config": "implementation"}
+        {
+          "alias": "kotlinx-collections-immutable",
+          "group": "org.jetbrains.kotlinx",
+          "name": "kotlinx-collections-immutable",
+          "version": "0.5.2",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["performance", "compose", "stability", "immutable", "重组优化", "性能", "微交互"],
+      "tags": [
+        "performance",
+        "compose",
+        "stability",
+        "immutable",
+        "重组优化",
+        "性能",
+        "微交互"
+      ],
       "summary_zh": "把 UiState 里的 List 换成 ImmutableList，Compose 编译器直接判定稳定跳过无谓重组，滑动稳跑 120fps。",
       "summary_en": "Persistent ImmutableList/ImmutableMap ensuring Compose compiler stability and eliminating janky recompositions.",
-      "snippet_kt": "data class FeedState(val items: ImmutableList<Item> = persistentListOf())"
+      "snippet_kt": "data class FeedState(val items: ImmutableList<Item> = persistentListOf())",
+      "ecosystem": "android"
     },
     {
       "id": "ktor_client",
@@ -1147,15 +2120,43 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "ktor-client-okhttp", "group": "io.ktor", "name": "ktor-client-okhttp", "version": "3.4.4", "config": "implementation"},
-        {"alias": "ktor-client-content-negotiation", "group": "io.ktor", "name": "ktor-client-content-negotiation", "version": "3.4.4", "config": "implementation"},
-        {"alias": "ktor-serialization-json", "group": "io.ktor", "name": "ktor-serialization-kotlinx-json", "version": "3.4.4", "config": "implementation"}
+        {
+          "alias": "ktor-client-okhttp",
+          "group": "io.ktor",
+          "name": "ktor-client-okhttp",
+          "version": "3.4.4",
+          "config": "implementation"
+        },
+        {
+          "alias": "ktor-client-content-negotiation",
+          "group": "io.ktor",
+          "name": "ktor-client-content-negotiation",
+          "version": "3.4.4",
+          "config": "implementation"
+        },
+        {
+          "alias": "ktor-serialization-json",
+          "group": "io.ktor",
+          "name": "ktor-serialization-kotlinx-json",
+          "version": "3.4.4",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["network", "http", "sse", "websocket", "ai", "网络", "流式输出", "接口"],
+      "tags": [
+        "network",
+        "http",
+        "sse",
+        "websocket",
+        "ai",
+        "网络",
+        "流式输出",
+        "接口"
+      ],
       "summary_zh": "JetBrains 官方协程网络引擎，原生内置 SSE（Server-Sent Events）与 WebSocket，调用大模型 API 体验极佳。",
       "summary_en": "JetBrains coroutine-first HTTP, WebSocket, and SSE streaming client ideal for AI & modern REST APIs.",
-      "snippet_kt": "val client = HttpClient(OkHttp) { install(ContentNegotiation) { json() } }"
+      "snippet_kt": "val client = HttpClient(OkHttp) { install(ContentNegotiation) { json() } }",
+      "ecosystem": "android"
     },
     {
       "id": "okhttp5",
@@ -1169,13 +2170,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "okhttp", "group": "com.squareup.okhttp3", "name": "okhttp", "version": "5.5.1", "config": "implementation"}
+        {
+          "alias": "okhttp",
+          "group": "com.squareup.okhttp3",
+          "name": "okhttp",
+          "version": "5.5.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["network", "http", "okhttp", "websocket", "网络", "连接池"],
+      "tags": [
+        "network",
+        "http",
+        "okhttp",
+        "websocket",
+        "网络",
+        "连接池"
+      ],
       "summary_zh": "Android 网络层基石 5.x Kotlin 原生重构版，支持连接池复用、透明压缩与拦截器链路。",
       "summary_en": "Square's battle-tested Kotlin-first HTTP/2 & WebSocket engine with connection pooling and interceptors.",
-      "snippet_kt": "val client = OkHttpClient.Builder().build()"
+      "snippet_kt": "val client = OkHttpClient.Builder().build()",
+      "ecosystem": "android"
     },
     {
       "id": "retrofit3",
@@ -1189,17 +2204,37 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "retrofit", "group": "com.squareup.retrofit2", "name": "retrofit", "version": "3.0.0", "config": "implementation"},
-        {"alias": "retrofit-converter-kotlinx-serialization", "group": "com.squareup.retrofit2", "name": "converter-kotlinx-serialization", "version": "3.0.0", "config": "implementation"}
+        {
+          "alias": "retrofit",
+          "group": "com.squareup.retrofit2",
+          "name": "retrofit",
+          "version": "3.0.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "retrofit-converter-kotlinx-serialization",
+          "group": "com.squareup.retrofit2",
+          "name": "converter-kotlinx-serialization",
+          "version": "3.0.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keepattributes Signature,InnerClasses,EnclosingMethod",
         "-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations"
       ],
-      "tags": ["network", "rest", "retrofit", "api", "网络", "接口"],
+      "tags": [
+        "network",
+        "rest",
+        "retrofit",
+        "api",
+        "网络",
+        "接口"
+      ],
       "summary_zh": "经典声明式 HTTP API 框架 3.0 稳定版，配合 kotlinx-serialization 转换器彻底摆脱 Gson R8 崩溃。",
       "summary_en": "Type-safe declarative REST client 3.0 paired with R8-safe kotlinx.serialization converter.",
-      "snippet_kt": "interface ApiService { @GET(\"items\") suspend fun fetchItems(): List<ItemDto> }"
+      "snippet_kt": "interface ApiService { @GET(\"items\") suspend fun fetchItems(): List<ItemDto> }",
+      "ecosystem": "android"
     },
     {
       "id": "kotlinx_serialization",
@@ -1213,7 +2248,13 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "kotlinx-serialization-json", "group": "org.jetbrains.kotlinx", "name": "kotlinx-serialization-json", "version": "1.13.0", "config": "implementation"}
+        {
+          "alias": "kotlinx-serialization-json",
+          "group": "org.jetbrains.kotlinx",
+          "name": "kotlinx-serialization-json",
+          "version": "1.13.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keepattributes *Annotation*, InnerClasses",
@@ -1221,10 +2262,18 @@
         "-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }",
         "-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }"
       ],
-      "tags": ["json", "serialization", "r8", "kmp", "序列化", "数据解析"],
+      "tags": [
+        "json",
+        "serialization",
+        "r8",
+        "kmp",
+        "序列化",
+        "数据解析"
+      ],
       "summary_zh": "编译期生成解析代码、无反射开销、严格尊重 Kotlin 空安全默认值，彻底替代容易在 Release 混淆崩盘的 Gson。",
       "summary_en": "Compile-time, reflection-free JSON serialization respecting Kotlin null-safety and R8 minification.",
-      "snippet_kt": "@Serializable data class Note(val id: Long, val title: String)"
+      "snippet_kt": "@Serializable data class Note(val id: Long, val title: String)",
+      "ecosystem": "android"
     },
     {
       "id": "room",
@@ -1238,14 +2287,35 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "androidx-room-runtime", "group": "androidx.room", "name": "room-runtime", "version": "2.8.5", "config": "implementation"},
-        {"alias": "androidx-room-ktx", "group": "androidx.room", "name": "room-ktx", "version": "2.8.5", "config": "implementation"}
+        {
+          "alias": "androidx-room-runtime",
+          "group": "androidx.room",
+          "name": "room-runtime",
+          "version": "2.8.5",
+          "config": "implementation"
+        },
+        {
+          "alias": "androidx-room-ktx",
+          "group": "androidx.room",
+          "name": "room-ktx",
+          "version": "2.8.5",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["database", "sqlite", "room", "offline", "数据库", "离线存储", "持久化"],
+      "tags": [
+        "database",
+        "sqlite",
+        "room",
+        "offline",
+        "数据库",
+        "离线存储",
+        "持久化"
+      ],
       "summary_zh": "离线优先 App 标配：编译期 SQL 校验 + 响应式 Flow 自动推 UI 更新 + 支持 KSP（严禁再装旧 kapt）。",
       "summary_en": "Compile-time verified SQLite ORM with reactive Flow queries for offline-first Android apps.",
-      "snippet_kt": "@Dao interface NoteDao { @Query(\"SELECT * FROM notes\") fun observeAll(): Flow<List<NoteEntity>> }"
+      "snippet_kt": "@Dao interface NoteDao { @Query(\"SELECT * FROM notes\") fun observeAll(): Flow<List<NoteEntity>> }",
+      "ecosystem": "android"
     },
     {
       "id": "datastore",
@@ -1259,13 +2329,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "androidx-datastore-preferences", "group": "androidx.datastore", "name": "datastore-preferences", "version": "1.3.0", "config": "implementation"}
+        {
+          "alias": "androidx-datastore-preferences",
+          "group": "androidx.datastore",
+          "name": "datastore-preferences",
+          "version": "1.3.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["storage", "preferences", "settings", "offline", "配置存储", "防ANR"],
+      "tags": [
+        "storage",
+        "preferences",
+        "settings",
+        "offline",
+        "配置存储",
+        "防ANR"
+      ],
       "summary_zh": "彻底替代阻塞主线程导致 ANR 的 SharedPreferences，基于协程与 Flow 原子写入用户设置与开关状态。",
       "summary_en": "Coroutine & Flow powered replacement for SharedPreferences eliminating main-thread disk ANRs.",
-      "snippet_kt": "val Context.dataStore by preferencesDataStore(name = \"settings\")"
+      "snippet_kt": "val Context.dataStore by preferencesDataStore(name = \"settings\")",
+      "ecosystem": "android"
     },
     {
       "id": "litert",
@@ -1279,16 +2363,32 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "google-litert", "group": "com.google.ai.edge.litert", "name": "litert", "version": "2.4.0", "config": "implementation"}
+        {
+          "alias": "google-litert",
+          "group": "com.google.ai.edge.litert",
+          "name": "litert",
+          "version": "2.4.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class org.tensorflow.lite.** { *; }",
         "-keep class com.google.ai.edge.litert.** { *; }"
       ],
-      "tags": ["ai", "ml", "on-device", "npu", "tflite", "端侧AI", "机器学习", "离线推理"],
+      "tags": [
+        "ai",
+        "ml",
+        "on-device",
+        "npu",
+        "tflite",
+        "端侧AI",
+        "机器学习",
+        "离线推理"
+      ],
       "summary_zh": "TFLite 继任者，原生 16KB 对齐并支持高通/天玑 NPU 与 GPU 硬件加速，毫秒级运行图像分类/语音/OCR 模型。",
       "summary_en": "Successor to TensorFlow Lite with 16KB alignment and GPU/NPU acceleration for millisecond on-device inference.",
-      "snippet_kt": "// Load .tflite model via CompiledModel / Interpreter with hardware delegate"
+      "snippet_kt": "// Load .tflite model via CompiledModel / Interpreter with hardware delegate",
+      "ecosystem": "android"
     },
     {
       "id": "mediapipe_genai",
@@ -1302,15 +2402,31 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "mediapipe-tasks-genai", "group": "com.google.mediapipe", "name": "tasks-genai", "version": "0.10.35", "config": "implementation"}
+        {
+          "alias": "mediapipe-tasks-genai",
+          "group": "com.google.mediapipe",
+          "name": "tasks-genai",
+          "version": "0.10.35",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class com.google.mediapipe.** { *; }"
       ],
-      "tags": ["ai", "llm", "gemma", "offline", "genai", "本地大模型", "端侧AI", "离线AI"],
+      "tags": [
+        "ai",
+        "llm",
+        "gemma",
+        "offline",
+        "genai",
+        "本地大模型",
+        "端侧AI",
+        "离线AI"
+      ],
       "summary_zh": "让 Gemma / Qwen 等端侧小参数模型直接在手机 GPU 上完全离线流式生成，零云端延迟零隐私外泄。",
       "summary_en": "Run Gemma and on-device LLMs completely offline on Android GPUs with token streaming.",
-      "snippet_kt": "val llm = LlmInference.createFromOptions(context, LlmInferenceOptions.builder().setModelPath(path).build())"
+      "snippet_kt": "val llm = LlmInference.createFromOptions(context, LlmInferenceOptions.builder().setModelPath(path).build())",
+      "ecosystem": "android"
     },
     {
       "id": "maplibre",
@@ -1324,15 +2440,31 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "maplibre-android", "group": "org.maplibre.gl", "name": "android-sdk", "version": "13.8.0", "config": "implementation"}
+        {
+          "alias": "maplibre-android",
+          "group": "org.maplibre.gl",
+          "name": "android-sdk",
+          "version": "13.8.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [
         "-keep class org.maplibre.android.** { *; }"
       ],
-      "tags": ["map", "gis", "vulkan", "gps", "offline", "地图", "轨迹", "导航"],
+      "tags": [
+        "map",
+        "gis",
+        "vulkan",
+        "gps",
+        "offline",
+        "地图",
+        "轨迹",
+        "导航"
+      ],
       "summary_zh": "完全开源无商业账单陷阱的 Vulkan 硬件加速矢量地图，支持离线瓦片、运动轨迹绘制与自定义风格。",
       "summary_en": "Open-source Vulkan-accelerated vector map SDK with offline tiles and custom styling (no commercial lock-in).",
-      "snippet_kt": "MapLibre.getInstance(context) // host MapView inside Compose AndroidView"
+      "snippet_kt": "MapLibre.getInstance(context) // host MapView inside Compose AndroidView",
+      "ecosystem": "android"
     },
     {
       "id": "biometric",
@@ -1346,13 +2478,29 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-biometric", "group": "androidx.biometric", "name": "biometric", "version": "1.4.0", "config": "implementation"}
+        {
+          "alias": "androidx-biometric",
+          "group": "androidx.biometric",
+          "name": "biometric",
+          "version": "1.4.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["security", "biometric", "fingerprint", "face", "auth", "指纹", "人脸", "隐私锁"],
+      "tags": [
+        "security",
+        "biometric",
+        "fingerprint",
+        "face",
+        "auth",
+        "指纹",
+        "人脸",
+        "隐私锁"
+      ],
       "summary_zh": "给日记、密码箱、记账本快速接入系统原生指纹/人脸/锁屏密码二次验证。",
       "summary_en": "Official fingerprint, face, and device-credential authentication prompt for privacy-sensitive apps.",
-      "snippet_kt": "BiometricPrompt(activity, executor, callback).authenticate(promptInfo)"
+      "snippet_kt": "BiometricPrompt(activity, executor, callback).authenticate(promptInfo)",
+      "ecosystem": "android"
     },
     {
       "id": "workmanager",
@@ -1366,13 +2514,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-work-runtime-ktx", "group": "androidx.work", "name": "work-runtime-ktx", "version": "2.12.0", "config": "implementation"}
+        {
+          "alias": "androidx-work-runtime-ktx",
+          "group": "androidx.work",
+          "name": "work-runtime-ktx",
+          "version": "2.12.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["background", "worker", "sync", "reminder", "后台任务", "定时提醒", "同步"],
+      "tags": [
+        "background",
+        "worker",
+        "sync",
+        "reminder",
+        "后台任务",
+        "定时提醒",
+        "同步"
+      ],
       "summary_zh": "Android 14–17 后台收紧后的官方唯一推荐持久化调度引擎，自动适配省电策略与重启续跑。",
       "summary_en": "Battery-friendly, reboot-persistent background task scheduler compliant with Android 14-17 restrictions.",
-      "snippet_kt": "WorkManager.getInstance(context).enqueueUniqueWork(\"sync\", ExistingWorkPolicy.KEEP, request)"
+      "snippet_kt": "WorkManager.getInstance(context).enqueueUniqueWork(\"sync\", ExistingWorkPolicy.KEEP, request)",
+      "ecosystem": "android"
     },
     {
       "id": "accompanist_permissions",
@@ -1386,13 +2549,27 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "accompanist-permissions", "group": "com.google.accompanist", "name": "accompanist-permissions", "version": "0.37.3", "config": "implementation"}
+        {
+          "alias": "accompanist-permissions",
+          "group": "com.google.accompanist",
+          "name": "accompanist-permissions",
+          "version": "0.37.3",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["permissions", "camera", "microphone", "runtime", "权限", "动态权限"],
+      "tags": [
+        "permissions",
+        "camera",
+        "microphone",
+        "runtime",
+        "权限",
+        "动态权限"
+      ],
       "summary_zh": "优雅封装相机、麦克风、通知等运行时权限与拒权说明引导弹窗，零 Activity 回调样板代码。",
       "summary_en": "Declarative Compose state wrapper for Android runtime permission requests and rationale dialogs.",
-      "snippet_kt": "val micPerm = rememberPermissionState(Manifest.permission.RECORD_AUDIO)"
+      "snippet_kt": "val micPerm = rememberPermissionState(Manifest.permission.RECORD_AUDIO)",
+      "ecosystem": "android"
     },
     {
       "id": "profileinstaller",
@@ -1406,13 +2583,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-profileinstaller", "group": "androidx.profileinstaller", "name": "profileinstaller", "version": "1.4.1", "config": "implementation"}
+        {
+          "alias": "androidx-profileinstaller",
+          "group": "androidx.profileinstaller",
+          "name": "profileinstaller",
+          "version": "1.4.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["performance", "startup", "baseline-profile", "jank", "启动加速", "性能优化", "掉帧"],
+      "tags": [
+        "performance",
+        "startup",
+        "baseline-profile",
+        "jank",
+        "启动加速",
+        "性能优化",
+        "掉帧"
+      ],
       "summary_zh": "在后台预编译 Compose 热点代码，冷启动提速 25–40%，彻底消除首次滑动掉帧卡顿。",
       "summary_en": "Installs Baseline Profiles for AOT compilation, speeding up cold start by 25-40% and removing first-scroll jank.",
-      "snippet_kt": "// Automatically registers ProfileInstallerInitializer via App Startup"
+      "snippet_kt": "// Automatically registers ProfileInstallerInitializer via App Startup",
+      "ecosystem": "android"
     },
     {
       "id": "leakcanary",
@@ -1426,13 +2618,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "leakcanary-android", "group": "com.squareup.leakcanary", "name": "leakcanary-android", "version": "2.14", "config": "debugImplementation"}
+        {
+          "alias": "leakcanary-android",
+          "group": "com.squareup.leakcanary",
+          "name": "leakcanary-android",
+          "version": "2.14",
+          "config": "debugImplementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["debug", "memory", "leak", "qa", "内存泄漏", "调试", "性能"],
+      "tags": [
+        "debug",
+        "memory",
+        "leak",
+        "qa",
+        "内存泄漏",
+        "调试",
+        "性能"
+      ],
       "summary_zh": "仅打入 Debug 包零上线负担：开发期自动揪出泄漏的 Activity、ViewModel、音频句柄与监听器。",
       "summary_en": "Debug-only automatic memory leak detector catching leaked Activities, ViewModels, and media handles.",
-      "snippet_kt": "// Zero code required — auto-installs in debug builds only via debugImplementation"
+      "snippet_kt": "// Zero code required — auto-installs in debug builds only via debugImplementation",
+      "ecosystem": "android"
     },
     {
       "id": "turbine",
@@ -1446,13 +2653,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "turbine", "group": "app.cash.turbine", "name": "turbine", "version": "1.2.1", "config": "testImplementation"}
+        {
+          "alias": "turbine",
+          "group": "app.cash.turbine",
+          "name": "turbine",
+          "version": "1.2.1",
+          "config": "testImplementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["test", "flow", "coroutines", "unit-test", "单元测试", "质量"],
+      "tags": [
+        "test",
+        "flow",
+        "coroutines",
+        "unit-test",
+        "单元测试",
+        "质量"
+      ],
       "summary_zh": "几行代码精准断言 ViewModel 的 StateFlow / SharedFlow 状态流转，彻底告别脆弱假单测。",
       "summary_en": "Small, ergonomic testing library for asserting Kotlin Flow and StateFlow emissions cleanly.",
-      "snippet_kt": "viewModel.uiState.test { assertEquals(0, awaitItem().count); cancelAndIgnoreRemainingEvents() }"
+      "snippet_kt": "viewModel.uiState.test { assertEquals(0, awaitItem().count); cancelAndIgnoreRemainingEvents() }",
+      "ecosystem": "android"
     },
     {
       "id": "compose_animation_graphics",
@@ -1466,13 +2687,28 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "androidx-compose-animation-graphics", "group": "androidx.compose.animation", "name": "animation-graphics", "version": "", "config": "implementation"}
+        {
+          "alias": "androidx-compose-animation-graphics",
+          "group": "androidx.compose.animation",
+          "name": "animation-graphics",
+          "version": "",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["animation", "icon", "avd", "micro", "矢量图标", "微动效", "切换动画"],
+      "tags": [
+        "animation",
+        "icon",
+        "avd",
+        "micro",
+        "矢量图标",
+        "微动效",
+        "切换动画"
+      ],
       "summary_zh": "跟随 Compose BOM 管理的官方 AnimatedVectorDrawable 引擎：播放/暂停、收藏心形、底部 Tab 图标变形丝滑零依赖。",
       "summary_en": "BOM-managed AnimatedVectorDrawable engine for crisp play/pause, bookmark, and tab-bar icon morphs.",
-      "snippet_kt": "val painter = rememberAnimatedVectorPainter(AnimatedImageVector.animatedVectorResource(R.drawable.avd_play_pause), atEnd)"
+      "snippet_kt": "val painter = rememberAnimatedVectorPainter(AnimatedImageVector.animatedVectorResource(R.drawable.avd_play_pause), atEnd)",
+      "ecosystem": "android"
     },
     {
       "id": "material_icons_extended",
@@ -1486,13 +2722,27 @@
       "page_16kb_safe": true,
       "kmp_ready": true,
       "artifacts": [
-        {"alias": "androidx-material-icons-extended", "group": "androidx.compose.material", "name": "material-icons-extended", "version": "", "config": "implementation"}
+        {
+          "alias": "androidx-material-icons-extended",
+          "group": "androidx.compose.material",
+          "name": "material-icons-extended",
+          "version": "",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["ui", "icons", "material", "vector", "图标", "矢量"],
+      "tags": [
+        "ui",
+        "icons",
+        "material",
+        "vector",
+        "图标",
+        "矢量"
+      ],
       "summary_zh": "跟随 Compose BOM 的 Google 官方 2,000+ Rounded / Outlined / Filled 全套图标（Release 模式下由 R8 自动裁剪未用图标）。",
       "summary_en": "BOM-managed full Material icon set (2,000+ Rounded/Outlined/Filled vectors; auto-shrunk by R8 in release).",
-      "snippet_kt": "Icon(Icons.Rounded.GraphicEq, contentDescription = \"Equalizer\")"
+      "snippet_kt": "Icon(Icons.Rounded.GraphicEq, contentDescription = \"Equalizer\")",
+      "ecosystem": "android"
     },
     {
       "id": "media3_effect",
@@ -1506,13 +2756,29 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "media3-effect", "group": "androidx.media3", "name": "media3-effect", "version": "1.11.1", "config": "implementation"}
+        {
+          "alias": "media3-effect",
+          "group": "androidx.media3",
+          "name": "media3-effect",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "video", "fx", "filter", "equalizer", "音频特效", "滤镜", "均衡器"],
+      "tags": [
+        "audio",
+        "video",
+        "fx",
+        "filter",
+        "equalizer",
+        "音频特效",
+        "滤镜",
+        "均衡器"
+      ],
       "summary_zh": "配合 Media3 ExoPlayer/Transformer 实现实时 GLSL 视频滤镜、音频增益均衡与多轨混音特效。",
       "summary_en": "Real-time GLSL video filters and audio processor chains for Media3 ExoPlayer and Transformer.",
-      "snippet_kt": "// Attach GlEffect or AudioProcessor instances to Media3 Effects pipeline"
+      "snippet_kt": "// Attach GlEffect or AudioProcessor instances to Media3 Effects pipeline",
+      "ecosystem": "android"
     },
     {
       "id": "media3_hls",
@@ -1526,13 +2792,30 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "media3-exoplayer-hls", "group": "androidx.media3", "name": "media3-exoplayer-hls", "version": "1.11.1", "config": "implementation"}
+        {
+          "alias": "media3-exoplayer-hls",
+          "group": "androidx.media3",
+          "name": "media3-exoplayer-hls",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["audio", "video", "hls", "stream", "radio", "podcast", "直播", "流媒体", "音频"],
+      "tags": [
+        "audio",
+        "video",
+        "hls",
+        "stream",
+        "radio",
+        "podcast",
+        "直播",
+        "流媒体",
+        "音频"
+      ],
       "summary_zh": "一键为 ExoPlayer 补齐 `.m3u8` 网络电台、有声书与自适应码率音视频流支持。",
       "summary_en": "Adds adaptive-bitrate HLS (.m3u8) live radio, podcast, and video streaming support to Media3 ExoPlayer.",
-      "snippet_kt": "player.setMediaItem(MediaItem.fromUri(\"https://example.com/live/stream.m3u8\"))"
+      "snippet_kt": "player.setMediaItem(MediaItem.fromUri(\"https://example.com/live/stream.m3u8\"))",
+      "ecosystem": "android"
     },
     {
       "id": "mlkit_barcode",
@@ -1546,13 +2829,1481 @@
       "page_16kb_safe": true,
       "kmp_ready": false,
       "artifacts": [
-        {"alias": "mlkit-barcode-scanning", "group": "com.google.mlkit", "name": "barcode-scanning", "version": "17.3.0", "config": "implementation"}
+        {
+          "alias": "mlkit-barcode-scanning",
+          "group": "com.google.mlkit",
+          "name": "barcode-scanning",
+          "version": "17.3.0",
+          "config": "implementation"
+        }
       ],
       "proguard_rules": [],
-      "tags": ["vision", "barcode", "qr", "camera", "mlkit", "条形码", "二维码", "识别"],
+      "tags": [
+        "vision",
+        "barcode",
+        "qr",
+        "camera",
+        "mlkit",
+        "条形码",
+        "二维码",
+        "识别"
+      ],
       "summary_zh": "直接挂载到 CameraX ImageAnalysis 帧流上，毫秒级连续识别二维码、商品条码与快递单号。",
       "summary_en": "Real-time bundled barcode & QR scanner designed to attach directly to CameraX ImageAnalysis streams.",
-      "snippet_kt": "val scanner = BarcodeScanning.getClient()"
+      "snippet_kt": "val scanner = BarcodeScanning.getClient()",
+      "ecosystem": "android"
+    },
+    {
+      "id": "sceneview",
+      "name": "SceneView 3D (Compose)",
+      "zh_name": "SceneView 声明式 3D 模型渲染",
+      "category": "spatial_3d",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/SceneView/sceneview-android",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "sceneview-3d",
+          "group": "io.github.sceneview",
+          "name": "sceneview",
+          "version": "4.76.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "3d",
+        "gltf",
+        "glb",
+        "ar",
+        "model",
+        "spatial",
+        "渲染",
+        "模型"
+      ],
+      "summary_zh": "几行 Compose 代码加载 glTF/GLB 3D 硬件级 PBR 模型，支持手势旋转缩放与环境光贴图。",
+      "summary_en": "Declarative Compose 3D glTF/GLB model viewer powered by Google Filament PBR.",
+      "snippet_kt": "Scene(modifier = Modifier.fillMaxSize(), engine = rememberEngine(), childNodes = nodes)"
+    },
+    {
+      "id": "google_filament",
+      "name": "Google Filament PBR Engine",
+      "zh_name": "Google Filament 物理级 3D 渲染内核",
+      "category": "spatial_3d",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/google/filament",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "google-filament",
+          "group": "com.google.android.filament",
+          "name": "filament-android",
+          "version": "1.81.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "3d",
+        "pbr",
+        "vulkan",
+        "opengl",
+        "engine",
+        "3D引擎",
+        "着色器"
+      ],
+      "summary_zh": "Google 开源轻量移动端 PBR 3D 引擎（Vulkan/OpenGL ES），包体极小、画质逼真。",
+      "summary_en": "Lightweight physically-based real-time 3D rendering engine for Android (Vulkan/GLES).",
+      "snippet_kt": "val engine = Engine.create()"
+    },
+    {
+      "id": "sqldelight",
+      "name": "Cash App SQLDelight",
+      "zh_name": "SQLDelight 类型安全跨平台 SQL 数据库",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/sqldelight/sqldelight",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "sqldelight-runtime",
+          "group": "app.cash.sqldelight",
+          "name": "runtime",
+          "version": "2.4.1",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "sql",
+        "database",
+        "offline",
+        "跨平台",
+        "数据库"
+      ],
+      "summary_zh": "直接写标准 `.sq` SQL 生成强类型 Kotlin API，Android/iOS/Desktop 共用一套离线数据库层。",
+      "summary_en": "Generates typesafe Kotlin APIs directly from SQL statements across Android, iOS, and Desktop.",
+      "snippet_kt": "val queries = database.noteQueries.selectAll().asFlow()"
+    },
+    {
+      "id": "multiplatform_settings",
+      "name": "Multiplatform Settings",
+      "zh_name": "KMP 跨平台轻量键值存储",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/russhwolf/multiplatform-settings",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "multiplatform-settings",
+          "group": "com.russhwolf",
+          "name": "multiplatform-settings",
+          "version": "1.3.0",
+          "config": "implementation"
+        },
+        {
+          "alias": "multiplatform-settings-coroutines",
+          "group": "com.russhwolf",
+          "name": "multiplatform-settings-coroutines",
+          "version": "1.3.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "settings",
+        "preferences",
+        "storage",
+        "跨平台",
+        "配置"
+      ],
+      "summary_zh": "自动桥接 Android SharedPreferences/DataStore 与 iOS NSUserDefaults，一份代码管双端设置。",
+      "summary_en": "Unified key-value settings API bridging Android DataStore/Prefs and iOS NSUserDefaults.",
+      "snippet_kt": "val settings: Settings = Settings(); settings.putBoolean(\"dark_mode\", true)"
+    },
+    {
+      "id": "kermit_logger",
+      "name": "Touchlab Kermit",
+      "zh_name": "Kermit 跨平台结构化日志",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/touchlab/Kermit",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "touchlab-kermit",
+          "group": "co.touchlab",
+          "name": "kermit",
+          "version": "2.2.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "logging",
+        "debug",
+        "crashlytics",
+        "日志",
+        "跨平台"
+      ],
+      "summary_zh": "KMP 生态首选日志库，自动对接 Android Logcat、iOS OSLog 与远程崩溃上报器。",
+      "summary_en": "Kotlin Multiplatform structured logging library bridging Logcat, OSLog, and crash reporters.",
+      "snippet_kt": "Logger.i(\"HomeVM\") { \"Loaded items cleanly\" }"
+    },
+    {
+      "id": "moko_resources",
+      "name": "MOKO Resources",
+      "zh_name": "MOKO 跨平台统一多语言与字体资源",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/icerockdev/moko-resources",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "moko-resources",
+          "group": "dev.icerock.moko",
+          "name": "resources",
+          "version": "0.27.1",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "resources",
+        "i18n",
+        "fonts",
+        "多语言",
+        "资源"
+      ],
+      "summary_zh": "一份共享字符串、复数翻译、字体与音频资源文件同时生成 Android 与 iOS 强类型引用。",
+      "summary_en": "Shared localized strings, fonts, images, and raw assets compiled cleanly for Android & iOS.",
+      "snippet_kt": "val title = stringResource(MR.strings.app_title)"
+    },
+    {
+      "id": "decompose",
+      "name": "Decompose Navigation & Lifecycle",
+      "zh_name": "Decompose 跨平台组件树路由架构",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/arkivanov/Decompose",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "decompose-core",
+          "group": "com.arkivanov.decompose",
+          "name": "decompose",
+          "version": "3.6.2",
+          "config": "implementation"
+        },
+        {
+          "alias": "decompose-compose",
+          "group": "com.arkivanov.decompose",
+          "name": "extensions-compose",
+          "version": "3.6.2",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "navigation",
+        "lifecycle",
+        "architecture",
+        "跨平台路由",
+        "组件树"
+      ],
+      "summary_zh": "自带预测性返回手势过渡动画、状态保存与生命周期管理的 KMP 旗舰路由与组件架构。",
+      "summary_en": "KMP lifecycle-aware component architecture with predictive back animations and saved state.",
+      "snippet_kt": "Children(stack = component.stack, animation = stackAnimation(fade() + scale())) { ... }"
+    },
+    {
+      "id": "cupertino_cmp",
+      "name": "Compose Cupertino (Adaptive iOS UI)",
+      "zh_name": "Compose 版高保真 iOS Cupertino 质感控件",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/robinpcrd/compose-cupertino",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "cupertino-core",
+          "group": "io.github.robinpcrd",
+          "name": "cupertino-core",
+          "version": "3.0.3",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "ui",
+        "ios",
+        "cupertino",
+        "apple",
+        "苹果风",
+        "仿iOS"
+      ],
+      "summary_zh": "用纯 Compose 画出原汁原味的 iOS 开关、导航栏、滚轮弹窗与自适应双端皮肤。",
+      "summary_en": "Native-feeling iOS Cupertino widgets and adaptive themes written in pure Compose Multiplatform.",
+      "snippet_kt": "CupertinoSwitch(checked = enabled, onCheckedChange = onToggle)"
+    },
+    {
+      "id": "kotlinx_datetime",
+      "name": "Kotlinx DateTime",
+      "zh_name": "官方跨平台日期时间与时区库",
+      "category": "kmp_shared",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/Kotlin/kotlinx-datetime",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": true,
+      "artifacts": [
+        {
+          "alias": "kotlinx-datetime",
+          "group": "org.jetbrains.kotlinx",
+          "name": "kotlinx-datetime",
+          "version": "0.8.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "kmp",
+        "date",
+        "time",
+        "timezone",
+        "日期",
+        "时间"
+      ],
+      "summary_zh": "彻底规避老机型 `java.time` desugaring 崩溃的官方跨平台时钟与日历运算库。",
+      "summary_en": "Official multiplatform date, time, and timezone API avoiding legacy Android desugaring pitfalls.",
+      "snippet_kt": "val today = Clock.System.todayIn(TimeZone.currentSystemDefault())"
+    },
+    {
+      "id": "google_tink",
+      "name": "Google Tink Crypto",
+      "zh_name": "Google Tink 零踩坑端到端加密库",
+      "category": "security_obs",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/tink-crypto/tink-java",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "google-tink-android",
+          "group": "com.google.crypto.tink",
+          "name": "tink-android",
+          "version": "1.23.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "security",
+        "crypto",
+        "encryption",
+        "aead",
+        "keystore",
+        "加密",
+        "安全"
+      ],
+      "summary_zh": "取代已废弃 EncryptedSharedPreferences 的官方现代加密库，内置 Android Keystore 托管 AES-GCM。",
+      "summary_en": "Google's misuse-resistant AEAD encryption with Android Keystore backing (replaces deprecated EncryptedSharedPreferences).",
+      "snippet_kt": "val aead = AndroidKeysetManager.Builder().build().keysetHandle.getPrimitive(Aead::class.java)"
+    },
+    {
+      "id": "androidx_credentials",
+      "name": "AndroidX Credentials (Passkey)",
+      "zh_name": "官方 Passkey 无密码与统一凭据登录",
+      "category": "security_obs",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/androidx/androidx",
+      "maven_repo": "google",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "androidx-credentials",
+          "group": "androidx.credentials",
+          "name": "credentials",
+          "version": "1.7.0-alpha03",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "security",
+        "auth",
+        "passkey",
+        "login",
+        "登录",
+        "无密码"
+      ],
+      "summary_zh": "统一接入系统通行密钥（Passkey）、密码管理器与一键登录的标准官方框架。",
+      "summary_en": "Unified Android Credential Manager API for Passkeys, saved passwords, and federated sign-in.",
+      "snippet_kt": "val manager = CredentialManager.create(context)"
+    },
+    {
+      "id": "timber",
+      "name": "Timber Logger",
+      "zh_name": "Timber 轻量可插拔 Android 日志树",
+      "category": "security_obs",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/JakeWharton/timber",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "timber",
+          "group": "com.jakewharton.timber",
+          "name": "timber",
+          "version": "5.0.1",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "logging",
+        "debug",
+        "observability",
+        "日志",
+        "调试"
+      ],
+      "summary_zh": "Debug 自动输出类名行号，Release 自动静音或转发至线上监控，杜绝 Log.d 泄露隐私。",
+      "summary_en": "Extensible Android logger ensuring debug traces never leak PII in production builds.",
+      "snippet_kt": "if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree()); Timber.d(\"Ready\")"
+    },
+    {
+      "id": "sentry_android",
+      "name": "Sentry Android SDK",
+      "zh_name": "Sentry 开源可自托管崩溃/ANR/帧率监控",
+      "category": "security_obs",
+      "ecosystem": "android",
+      "license": "MIT",
+      "github": "https://github.com/getsentry/sentry-java",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "sentry-android",
+          "group": "io.sentry",
+          "name": "sentry-android",
+          "version": "8.67.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [
+        "-keepattributes LineNumberTable,SourceFile"
+      ],
+      "tags": [
+        "crash",
+        "anr",
+        "performance",
+        "monitoring",
+        "observability",
+        "崩溃监控",
+        "掉帧监控"
+      ],
+      "summary_zh": "自动捕捉线上 Crash、ANR、慢帧/冻结帧与 Compose 页面性能（注意放进 PrivacyConsentGate 同意后初始化）。",
+      "summary_en": "Open-source crash, ANR, slow-frame, and Compose tracing SDK (initialize inside PrivacyConsentGate).",
+      "snippet_kt": "PrivacyConsentGate.onUserConsentGranted { SentryAndroid.init(context) { ... } }"
+    },
+    {
+      "id": "rebugger",
+      "name": "Rebugger (Compose Recomposition Debugger)",
+      "zh_name": "Rebugger 一行揪出 Compose 重组元凶",
+      "category": "security_obs",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/theapache64/rebugger",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "rebugger",
+          "group": "io.github.theapache64",
+          "name": "rebugger",
+          "version": "1.0.1",
+          "config": "debugImplementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "performance",
+        "compose",
+        "recomposition",
+        "debug",
+        "重组排查",
+        "性能调试"
+      ],
+      "summary_zh": "开发期零侵入追踪究竟是哪一个状态字段触发了意外重组，解决动画/列表卡顿神器。",
+      "summary_en": "Debug-only tracker that logs exactly which argument changed and triggered a Compose recomposition.",
+      "snippet_kt": "Rebugger(trackMap = mapOf(\"count\" to state.count, \"items\" to state.items))"
+    },
+    {
+      "id": "compose_wheel_picker",
+      "name": "Compose WheelPicker (iOS-Style)",
+      "zh_name": "iOS 风格惯性滚轮选择器",
+      "category": "micro_interaction",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/zj565061763/compose-wheel-picker",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "compose-wheelpicker",
+          "group": "io.github.zj565061763.android",
+          "name": "compose-wheelpicker",
+          "version": "1.0.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "micro",
+        "picker",
+        "wheel",
+        "date",
+        "time",
+        "ios",
+        "滚轮",
+        "选择器",
+        "微交互"
+      ],
+      "summary_zh": "时间/闹钟/吸药提醒/身高体重选择标配：丝滑 3D 透视滚轮 + 居中吸附 + 触觉微滴答。",
+      "summary_en": "Smooth 3D perspective iOS-style vertical wheel picker with magnetic snap and tactile feedback.",
+      "snippet_kt": "FVerticalWheelPicker(count = 60, state = pickerState) { index -> Text(\"$index\") }"
+    },
+    {
+      "id": "emoji2_picker",
+      "name": "AndroidX Emoji2 Picker",
+      "zh_name": "官方全版本现代 Emoji 表情选择器",
+      "category": "ui_design",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/androidx/androidx",
+      "maven_repo": "google",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "androidx-emoji2-picker",
+          "group": "androidx.emoji2",
+          "name": "emoji2-emojipicker",
+          "version": "1.7.0",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "ui",
+        "emoji",
+        "picker",
+        "habit",
+        "icon",
+        "表情",
+        "图标选择"
+      ],
+      "summary_zh": "分类账本、习惯打卡、情绪日记必备的零版权系统级最新 Emoji 选择面板。",
+      "summary_en": "Official backwards-compatible modern Emoji picker for categories, moods, and chat reactions.",
+      "snippet_kt": "// Host EmojiPickerView via AndroidView with setOnEmojiPickedListener"
+    },
+    {
+      "id": "message_bar_compose",
+      "name": "MessageBarCompose",
+      "zh_name": "丝滑弹入式成功/错误消息横幅",
+      "category": "ui_design",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/stevdza-san/MessageBarCompose",
+      "maven_repo": "jitpack",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "message-bar-compose",
+          "group": "com.github.stevdza-san",
+          "name": "MessageBarCompose",
+          "version": "1.0.8",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "ui",
+        "banner",
+        "toast",
+        "error",
+        "message",
+        "提示条",
+        "横幅"
+      ],
+      "summary_zh": "一行包裹页面，自动呈现优雅滑入的成功/异常提示横幅并支持一键复制报错信息。",
+      "summary_en": "Animated slide-in success/error status bar wrapper with optional one-tap error copy.",
+      "snippet_kt": "ContentWithMessageBar(messageBarState = barState) { ScreenBody() }"
+    },
+    {
+      "id": "paging_compose",
+      "name": "AndroidX Paging 3 Compose",
+      "zh_name": "官方百万级数据无缝分页加载",
+      "category": "data_network",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/androidx/androidx",
+      "maven_repo": "google",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "androidx-paging-compose",
+          "group": "androidx.paging",
+          "name": "paging-compose",
+          "version": "3.5.3",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "paging",
+        "list",
+        "infinite-scroll",
+        "room",
+        "分页",
+        "长列表"
+      ],
+      "summary_zh": "无缝对接 Room 与网络流的分页引擎，支持预取、错误重试与自动内存回收。",
+      "summary_en": "Official infinite-scroll paging engine integrating seamlessly with LazyColumn, Room, and Ktor.",
+      "snippet_kt": "val lazyItems = pagerFlow.collectAsLazyPagingItems()"
+    },
+    {
+      "id": "media3_dash",
+      "name": "AndroidX Media3 DASH Streaming",
+      "zh_name": "Media3 MPEG-DASH 自适应音视频流",
+      "category": "audio_media",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/androidx/media",
+      "maven_repo": "google",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "media3-exoplayer-dash",
+          "group": "androidx.media3",
+          "name": "media3-exoplayer-dash",
+          "version": "1.11.1",
+          "config": "implementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "audio",
+        "video",
+        "dash",
+        "streaming",
+        "流媒体",
+        "音频"
+      ],
+      "summary_zh": "为 ExoPlayer 增加 MPEG-DASH 自适应码率流媒体与多音轨无缝切换能力。",
+      "summary_en": "Adds MPEG-DASH adaptive bitrate & multi-audio-track streaming to Media3 ExoPlayer.",
+      "snippet_kt": "player.setMediaItem(MediaItem.fromUri(\"https://example.com/manifest.mpd\"))"
+    },
+    {
+      "id": "paparazzi",
+      "name": "Cash App Paparazzi (JVM Screenshot Tests)",
+      "zh_name": "Paparazzi 零设备 JVM 毫秒级截图回归",
+      "category": "quality_perf",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/cashapp/paparazzi",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "paparazzi-test",
+          "group": "app.cash.paparazzi",
+          "name": "paparazzi",
+          "version": "2.0.0-alpha05.1",
+          "config": "testImplementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "test",
+        "screenshot",
+        "ui-test",
+        "regression",
+        "截图测试",
+        "视觉回归"
+      ],
+      "summary_zh": "无需启动模拟器或插真机，直接在 JVM 单测里毫秒级渲染 Compose 页面并抓出 UI 样式偏移。",
+      "summary_en": "Render Compose screens directly on the JVM without emulators for millisecond visual regression tests.",
+      "snippet_kt": "paparazzi.snapshot { AppTheme { HomeScreen(\"Demo\") } }"
+    },
+    {
+      "id": "roborazzi",
+      "name": "Roborazzi Compose Visual Regression",
+      "zh_name": "Roborazzi Compose 像素级视觉回归测试",
+      "category": "quality_perf",
+      "ecosystem": "android",
+      "license": "Apache-2.0",
+      "github": "https://github.com/takahirom/roborazzi",
+      "maven_repo": "mavenCentral",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "roborazzi-compose",
+          "group": "io.github.takahirom.roborazzi",
+          "name": "roborazzi-compose",
+          "version": "1.81.0",
+          "config": "testImplementation"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "test",
+        "screenshot",
+        "diff",
+        "compose",
+        "视觉回归",
+        "截图对比"
+      ],
+      "summary_zh": "配合 Robolectric 在 CI 中自动捕获 Compose 交互前后截图并输出差异热力图。",
+      "summary_en": "Compose screenshot & interaction visual diff testing inside standard JVM/CI unit tests.",
+      "snippet_kt": "composeRule.onRoot().captureRoboImage()"
+    },
+    {
+      "id": "flutter_animate",
+      "name": "flutter_animate",
+      "zh_name": "Flutter 链式微动画与入场动效库",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/gskinner/flutter_animate",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "flutter_animate",
+          "group": "pub.dev",
+          "name": "flutter_animate",
+          "version": "^4.5.2",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "animation",
+        "motion",
+        "micro",
+        "动画",
+        "微交互"
+      ],
+      "summary_zh": "一行链式 `.animate().fadeIn().scale().shimmer()` 写出丝滑流畅的微交互和入场动画。",
+      "summary_en": "Composable chainable micro-animations, shimmer, blur, shake, and scroll-driven effects for Flutter.",
+      "snippet_kt": "Text('Hello').animate().fadeIn(duration: 300.ms).slideY(begin: 0.2)"
+    },
+    {
+      "id": "flutter_rive",
+      "name": "Rive Flutter",
+      "zh_name": "Rive Flutter 交互式状态机矢量动画",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/rive-app/rive-flutter",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "rive",
+          "group": "pub.dev",
+          "name": "rive",
+          "version": "^0.14.11",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "animation",
+        "rive",
+        "state-machine",
+        "动画",
+        "状态机"
+      ],
+      "summary_zh": "将交互式 Rive 状态机直接嵌入 Impeller 120Hz 渲染管线，响应手势和实时状态输入。",
+      "summary_en": "Real-time interactive state-machine vector animations running smoothly on Flutter Impeller.",
+      "snippet_kt": "RiveAnimation.asset('assets/mascot.riv', stateMachines: ['Idle'])"
+    },
+    {
+      "id": "flutter_lottie",
+      "name": "Lottie Flutter",
+      "zh_name": "Lottie Flutter 矢量动画引擎",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/xvrh/lottie-flutter",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "lottie",
+          "group": "pub.dev",
+          "name": "lottie",
+          "version": "^3.8.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "animation",
+        "lottie",
+        "vector",
+        "矢量动画"
+      ],
+      "summary_zh": "纯 Dart 解析 After Effects JSON / `.lottie` 矢量动画，跨 Android/iOS 零原生桥接损耗。",
+      "summary_en": "Pure-Dart Lottie vector animation renderer for Flutter across Android, iOS, Web, and Desktop.",
+      "snippet_kt": "Lottie.asset('assets/success.json', repeat: false)"
+    },
+    {
+      "id": "flutter_shimmer",
+      "name": "Shimmer (Flutter)",
+      "zh_name": "Flutter 流光骨架屏加载动效",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "BSD-3-Clause",
+      "github": "https://github.com/hnvn/flutter_shimmer",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "shimmer",
+          "group": "pub.dev",
+          "name": "shimmer",
+          "version": "^3.0.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "fx",
+        "shimmer",
+        "skeleton",
+        "骨架屏",
+        "动效"
+      ],
+      "summary_zh": "最轻量的骨架屏扫光动效包裹组件，提升弱网等待体验。",
+      "summary_en": "Lightweight shimmer skeleton loading overlay for Flutter cards and lists.",
+      "snippet_kt": "Shimmer.fromColors(baseColor: Colors.grey.shade300, highlightColor: Colors.white, child: card)"
+    },
+    {
+      "id": "flutter_liquid_glass",
+      "name": "liquid_glass_renderer",
+      "zh_name": "Flutter Impeller 液态玻璃折射动效",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/whynotmake-it/rivership",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "liquid_glass_renderer",
+          "group": "pub.dev",
+          "name": "liquid_glass_renderer",
+          "version": "^0.2.0-dev.4",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "fx",
+        "liquid-glass",
+        "shader",
+        "毛玻璃",
+        "液态玻璃"
+      ],
+      "summary_zh": "基于 Flutter Impeller 片段着色器打造的实时液态玻璃折射、高光与边缘畸变特效。",
+      "summary_en": "Real-time fragment-shader liquid glass refraction and frosted surfaces on Flutter Impeller.",
+      "snippet_kt": "LiquidGlass(shape: LiquidRoundedSuperellipse(borderRadius: Radius.circular(24)), child: navBar)"
+    },
+    {
+      "id": "flutter_haptic_feedback",
+      "name": "haptic_feedback",
+      "zh_name": "Flutter 跨端精细触觉震动微反馈",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/achim-io/haptic_feedback",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "haptic_feedback",
+          "group": "pub.dev",
+          "name": "haptic_feedback",
+          "version": "^0.8.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "micro",
+        "haptics",
+        "tactile",
+        "触觉",
+        "震动",
+        "微交互"
+      ],
+      "summary_zh": "统一封装 Android/iOS 的 success/warning/error/selection/light/rigid 精细线性马达震感。",
+      "summary_en": "Cross-platform semantic tactile haptic feedback presets (success, warning, error, selection, rigid).",
+      "snippet_kt": "await Haptics.vibrate(HapticsType.success);"
+    },
+    {
+      "id": "flutter_vibration",
+      "name": "vibration",
+      "zh_name": "Flutter 自定义波形触觉震动引擎",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/benjaminabel/flutter_vibration",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "vibration",
+          "group": "pub.dev",
+          "name": "vibration",
+          "version": "^3.3.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "micro",
+        "vibration",
+        "haptics",
+        "震动",
+        "马达"
+      ],
+      "summary_zh": "支持自定义毫秒节奏与振幅曲线，适合节拍器、游戏反馈与闹钟提醒。",
+      "summary_en": "Custom duration, pattern, and amplitude vibration control for tactile rhythm and game feedback.",
+      "snippet_kt": "await Vibration.vibrate(pattern: [0, 30, 40, 60], intensities: [0, 128, 0, 255]);"
+    },
+    {
+      "id": "flutter_flame",
+      "name": "Flame 2D Game & Particle Engine",
+      "zh_name": "Flame 2D 游戏与物理粒子动效引擎",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/flame-engine/flame",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "flame",
+          "group": "pub.dev",
+          "name": "flame",
+          "version": "^1.38.2",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "fx",
+        "game",
+        "particles",
+        "physics",
+        "粒子",
+        "物理动效"
+      ],
+      "summary_zh": "除了做 2D 小游戏，还能用来构建高帧率物理粒子背景、互动宠物与趣味动效组件。",
+      "summary_en": "Modular 2D game, physics, and high-FPS particle engine embeddable inside any Flutter widget tree.",
+      "snippet_kt": "GameWidget(game: ParticleSandboxGame())"
+    },
+    {
+      "id": "flutter_just_audio",
+      "name": "just_audio",
+      "zh_name": "just_audio Flutter 旗舰音频播放引擎",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/ryanheise/just_audio",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "just_audio",
+          "group": "pub.dev",
+          "name": "just_audio",
+          "version": "^0.10.5",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "audio",
+        "player",
+        "podcast",
+        "music",
+        "音频",
+        "播放器"
+      ],
+      "summary_zh": "底层对接 Android Media3 ExoPlayer 与 iOS AVPlayer，支持无缝切歌、音频裁剪、变速与直播流。",
+      "summary_en": "Feature-rich Flutter audio player backed by Media3 ExoPlayer and AVPlayer with gapless & HLS.",
+      "snippet_kt": "final player = AudioPlayer(); await player.setAsset('assets/chime.mp3'); await player.play();"
+    },
+    {
+      "id": "flutter_audioplayers",
+      "name": "audioplayers",
+      "zh_name": "audioplayers 多轨并发低延迟微音效引擎",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/bluefireteam/audioplayers",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "audioplayers",
+          "group": "pub.dev",
+          "name": "audioplayers",
+          "version": "^6.2.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "audio",
+        "sfx",
+        "low-latency",
+        "微音效",
+        "音效"
+      ],
+      "summary_zh": "内置 `PlayerMode.lowLatency`（底层走 Android SoundPool），极适合按钮点击音、乐器与游戏音效。",
+      "summary_en": "Concurrent multi-stream audio player with Android SoundPool low-latency mode for UI micro-SFX.",
+      "snippet_kt": "await AudioPlayer().play(AssetSource('sfx/tap.wav'), mode: PlayerMode.lowLatency);"
+    },
+    {
+      "id": "flutter_audio_waveforms",
+      "name": "audio_waveforms",
+      "zh_name": "audio_waveforms 录音与播放双向音频波形",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/SimformSolutionsPvtLtd/audio_waveforms",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "audio_waveforms",
+          "group": "pub.dev",
+          "name": "audio_waveforms",
+          "version": "^2.0.2",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "audio",
+        "waveform",
+        "recorder",
+        "波形",
+        "录音"
+      ],
+      "summary_zh": "支持麦克风实时录音波形跳动 + 音频文件波形解码拖动播放，语音消息/播客开箱即用。",
+      "summary_en": "Real-time recording waveforms and interactive scrubbing playback waveforms for Flutter.",
+      "snippet_kt": "AudioWaveforms(size: Size(300, 60), recorderController: controller)"
+    },
+    {
+      "id": "flutter_shadcn_ui",
+      "name": "shadcn_ui (Flutter)",
+      "zh_name": "Flutter 版高颜值 shadcn/ui 设计系统",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/nank1ro/flutter-shadcn-ui",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "shadcn_ui",
+          "group": "pub.dev",
+          "name": "shadcn_ui",
+          "version": "^0.61.2",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "ui",
+        "design-system",
+        "shadcn",
+        "组件库"
+      ],
+      "summary_zh": "复刻极简克制的 shadcn/ui 现代审美：自带弹窗、Toast、表单、日期选择、命令面板与丝滑暗黑主题。",
+      "summary_en": "Modern minimalist shadcn/ui component kit for Flutter with dialogs, toasts, forms, and themes.",
+      "snippet_kt": "ShadButton(onPressed: onTap, child: const Text('Continue'))"
+    },
+    {
+      "id": "flutter_forui",
+      "name": "Forui (Minimalist Touch UI)",
+      "zh_name": "Forui 极简触控优先 Flutter UI 组件库",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/forus-labs/forui",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "forui",
+          "group": "pub.dev",
+          "name": "forui",
+          "version": "^0.28.1",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "ui",
+        "minimal",
+        "touch",
+        "组件库",
+        "触控"
+      ],
+      "summary_zh": "专为移动端触控手感打磨的极简 UI 套件，内置精致按压态、日历、分组列表与底部导航。",
+      "summary_en": "Minimalist touch-first Flutter widget library featuring refined press states, lists, and sheets.",
+      "snippet_kt": "FScaffold(header: FHeader(title: Text('Home')), content: body)"
+    },
+    {
+      "id": "flutter_flex_color_scheme",
+      "name": "FlexColorScheme 9",
+      "zh_name": "FlexColorScheme 9 专业主题色板引擎",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "BSD-3-Clause",
+      "github": "https://github.com/rydmike/flex_color_scheme",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "flex_color_scheme",
+          "group": "pub.dev",
+          "name": "flex_color_scheme",
+          "version": "^9.0.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "ui",
+        "theme",
+        "color",
+        "主题",
+        "配色"
+      ],
+      "summary_zh": "内置 50+ 设计师调校主题色板，一键开启 Material 3 表面混合与真黑 OLED 暗黑模式。",
+      "summary_en": "50+ designer-tuned Material 3 color schemes with surface blends and true-black OLED dark mode.",
+      "snippet_kt": "theme: FlexThemeData.light(scheme: FlexScheme.shadBlue, useMaterial3: true)"
+    },
+    {
+      "id": "flutter_fl_chart",
+      "name": "fl_chart",
+      "zh_name": "fl_chart 高交互动画图表库",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/imaNNeo/fl_chart",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "fl_chart",
+          "group": "pub.dev",
+          "name": "fl_chart",
+          "version": "^1.3.2",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "charts",
+        "graph",
+        "data",
+        "图表",
+        "统计"
+      ],
+      "summary_zh": "支持折线、柱状、饼图、雷达图与散点图，自带丝滑补间动画与手指按压数据气泡。",
+      "summary_en": "Highly customizable animated line, bar, pie, scatter, and radar charts with touch tooltips.",
+      "snippet_kt": "LineChart(LineChartData(lineBarsData: [LineChartBarData(spots: spots)]))"
+    },
+    {
+      "id": "flutter_cached_network_image",
+      "name": "cached_network_image",
+      "zh_name": "Flutter 磁盘缓存与淡入图片组件",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/Baseflow/flutter_cached_network_image",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "cached_network_image",
+          "group": "pub.dev",
+          "name": "cached_network_image",
+          "version": "^4.1.1",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "image",
+        "cache",
+        "图片",
+        "缓存"
+      ],
+      "summary_zh": "自动磁盘缓存网络图片，搭配 Shimmer 占位与淡入过渡消除闪烁。",
+      "summary_en": "Disk-cached network images with placeholder shimmer and smooth fade-in transitions.",
+      "snippet_kt": "CachedNetworkImage(imageUrl: url, placeholder: (_, __) => shimmerBox)"
+    },
+    {
+      "id": "flutter_riverpod",
+      "name": "flutter_riverpod 3",
+      "zh_name": "Riverpod 3 编译安全状态与依赖管理",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/rrousselGit/riverpod",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "flutter_riverpod",
+          "group": "pub.dev",
+          "name": "flutter_riverpod",
+          "version": "^3.5.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "state",
+        "di",
+        "architecture",
+        "状态管理"
+      ],
+      "summary_zh": "Flutter 2026 官方社区首选状态管理框架 3.x：自动生命周期销毁、离线缓存与零 BuildContext 依赖。",
+      "summary_en": "Compile-safe reactive state & dependency management 3.x with automatic lifecycle disposal.",
+      "snippet_kt": "final countProvider = NotifierProvider<CounterNotifier, int>(CounterNotifier.new);"
+    },
+    {
+      "id": "flutter_go_router",
+      "name": "go_router 18",
+      "zh_name": "go_router 官方声明式深度链接路由",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "BSD-3-Clause",
+      "github": "https://github.com/flutter/packages",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "go_router",
+          "group": "pub.dev",
+          "name": "go_router",
+          "version": "^18.1.0",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "navigation",
+        "routing",
+        "deeplink",
+        "路由",
+        "导航"
+      ],
+      "summary_zh": "Flutter 官方维护的 URL 驱动声明式路由，内置嵌套 Tab 保持状态与登录守卫重定向。",
+      "summary_en": "Official declarative URL & deep-link router with stateful nested tabs and auth guards.",
+      "snippet_kt": "GoRouter(routes: [GoRoute(path: '/', builder: (_, __) => const HomeScreen())])"
+    },
+    {
+      "id": "flutter_dio",
+      "name": "Dio 5",
+      "zh_name": "Dio 5 拦截器与流式下载 HTTP 客户端",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/cfug/dio",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "dio",
+          "group": "pub.dev",
+          "name": "dio",
+          "version": "^5.11.1",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "network",
+        "http",
+        "sse",
+        "网络",
+        "接口"
+      ],
+      "summary_zh": "支持请求取消、断点续传、拦截器刷新 Token 与大模型 SSE 流式响应的 Flutter 网络主力。",
+      "summary_en": "Powerful Flutter HTTP client with interceptors, cancellation, file streaming, and SSE support.",
+      "snippet_kt": "final resp = await Dio().get('https://api.example.com/items');"
+    },
+    {
+      "id": "flutter_drift",
+      "name": "Drift (Reactive SQLite)",
+      "zh_name": "Drift 响应式编译期校验 SQLite 数据库",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "MIT",
+      "github": "https://github.com/simolus3/drift",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "drift",
+          "group": "pub.dev",
+          "name": "drift",
+          "version": "^2.35.4",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "database",
+        "sqlite",
+        "offline",
+        "数据库",
+        "离线"
+      ],
+      "summary_zh": "Flutter 领域的 Room/SQLDelight：纯 Dart 或 SQL 建表，自动输出 Stream 驱动 UI 实时刷新。",
+      "summary_en": "Reactive type-safe SQLite persistence for Flutter with automatic Stream UI updates.",
+      "snippet_kt": "Stream<List<Note>> watchNotes() => select(notes).watch();"
+    },
+    {
+      "id": "flutter_isar",
+      "name": "isar_community",
+      "zh_name": "Isar 超快零样板 NoSQL 离线数据库",
+      "category": "flutter_ecosystem",
+      "ecosystem": "flutter",
+      "license": "Apache-2.0",
+      "github": "https://github.com/isar-community/isar-community",
+      "maven_repo": "pub.dev",
+      "min_sdk": 21,
+      "page_16kb_safe": true,
+      "kmp_ready": false,
+      "artifacts": [
+        {
+          "alias": "isar_community",
+          "group": "pub.dev",
+          "name": "isar_community",
+          "version": "^3.4.1",
+          "config": "pubspec"
+        }
+      ],
+      "proguard_rules": [],
+      "tags": [
+        "flutter",
+        "database",
+        "nosql",
+        "offline",
+        "离线数据库"
+      ],
+      "summary_zh": "活跃维护的 Isar 社区稳定版，支持全文搜索、多条件复合索引与毫秒级十万条读写。",
+      "summary_en": "Actively maintained Isar community fork offering ultra-fast NoSQL queries & full-text search.",
+      "snippet_kt": "final notes = await isar.notes.where().sortByCreatedAtDesc().findAll();"
     }
   ]
 }
