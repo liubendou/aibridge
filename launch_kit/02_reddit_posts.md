@@ -4,7 +4,7 @@
 - 首选：`r/ClaudeAI`、`r/AI_Agents`、`r/LocalLLaMA`、`r/cursor`、`r/androiddev`
 
 ## 标题（直接复制）
-`I built AIBridge: a 27-tool Android MCP server for Claude Code & Cursor that works on unrooted phones, Magisk/KernelSU, AND scales down to 0.14ms Linux 4.4-6.6+ kernel mode (benchmarks + code)`
+`I built AIBridge: a 31-tool Android MCP server for Claude Code & Cursor that works on unrooted phones, Magisk/KernelSU, AND scales down to 0.14ms Linux 4.4-6.6+ kernel mode (benchmarks + code)`
 
 ## 正文（直接复制）
 ```markdown
@@ -12,7 +12,7 @@ Whenever I used Claude Code or Cursor to build and test Android apps on physical
 
 I originally solved this by building a Linux kernel USB gadget bridge on my Xiaomi Mi 6 (`0.14ms` RTT, `8.07ms` frame grab, `0.43ms` CoW rollback). The biggest feedback I knew people would have immediately: *"Cool, but I don't own a Xiaomi Mi 6 and I don't want to compile a kernel just to try it."*
 
-So I rebranded it to **AIBridge v2.1** and rebuilt the architecture into **3 automatic tiers** sharing the exact same **27-tool zero-dependency Python MCP server** (`AIBridgeClient(backend="auto")`):
+So I rebranded it to **AIBridge v3.1** and rebuilt the architecture into **3 automatic tiers** sharing the exact same **31-tool zero-dependency Python MCP server** (`AIBridgeClient(backend="auto")`):
 
 ### 3-Tier Universal Architecture (Android 8–16)
 1. **Tier 3 — Unrooted Retail Phones (Zero Install)**: Any Android 8–16 phone with USB Debugging. On first connection, the host auto-pushes a 16 KB architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`, compiled `-source 8 -target 8` for ARM64/ARM32/x86_64) bound to `127.0.0.1:27183`, giving persistent binary TCP control, direct `InputManager` taps/Bezier swipes/pinch, auto-scaled frame grabs with `since_seq` zero-byte idle dedup, and on-device `4x4` grid visual reflex.
