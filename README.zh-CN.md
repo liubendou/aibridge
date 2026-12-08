@@ -1,6 +1,6 @@
 <div align="center">
   <h1>AIBridge</h1>
-  <p><strong>面向新手与独立开发者的「快速 · 全面 · 准确 · 安全」零踩坑 Android 全流程开源工作台与 30 工具 MCP 服务器：免 sudo 自动配齐 JDK/镜像 + 2 秒生成 100 分规范工程 + 12 项安全防雷 + 真机三层直通验收</strong></p>
+  <p><strong>面向新手与独立开发者的「快速 · 全面 · 准确 · 安全」2026 零踩坑 Android 全流程开源工作台与 31 工具 MCP 服务器：免 sudo JDK 21 + 僵尸 Daemon 清理 + 20 项防雷审计 + 16KB 页对齐 APK/AAB 验包 + 真机三层直通</strong></p>
 
   <p>
     <a href="README.md">English</a> |
@@ -12,11 +12,11 @@
   <img src="./assets/before-after-demo.gif" alt="不用 vs 用了 AIBridge 真机实测对比" width="880">
 </div>
 
-**AIBridge v3.0** 是一个以 **「快速 · 全面 · 准确 · 安全」** 为核心、专为帮开发者（哪怕零基础新手）避开 Android 全链路大坑而打造的开源工作台与 **30 工具 MCP 服务器**：
-- **⚡ 快速**：`aib_env_doctor --auto-fix` 自动检测系统 JDK/`javac` 错配并免 `sudo` 安装完整 Temurin JDK 21、实测阿里云镜像延迟；`aib_project_scaffold` 2 秒生成通过真实 Gradle 9.2 + AGP 9.0.1 实编验证的现代 Material 3 + Edge-to-Edge 工程；
-- **🧭 全面**：内置 [20 大 Android 避坑宝典](./docs/ANDROID_PITFALL_PLAYBOOK.md) 与一键同步 Google 官方 `android/skills`（`jetpack-compose-performance`、`navigation-3`、`edge-to-edge`、`testing-setup`、`anr-audit-and-fix`）；
+**AIBridge v3.1** 是一个以 **「快速 · 全面 · 准确 · 安全」** 为核心、直接击穿 2026 年 Android Bench 2.0 揭示的 9 大 AI 安卓开发痛点而打造的开源工作台与 **31 工具 MCP 服务器**：
+- **⚡ 快速**：`aib_env_doctor --auto-fix` 自动检测系统 JDK/`javac` 错配并免 `sudo` 安装完整 Temurin JDK 21、监控并一键清理僵尸 Gradle/Kotlin Daemon 内存雪崩、实测阿里云镜像延迟；`aib_project_scaffold` 2 秒生成实编通过 **Gradle 9.2 + AGP 9.0.1（内置 Kotlin）+ Material 3 + Edge-to-Edge + `collectAsStateWithLifecycle` + Android 16/17 大屏自适应** 工程；`aib_gradle_build` 带 `error_signature` 防死循环熔断；
+- **🧭 全面**：内置 [2026 生产级 9 大痛点避坑宝典](./docs/ANDROID_PITFALL_PLAYBOOK.md)、合规延迟初始化模板 `PrivacyConsentGate.kt` 与一键同步 Google 官方 `android/skills`（`jetpack-compose-performance`、`navigation-3`、`edge-to-edge`、`testing-setup`、`anr-audit-and-fix`）；
 - **🎯 准确**：通过 **Indie-4 流程**强制先访谈 6 问 → 确认 1 页 `APP_SPEC.md` 再动工，并用 `aib_gradle_build` + `aib_ui_tree` + `aib_frame_grab` + `aib_logcat_tail` 在真机闭环核验；
-- **🛡️ 安全**：`aib_security_audit` 12 项上线防雷静态扫描（拦截硬编码密钥、签名 keystore 泄露、明文 HTTP、越权导出组件、SSL 绕过、WebView 注入、Android 14–16 前台服务闪退、R8 遗漏），且三层真机驱动自动适配：
+- **🛡️ 安全**：`aib_security_audit` **20 项上线防雷静态扫描**（覆盖密钥/keystore、明文 HTTP、导出组件、SSL/WebView、`GlobalScope`/误吞 `CancellationException`、`collectAsState` 后台泄漏、Android 16/17 锁屏方向与反射禁用、Nav2/Nav3 混用、国内隐私前置初始化红线、R8 keep 遗漏与假 Mock 单测）+ **`aib_apk_audit` 纯 Python ELF64 16KB 内存页对齐验包**，且三层真机驱动自动适配：
 - **免 Root 任意零售安卓 8–16 手机（Tier 3）**：无需刷机，首次连接自动推送架构无关的 16 KB 通用引擎 `aibridge_agent.jar`；
 - **已 Root 的 99% 安卓 8–16 手机（Tier 2）**：高通骁龙 / 联发科天玑 / 谷歌 Tensor / 三星 Exynos 全通吃，在 Magisk / KernelSU / SukiSU / APatch 直接刷入通用模块 `aibridge-universal-module.zip`，零内核编译解锁 `/proc/<pid>/mem` 读写与内存快照；
 - **已解锁内核源码的 Linux 4.4–6.6+ 手机（Tier 1）**：通过通用补丁器 `scripts/patch_any_kernel.py`（兼容老架构 MDSS 与现代 GKI DRM/KMS，已去除分辨率与核心数硬编码）一键移植至 EL1 内核态。在小米 6（`sagit` / Android 15）实机测得控制 RTT **`0.14 ms`**（降低 99.5%）、抓屏 **`8.07 ms`**（未变帧 `0.21 ms / 0 字节`）、`0.43 ms` CoW 进程回滚、单进程时间冻结与 Binder UTF-16 接口名直解。原生兼容 **Claude Code**、**Claude Desktop**、**Cursor**、**Codex**、**Windsurf**、**Antigravity**、**Cline** 与 **OpenClaw**。

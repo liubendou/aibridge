@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aibridge"
-version = "3.0.0"
-description = "Zero-pitfall Android indie dev studio & 30-tool MCP server (Fast · Comprehensive · Accurate · Safe): auto JDK/SDK doctor, 100/100 Compose+M3 scaffolder, 12-point security auditor, Indie-4 flow, and 3-tier Android 8-16 bridge."
+version = "3.1.0"
+description = "Zero-pitfall 2026 Android indie dev studio & 31-tool MCP server (Fast · Comprehensive · Accurate · Safe): zero-sudo JDK 21 + daemon RAM guard, Compose+M3+Android 16/17 scaffolder, 20-point auditor, 16KB ELF APK/AAB checker, Indie-4 flow, and 3-tier Android 8-16 bridge."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT AND GPL-2.0-only" }

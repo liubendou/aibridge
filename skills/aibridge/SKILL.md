@@ -1,11 +1,11 @@
 ---
 name: aibridge
-description: Zero-pitfall Android indie dev studio & 3-tier universal device bridge (30-tool MCP server): auto-fixes JDK/SDK env, scaffolds 100/100 audited Compose+M3 apps, runs 12-point security/pitfall audits, builds APKs, and drives any Android 8-16 phone (Unrooted DEX, Magisk/KernelSU/APatch, or Linux 4.4-6.6+ EL1 Kernel USB).
+description: Zero-pitfall 2026 Android indie dev studio & 3-tier universal device bridge (31-tool MCP server): auto-fixes JDK 21/Gradle daemon pile-up, scaffolds 100/100 Android 16/17 Compose+M3 apps, runs 20-point security/concurrency/privacy audits + 16KB ELF APK/AAB checks, builds APKs, and drives any Android 8-16 phone.
 ---
 
 # AIBridge Skill
 
-`AIBridge` gives AI coding agents (Claude Code, Cursor, Codex, Windsurf, Antigravity, Cline, OpenClaw) a unified **30-tool MCP interface** built around **Fast · Comprehensive · Accurate · Safe** Android development, combining zero-pitfall environment/scaffolding/security guardrails with build/QA tools and **3-tier universal Android 8–16 device control**:
+`AIBridge` gives AI coding agents (Claude Code, Cursor, Codex, Windsurf, Antigravity, Cline, OpenClaw) a unified **31-tool MCP interface** built around **Fast · Comprehensive · Accurate · Safe** 2026 Android development:
 
 | Tier | Target Phones | Setup Required | Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -34,16 +34,16 @@ python3 host/aibridge_muxd.py &
 python3 benchmarks/run_vs_adb_benchmark.py --json --yes
 ```
 
-## MCP Registration (30 Tools)
+## MCP Registration (31 Tools)
 
 ```bash
 pip install -e .
 claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
-Exposed tools (`serverInfo.name = "aibridge"`, `v3.0.0`):
-- **Zero-Pitfall Starter & Security Guardrails (3)**: `aib_env_doctor` (zero-sudo JDK 21 auto-fix + mirror probe), `aib_project_scaffold` (2s Golden Matrix Compose+M3+Edge-to-Edge app), `aib_security_audit` (12-point security & Android 14–16 crash audit)
-- **Android Build & QA Loop (5)**: `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
+Exposed tools (`serverInfo.name = "aibridge"`, `v3.1.0`):
+- **Zero-Pitfall Starter, Security & 16KB Binary Guardrails (4)**: `aib_env_doctor` (zero-sudo JDK 21 + zombie daemon cleaner + mirror probe), `aib_project_scaffold` (2s Android 16/17 Compose+M3+lifecycle Flow+PrivacyGate app), `aib_security_audit` (20-point security/concurrency/privacy/Android 14–17 audit), `aib_apk_audit` (pure-Python 16KB ELF64 page-alignment & APK/AAB asset scanner)
+- **Android Build & QA Loop (5)**: `aib_gradle_build` (with `error_signature` loop breaker + daemon RAM telemetry), `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`
 - **System & Display (2)**: `aib_sysinfo`, `aib_display_set_size`
 - **Input & Gestures (3)**: `aib_tap`, `aib_gesture_swipe`, `aib_gesture_pinch`
 - **Vision & Async Visual Reflex (5)**: `aib_frame_grab`, `aib_reflex_capture_template`, `aib_reflex_arm`, `aib_reflex_status`, `aib_wait_async_event`

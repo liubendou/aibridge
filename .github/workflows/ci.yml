@@ -25,10 +25,10 @@ jobs:
           print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
           EOF
           python3 scripts/build_universal_module.py
-      - name: Verify 30-Tool MCP Handshake, Zero-Pitfall Scaffolder & 12-Point Security Auditor
+      - name: Verify 31-Tool MCP, Zero-Pitfall Scaffolder, 20-Point Auditor & 16KB ELF Checker
         run: |
           python3 - <<'EOF'
-          import json, os, subprocess, sys, tempfile
+          import json, os, struct, subprocess, sys, tempfile, zipfile
           sys.path.insert(0, "host")
           import aibridge_mcp
 
@@ -36,23 +36,39 @@ jobs:
           nodes = aibridge_mcp.parse_ui_tree_xml(xml, interactive_only=True)
           assert len(nodes) == 1 and nodes[0]["center"] == [60, 50], nodes
 
+          def make_elf64(align):
+              eh = bytearray(64); eh[0:4] = b"\x7fELF"; eh[4] = 2; eh[5] = 1
+              struct.pack_into("<Q", eh, 32, 64); struct.pack_into("<HH", eh, 54, 56, 1)
+              ph = bytearray(56); struct.pack_into("<I", ph, 0, 1); struct.pack_into("<Q", ph, 48, align)
+              return bytes(eh + ph)
+
           with tempfile.TemporaryDirectory() as tmp:
               app_dir = os.path.join(tmp, "DemoApp")
+              bad_apk = os.path.join(tmp, "bad4k.apk")
+              good_apk = os.path.join(tmp, "good16k.apk")
+              with zipfile.ZipFile(bad_apk, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  zf.writestr("lib/arm64-v8a/libold.so", make_elf64(4096))
+              with zipfile.ZipFile(good_apk, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  zf.writestr("lib/arm64-v8a/libnew.so", make_elf64(16384))
+
               p = subprocess.Popen([sys.executable, "host/aibridge_mcp.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize"}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aib_env_doctor", "arguments": {"skip_network": True}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aib_project_scaffold", "arguments": {"app_name": "CiDemo", "package_name": "com.aibridge.cidemo", "out_dir": app_dir, "bootstrap_wrapper": False}}}) + "\n")
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "aib_security_audit", "arguments": {"project_dir": app_dir}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "aib_apk_audit", "arguments": {"artifact_path": bad_apk}}}) + "\n")
+              p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "aib_apk_audit", "arguments": {"artifact_path": good_apk}}}) + "\n")
               p.stdin.close()
               lines = [json.loads(line) for line in p.stdout if line.strip()]
-              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.0.0"}, lines[0]
-              assert len(lines[1]["result"]["tools"]) == 30, len(lines[1]["result"]["tools"])
-              scaf = json.loads(lines[3]["result"]["content"][0]["text"])
-              assert scaf["ok"] is True, scaf
+              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.1.0"}, lines[0]
+              assert len(lines[1]["result"]["tools"]) == 31, len(lines[1]["result"]["tools"])
+              assert json.loads(lines[3]["result"]["content"][0]["text"])["ok"] is True
               sec = json.loads(lines[4]["result"]["content"][0]["text"])
               assert sec["ok"] is True and sec["score"] == 100, sec
-          print("Verified 30 AIBridge MCP tools + env doctor + scaffold + 100/100 security audit cleanly.")
+              assert json.loads(lines[5]["result"]["content"][0]["text"])["all_16kb_aligned"] is False
+              assert json.loads(lines[6]["result"]["content"][0]["text"])["all_16kb_aligned"] is True
+          print("Verified 31 AIBridge MCP tools + 20-point auditor + 16KB ELF64 checker cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |

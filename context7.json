@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "AIBridge",
-  "description": "Zero-pitfall Android indie dev studio & 30-tool MCP server (Fast · Comprehensive · Accurate · Safe): zero-sudo JDK 21 env doctor, Compose+M3+Edge-to-Edge scaffolder, 12-point security auditor, Indie-4 spec-first workflow, and 3-tier Android 8-16 hardware bridge.",
+  "description": "Zero-pitfall Android indie dev studio & 31-tool MCP server (Fast · Comprehensive · Accurate · Safe): zero-sudo JDK 21 env doctor, Compose+M3+Edge-to-Edge scaffolder, 20-point security auditor, Indie-4 spec-first workflow, and 3-tier Android 8-16 hardware bridge.",
   "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates", "docs"],
   "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump", "dist"],
   "excludeFiles": [],

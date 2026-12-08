@@ -1,9 +1,30 @@
 #!/usr/bin/env python3
 """
-aib_security_audit.py - 12-Point Android Zero-Pitfall & Security Static Auditor for AIBridge (v3.0)
-Scans any Android project for hardcoded secrets, keystore leaks, cleartext traffic, exported
-components, SSL bypass, WebView injection, Android 14-16 foregroundServiceType crashes,
-Android 15-16 Edge-to-Edge omissions, R8/ProGuard misconfiguration, and AGP 9 Kotlin conflicts.
+aib_security_audit.py - 20-Point 2026 Android Production, Security & Pitfall Auditor (AIBridge v3.1)
+Catches the exact real-world AI Android development failure modes highlighted by Android Bench 2.0
+and 2026 Android 15/16/17 + China/Play Store compliance:
+  [Security & Store Rejection]
+    1. Hardcoded API keys / secrets / private keys
+    2. Signing keystores (*.jks / *.keystore) missing from .gitignore or in repo
+    3. android:usesCleartextTraffic="true"
+    4. android:debuggable="true" hardcoded in Manifest
+    5. Unprotected android:exported="true" components
+    6. Insecure SSL/TLS certificate bypass
+    7. High-risk WebView JS/file URL bridges
+    8. android:allowBackup="true" without dataExtractionRules
+  [Android 14-17 Breaking Changes & Build Traps]
+    9. startForeground() without android:foregroundServiceType (Android 14-16 crash)
+   10. Missing enableEdgeToEdge() (Android 15-17 mandatory edge-to-edge overlap)
+   11. Release build missing isMinifyEnabled = true (R8 shrinking/obfuscation)
+   12. Deprecated world modes / hardcoded /sdcard/ Scoped Storage violation / AGP 9 kotlin-android conflict
+   13. Kotlin concurrency bugs: GlobalScope, excessive '!!' NPE traps, swallowing CancellationException
+   14. Compose background Flow drain: collectAsState() instead of collectAsStateWithLifecycle()
+   15. Android 16/17 large-screen resizability breaks: screenOrientation lock / resizeableActivity="false"
+   16. Navigation 2 + Navigation 3 mixed paradigm OR legacy kotlin-kapt with AGP 9.0+
+   17. China privacy compliance redline: 3rd-party SDK init inside Application.onCreate() before consent
+   18. Android 17 reflection ban: reflecting Field.modifiers / MessageQueue / ActivityThread internals
+   19. R8 Release crash trap: Gson/@Serializable/WXEntryActivity without ProGuard keep rules
+   20. Self-congratulatory Mock test trap: unit tests heavily mocking Android Context/Application
 
 Usage:
   python3 scripts/aib_security_audit.py /path/to/android_project --json --yes
@@ -25,6 +46,17 @@ SECRET_PATTERNS = [
     ("AWS Access Key ID", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("Private Key Material", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
 ]
+
+CHINA_PRIVACY_SDKS = (
+    "UMConfigure.init",
+    "WXAPIFactory.createWXAPI",
+    "CrashReport.initCrashReport",
+    "JPushInterface.init",
+    "MiPushClient.registerPush",
+    "MobSDK.init",
+    "SensorsDataAPI.startWithConfigOptions",
+    "QbSdk.initX5Environment",
+)
 
 SEVERITY_PENALTY = {"CRITICAL": 25, "HIGH": 15, "MEDIUM": 8, "LOW": 3}
 
@@ -89,7 +121,7 @@ def audit_project(project_dir: Path) -> dict:
             "Store release keystores outside the Git repo and reference via environment variables or local.properties.",
         )
 
-    # 3-6 & 8-9. AndroidManifest.xml checks
+    # 3-6, 8-9 & 15. AndroidManifest.xml checks
     manifests = list(_iter_files(project_dir, {"AndroidManifest.xml"}))
     has_fgs_type_declared = False
     for mf in manifests:
@@ -122,6 +154,12 @@ def audit_project(project_dir: Path) -> dict:
                     "Unrestricted backups can copy sensitive SharedPreferences/Room DBs via cloud/device transfer.",
                     "Set android:allowBackup=\"false\" or define android:dataExtractionRules + android:fullBackupContent.",
                 )
+            if app.attrib.get(f"{ANDROID_NS}resizeableActivity") == "false":
+                add(
+                    "UI-15-RESIZEABLE", "MEDIUM", "android:resizeableActivity=\"false\" conflicts with Android 16/17 large-screen mandate", rel, 0,
+                    "Android 16/17 ignores non-resizable locks on >=600dp tablets/foldables, causing broken layouts.",
+                    "Remove resizeableActivity=\"false\" and use Material 3 Adaptive / WindowSizeClass layouts.",
+                )
 
             for tag in ("activity", "service", "receiver", "provider"):
                 for comp in app.findall(tag):
@@ -130,6 +168,16 @@ def audit_project(project_dir: Path) -> dict:
                     perm = comp.attrib.get(f"{ANDROID_NS}permission")
                     if tag == "service" and comp.attrib.get(f"{ANDROID_NS}foregroundServiceType"):
                         has_fgs_type_declared = True
+                    if tag == "activity":
+                        orient = comp.attrib.get(f"{ANDROID_NS}screenOrientation", "")
+                        if orient in ("portrait", "landscape", "sensorPortrait", "sensorLandscape", "locked"):
+                            add(
+                                "UI-15-ORIENTATION-LOCK", "MEDIUM",
+                                f"Fixed android:screenOrientation=\"{orient}\" on {comp_name} ignored on Android 16/17 large screens",
+                                rel, 0,
+                                "Android 16/17 enforces adaptive resizability on >=600dp devices and ignores fixed portrait/landscape locks.",
+                                "Remove fixed screenOrientation and design responsive Compose layouts with WindowSizeClass.",
+                            )
                     is_launcher = any(
                         act.attrib.get(f"{ANDROID_NS}name") == "android.intent.action.MAIN"
                         for flt in comp.findall("intent-filter")
@@ -142,21 +190,55 @@ def audit_project(project_dir: Path) -> dict:
                             f"Set android:exported=\"false\" on {comp_name} unless external apps truly need it (then add android:permission).",
                         )
 
-    # Source-level security & Android 14-16 crash pitfalls
+    # Source-level security, concurrency, lifecycle, Android 14-17, China privacy & test checks
     code_files = list(_iter_files(project_dir, {".kt", ".java"}))
     has_activity = False
     has_edge_to_edge = False
+    has_nav2 = False
+    has_nav3 = False
+    uses_gson_or_wx = False
     start_fg_sites: list[tuple[str, int]] = []
 
     for cf in code_files:
         rel = str(cf.relative_to(project_dir))
+        is_test = "/test/" in rel.replace("\\", "/") or "/androidTest/" in rel.replace("\\", "/")
         txt = cf.read_text(encoding="utf-8", errors="ignore")
         lines = txt.splitlines()
+
+        if is_test:
+            # Check #20: Self-congratulatory Mock tests mocking Android Context/Application
+            if re.search(r"mock(?:k)?\s*<\s*(?:Context|Application|SharedPreferences)\s*>|mock\(\s*(?:Context|Application)::class", txt):
+                add(
+                    "TEST-20-FAKE-MOCKS", "LOW", f"Unit test heavily mocks Android Framework Context/Application: {rel}", rel, 0,
+                    "Mocking Context/SharedPreferences only verifies mocked assumptions and misses real lifecycle/Room bugs.",
+                    "Keep business logic in pure Kotlin ViewModel/UseCase classes tested with real fakes, and verify UI on real hardware via AIBridge.",
+                )
+            continue
 
         if re.search(r":\s*(?:ComponentActivity|AppCompatActivity|Activity)\b|extends\s+(?:ComponentActivity|AppCompatActivity|Activity)\b", txt):
             has_activity = True
         if "enableEdgeToEdge(" in txt or "WindowCompat.setDecorFitsSystemWindows" in txt:
             has_edge_to_edge = True
+        if "NavHost(" in txt or "rememberNavController(" in txt:
+            has_nav2 = True
+        if "NavDisplay(" in txt or "entryProvider" in txt:
+            has_nav3 = True
+        if any(k in txt for k in ("Gson(", "WXEntryActivity", "fromJson(")):
+            uses_gson_or_wx = True
+
+        # Check #13a: Excessive '!!' non-null assertions in Kotlin
+        if cf.suffix == ".kt":
+            bang_count = len(re.findall(r"(?<!\!)!!(?!\!)", txt))
+            if bang_count >= 4:
+                add(
+                    "LIFECYCLE-13-FORCE-UNWRAP", "MEDIUM",
+                    f"Excessive Kotlin '!!' non-null assertions ({bang_count} occurrences)", rel, 0,
+                    "AI-generated '!!' assertions act as hidden NullPointerException crash bombs on edge states.",
+                    "Replace '!!' with safe calls ('?.'), Elvis defaults ('?:'), or requireNotNull() with clear messages.",
+                )
+
+        # Check #17: China privacy compliance redline (3rd-party SDK init in Application.onCreate)
+        is_app_class = bool(re.search(r":\s*Application\s*\(|extends\s+Application\b", txt))
 
         for idx, ln in enumerate(lines, 1):
             if "onReceivedSslError" in ln or "ALLOW_ALL_HOSTNAME_VERIFIER" in ln:
@@ -186,6 +268,47 @@ def audit_project(project_dir: Path) -> dict:
                     "Direct /sdcard paths fail on Android 11+ without special MANAGE_EXTERNAL_STORAGE approval.",
                     "Use context.filesDir / cacheDir, MediaStore, or Storage Access Framework (ActivityResultContracts.OpenDocument).",
                 )
+            # Check #13b: GlobalScope leak
+            if re.search(r"\bGlobalScope\.(?:launch|async)\b", ln):
+                add(
+                    "LIFECYCLE-13-GLOBALSCOPE", "HIGH", "GlobalScope coroutine breaks structured concurrency & leaks memory", rel, idx,
+                    "Coroutines launched on GlobalScope survive Activity/ViewModel destruction and cause silent crashes/leaks.",
+                    "Use viewModelScope, lifecycleScope, or an injected application CoroutineScope.",
+                )
+            # Check #13c: Swallowing CancellationException inside suspend/coroutine code
+            if re.search(r"catch\s*\(\s*\w+\s*:\s*(?:Exception|Throwable)\s*\)", ln):
+                window = "\n".join(lines[max(0, idx - 12) : min(len(lines), idx + 8)])
+                if ("suspend " in txt or "launch" in window or "withContext" in window) and "CancellationException" not in window:
+                    add(
+                        "LIFECYCLE-13-SWALLOW-CANCEL", "MEDIUM",
+                        "Broad catch(Exception/Throwable) inside coroutine may swallow CancellationException", rel, idx,
+                        "Catching CancellationException breaks Kotlin structured concurrency and causes zombie background coroutines.",
+                        "Rethrow CancellationException first (if (e is CancellationException) throw e) or catch specific exceptions.",
+                    )
+            # Check #14: Background Flow collection in Compose
+            if ".collectAsState(" in ln and "collectAsStateWithLifecycle" not in ln:
+                add(
+                    "LIFECYCLE-14-COLLECT-STATE", "MEDIUM",
+                    "Use collectAsStateWithLifecycle() instead of collectAsState() in Compose", rel, idx,
+                    "collectAsState() keeps upstream Flows active while the app is in the background, draining battery and leaking resources.",
+                    "Add androidx.lifecycle:lifecycle-runtime-compose and switch to collectAsStateWithLifecycle().",
+                )
+            # Check #17: China privacy SDK init inside Application.onCreate()
+            if is_app_class and any(sdk_call in ln for sdk_call in CHINA_PRIVACY_SDKS):
+                add(
+                    "CN-PRIVACY-17-SDK-INIT", "HIGH",
+                    "3rd-party SDK initialized inside Application class (China privacy compliance redline)", rel, idx,
+                    "Initializing analytics/push/social SDKs before explicit user privacy consent violates CN compliance audits and causes store takedown.",
+                    "Defer SDK initialization until after the user accepts the Privacy Policy dialog (check consent flag first).",
+                )
+            # Check #18: Android 17 reflection ban on internal static final fields / MessageQueue
+            if any(k in ln for k in ('getDeclaredField("modifiers")', 'getDeclaredField("mMessages")', 'Class.forName("android.app.ActivityThread")')):
+                add(
+                    "ANDROID17-18-REFLECTION", "HIGH",
+                    "Internal Android reflection hook blocked on Android 17+", rel, idx,
+                    "Android 17 prohibits mutating static final fields via reflection and changes internal MessageQueue structures, throwing IllegalAccessException.",
+                    "Replace reflection workarounds with public Jetpack / AndroidX APIs.",
+                )
 
     if start_fg_sites and not has_fgs_type_declared:
         rel, ln = start_fg_sites[0]
@@ -197,24 +320,34 @@ def audit_project(project_dir: Path) -> dict:
 
     if has_activity and not has_edge_to_edge:
         add(
-            "PITFALL-10-EDGE-TO-EDGE", "MEDIUM", "Missing enableEdgeToEdge() for Android 15-16 mandatory Edge-to-Edge",
+            "PITFALL-10-EDGE-TO-EDGE", "MEDIUM", "Missing enableEdgeToEdge() for Android 15-17 mandatory Edge-to-Edge",
             "(Activity files)", 0,
-            "Android 15/16 enforces edge-to-edge by default; unadapted apps suffer clipped top bars and buttons hidden under the nav bar.",
+            "Android 15-17 enforces edge-to-edge by default; unadapted apps suffer clipped top bars and buttons hidden under the nav bar.",
             "Call enableEdgeToEdge() before setContent{} in ComponentActivity and apply Scaffold/WindowInsets padding.",
         )
 
-    # Gradle / AGP 9 / R8 checks
+    if has_nav2 and has_nav3:
+        add(
+            "UI-16-NAV-MIX", "HIGH", "Mixed Navigation 2 (NavHost) and Navigation 3 (NavDisplay) paradigms detected",
+            "(Navigation files)", 0,
+            "Mixing Nav2 NavController with Nav3 SnapshotStateList backstacks causes broken back navigation and build conflicts.",
+            "Standardize on Navigation 3 (NavDisplay + entryProvider + NavKey) or keep a single navigation library.",
+        )
+
+    # Gradle / AGP 9 / KAPT / R8 checks
     gradle_files = list(_iter_files(project_dir, {".kts", ".gradle"}))
     uses_agp9 = False
     has_legacy_kotlin_android = False
+    has_kapt = False
     has_minify_enabled = False
     for gf in gradle_files:
-        rel = str(gf.relative_to(project_dir))
         txt = gf.read_text(encoding="utf-8", errors="ignore")
         if re.search(r'agp\s*=\s*"9\.|com\.android\.application["\']?\s*\)\s*version\s*["\']9\.', txt):
             uses_agp9 = True
         if "org.jetbrains.kotlin.android" in txt and "apply false" not in txt:
             has_legacy_kotlin_android = True
+        if "kotlin-kapt" in txt or "org.jetbrains.kotlin.kapt" in txt:
+            has_kapt = True
         if re.search(r"isMinifyEnabled\s*=\s*true|minifyEnabled\s+true", txt):
             has_minify_enabled = True
 
@@ -231,6 +364,14 @@ def audit_project(project_dir: Path) -> dict:
             "Remove org.jetbrains.kotlin.android from module plugins{} and keep only com.android.application + org.jetbrains.kotlin.plugin.compose.",
         )
 
+    if uses_agp9 and has_kapt:
+        add(
+            "UI-16-AGP9-KAPT", "MEDIUM", "Legacy kotlin-kapt detected alongside AGP 9.0+",
+            "app/build.gradle.kts", 0,
+            "kapt adds heavy stub-generation overhead and friction with AGP 9 built-in Kotlin pipelines.",
+            "Migrate annotation processors (Room/Hilt/Moshi) from kapt to KSP (com.google.devtools.ksp).",
+        )
+
     if gradle_files and not has_minify_enabled:
         add(
             "PITFALL-11-R8-MINIFY", "MEDIUM", "Release build does not enable R8 shrinking/obfuscation (isMinifyEnabled = true)",
@@ -238,6 +379,19 @@ def audit_project(project_dir: Path) -> dict:
             "Shipping without R8 bloats APK size 2-4x and leaves class/method names completely unobfuscated.",
             "Enable isMinifyEnabled = true and isShrinkResources = true in buildTypes.release with tested proguard-rules.pro.",
         )
+
+    # Check #19: R8 release stripping risk when Gson / WXEntryActivity is used without keep rules
+    if uses_gson_or_wx and has_minify_enabled:
+        pg_files = list(_iter_files(project_dir, {".pro"}))
+        pg_txt = "\n".join(pf.read_text(encoding="utf-8", errors="ignore") for pf in pg_files)
+        if "-keep" not in pg_txt:
+            add(
+                "R8-19-MISSING-KEEP", "HIGH",
+                "Gson / WXEntryActivity detected with R8 enabled but no -keep rules in proguard-rules.pro",
+                "app/proguard-rules.pro", 0,
+                "Debug runs fine, but R8 strips reflected model fields and WeChat callback classes in Release builds causing instant crashes.",
+                "Add explicit -keep rules for Gson data classes and WXEntryActivity (or switch to kotlinx.serialization).",
+            )
 
     score = max(0, 100 - sum(SEVERITY_PENALTY.get(f["severity"], 5) for f in findings))
     summary = {sev: sum(1 for f in findings if f["severity"] == sev) for sev in ("CRITICAL", "HIGH", "MEDIUM", "LOW")}
@@ -252,7 +406,7 @@ def audit_project(project_dir: Path) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="AIBridge 12-Point Android Security & Pitfall Static Auditor")
+    ap = argparse.ArgumentParser(description="AIBridge 20-Point 2026 Android Security & Pitfall Static Auditor")
     ap.add_argument("project_dir", help="Path to Android project root")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Non-interactive mode")
@@ -268,7 +422,7 @@ def main() -> int:
     if args.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))
     else:
-        print(f"=== AIBridge Android Security & Pitfall Audit: {res['score']} / 100 ===")
+        print(f"=== AIBridge 20-Point Android Security & Pitfall Audit: {res['score']} / 100 ===")
         print("Counts:", res["summary"])
         for f in res["findings"]:
             loc = f"{f['file']}:{f['line']}" if f["line"] else f["file"]

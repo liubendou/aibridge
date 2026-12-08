@@ -140,10 +140,10 @@ google-services.json
     if sdk_dir:
         _write(out_dir / "local.properties", f"sdk.dir={sdk_dir}\n")
 
-    # 3. gradle.properties
+    # 3. gradle.properties (caps JVM + Metaspace to prevent AI build-loop Daemon RAM pile-up)
     _write(
         out_dir / "gradle.properties",
-        """org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+        """org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
 org.gradle.parallel=true
 org.gradle.caching=true
 android.useAndroidX=true
@@ -206,6 +206,7 @@ junit = "4.13.2"
 [libraries]
 androidx-core-ktx = {{ group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }}
 androidx-lifecycle-runtime-ktx = {{ group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }}
+androidx-lifecycle-runtime-compose = {{ group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeKtx" }}
 androidx-lifecycle-viewmodel-compose = {{ group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }}
 androidx-activity-compose = {{ group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }}
 androidx-compose-bom = {{ group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }}
@@ -283,6 +284,7 @@ android {{
 dependencies {{
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -305,7 +307,7 @@ dependencies {{
 """,
     )
 
-    # 9. AndroidManifest.xml (secure defaults: allowBackup=false, zero cleartext, zero extra exported)
+    # 9. AndroidManifest.xml (Android 16/17 adaptive-safe: no portrait lock, predictive back, allowBackup=false)
     _write(
         out_dir / "app" / "src" / "main" / "AndroidManifest.xml",
         f"""<?xml version="1.0" encoding="utf-8"?>
@@ -313,6 +315,7 @@ dependencies {{
 
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.App">
@@ -454,11 +457,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -467,7 +470,7 @@ fun HomeScreen(
     appName: String,
     viewModel: HomeViewModel = viewModel(),
 ) {{
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {{ CenterAlignedTopAppBar(title = {{ Text(appName) }}) }},
@@ -510,7 +513,34 @@ fun HomeScreen(
 """,
     )
 
-    # 12. Starter unit test
+    # 12. Privacy-first delayed SDK init gate (prevents China/Play pre-consent SDK compliance violations)
+    _write(
+        java_root / "core" / "privacy" / "PrivacyConsentGate.kt",
+        f"""package {package_name}.core.privacy
+
+/**
+ * Compliance gate: never initialize analytics/push/social SDKs inside Application.onCreate()
+ * before the user explicitly accepts the privacy policy. Trigger [onUserConsentGranted] only
+ * after user confirmation.
+ */
+object PrivacyConsentGate {{
+    @Volatile
+    private var initialized: Boolean = false
+
+    fun onUserConsentGranted(initBlock: () -> Unit) {{
+        if (initialized) return
+        synchronized(this) {{
+            if (!initialized) {{
+                initBlock()
+                initialized = true
+            }}
+        }}
+    }}
+}}
+""",
+    )
+
+    # 13. Starter unit test
     test_root = out_dir / "app" / "src" / "test" / "java" / pkg_path
     _write(
         test_root / "HomeViewModelTest.kt",

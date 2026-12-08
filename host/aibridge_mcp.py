@@ -26,6 +26,7 @@ Android Dev & QA Loop Tools (5):
 """
 import contextlib
 import glob
+import hashlib
 import json
 import os
 import re
@@ -48,6 +49,7 @@ DEV_LOOP_TOOLS = {
     "aib_env_doctor",
     "aib_project_scaffold",
     "aib_security_audit",
+    "aib_apk_audit",
     "aib_gradle_build",
     "aib_apk_install",
     "aib_app_launch",
@@ -179,7 +181,16 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         return aib_doctor.run_doctor(
             skip_network=bool(args.get("skip_network", False)),
             auto_fix=bool(args.get("auto_fix", False)),
+            clean_daemons=bool(args.get("clean_daemons", False)),
         )
+
+    if name == "aib_apk_audit":
+        from pathlib import Path
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
+        import aib_apk_check
+        art = Path(os.path.expanduser(str(args["artifact_path"]))).resolve()
+        return aib_apk_check.audit_apk(art)
 
     if name == "aib_project_scaffold":
         from pathlib import Path
@@ -223,6 +234,15 @@ def handle_dev_tool(name: str, args: dict) -> dict:
                 raise RuntimeError("Neither ./gradlew nor system gradle found in project_dir/PATH")
             cmd = [gradle_bin, task, "--console=plain", *extra]
 
+        if args.get("clean_stale_daemons", False):
+            try:
+                if _SCRIPTS_DIR not in sys.path:
+                    sys.path.insert(0, _SCRIPTS_DIR)
+                import aib_doctor
+                aib_doctor.detect_gradle_daemons(clean=True)
+            except Exception:
+                pass
+
         env = dict(os.environ)
         if _SCRIPTS_DIR not in sys.path:
             sys.path.insert(0, _SCRIPTS_DIR)
@@ -243,13 +263,20 @@ def handle_dev_tool(name: str, args: dict) -> dict:
             ln for ln in lines
             if ln.startswith("e: ") or any(k in ln for k in ("error:", "FAILURE:", "Exception:", "What went wrong:", "> Compilation error"))
         ][-40:]
+        err_sig = hashlib.sha1("\n".join(err_lines[:10]).encode("utf-8", errors="ignore")).hexdigest()[:12] if (proc.returncode != 0 and err_lines) else ""
+        daemon_info = {}
+        try:
+            import aib_doctor
+            daemon_info = aib_doctor.detect_gradle_daemons(clean=False)
+        except Exception:
+            pass
 
         apks = []
         if proc.returncode == 0:
             for root_dir, dirs, files in os.walk(proj):
                 dirs[:] = [d for d in dirs if d not in (".git", ".gradle", ".idea")]
                 for fn in files:
-                    if fn.endswith(".apk"):
+                    if fn.endswith((".apk", ".aab")):
                         full = os.path.join(root_dir, fn)
                         st = os.stat(full)
                         apks.append({"path": full, "size_bytes": st.st_size, "mtime": round(st.st_mtime, 1)})
@@ -262,6 +289,8 @@ def handle_dev_tool(name: str, args: dict) -> dict:
             "command": cmd,
             "apks": apks[:8],
             "errors": err_lines,
+            "error_signature": err_sig,
+            "gradle_daemons": {"count": daemon_info.get("daemon_count", 0), "total_rss_mb": daemon_info.get("total_rss_mb", 0.0), "status": daemon_info.get("status", "ok")},
             "tail": lines[-30:],
         }
 
@@ -415,14 +444,15 @@ TOOLS = [
     {"name": "aib_fs_stat", "description": "Exact file stat (exists, size, mode, mtime_ns) with FBE support.", "inputSchema": {"type": "object", "properties": {"remote_path": {"type": "string"}}, "required": ["remote_path"]}},
     {"name": "aib_wait_async_event", "description": "Zero-polling wait for unsolicited push events (REFLEX_HIT, CRASH, GESTURE_DONE).", "inputSchema": {"type": "object", "properties": {"timeout_ms": {"type": "integer", "default": 3000}}}},
     {"name": "aib_display_set_size", "description": "Configure physical display width/height for resolution-independent touch scaling on any Android phone.", "inputSchema": {"type": "object", "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}, "rotation": {"type": "integer", "default": 0}}, "required": ["width", "height"]}},
-    {"name": "aib_gradle_build", "description": "Run a Gradle task (default assembleDebug) inside an Android project, extract concise compiler errors, and locate generated APKs.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "task": {"type": "string", "default": "assembleDebug"}, "extra_args": {"type": "array", "items": {"type": "string"}}, "timeout_sec": {"type": "integer", "default": 300}}, "required": ["project_dir"]}},
+    {"name": "aib_gradle_build", "description": "Run a Gradle task (default assembleDebug) inside an Android project, extract concise compiler errors + loop circuit-breaker error_signature, monitor Gradle daemon RAM pile-up, and locate generated APKs/AABs.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "task": {"type": "string", "default": "assembleDebug"}, "extra_args": {"type": "array", "items": {"type": "string"}}, "clean_stale_daemons": {"type": "boolean", "default": False}, "timeout_sec": {"type": "integer", "default": 300}}, "required": ["project_dir"]}},
     {"name": "aib_apk_install", "description": "Install an APK onto a connected Android device (-r -g by default) and report package_name & launchable_activity via aapt2.", "inputSchema": {"type": "object", "properties": {"apk_path": {"type": "string"}, "grant_permissions": {"type": "boolean", "default": True}, "replace": {"type": "boolean", "default": True}, "serial": {"type": "string", "default": ""}}, "required": ["apk_path"]}},
     {"name": "aib_app_launch", "description": "Launch an Android app package/activity (optional clear_data or force_stop) and return its live PID.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string"}, "activity": {"type": "string", "default": ""}, "clear_data": {"type": "boolean", "default": False}, "force_stop": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}, "required": ["package_name"]}},
     {"name": "aib_logcat_tail", "description": "Fetch crash/ANR/package-filtered logcat tail for rapid runtime diagnosis without flooding context.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string", "default": ""}, "pid": {"type": "integer", "default": 0}, "level": {"type": "string", "default": "E"}, "lines": {"type": "integer", "default": 80}, "clear_after": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}}},
     {"name": "aib_ui_tree", "description": "Dump and parse Android Accessibility UI tree into compact JSON nodes with text, res_id, bounds, and center [x, y] coordinates for aib_tap.", "inputSchema": {"type": "object", "properties": {"serial": {"type": "string", "default": ""}, "max_nodes": {"type": "integer", "default": 120}, "interactive_only": {"type": "boolean", "default": False}}}},
-    {"name": "aib_env_doctor", "description": "Zero-pitfall Android environment doctor: checks full JDK/javac match, Android SDK/licenses/build-tools, disk space, Maven reachability, and connected Android devices. Pass auto_fix=true to auto-install zero-sudo portable Temurin JDK 21.", "inputSchema": {"type": "object", "properties": {"skip_network": {"type": "boolean", "default": False}, "auto_fix": {"type": "boolean", "default": False}}}},
-    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 security-audited modern Android project (Jetpack Compose + Material 3 + Edge-to-Edge + UDF + R8 + Foojay JDK 21 auto-provisioning + Golden AGP 9/8 version catalog).", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}}, "required": ["app_name", "package_name", "out_dir"]}},
-    {"name": "aib_security_audit", "description": "Run 12-point Android static security & pitfall audit (hardcoded secrets, keystore leaks, cleartext HTTP, exported components, SSL bypass, WebView risks, Android 14-16 FGS/Edge-to-Edge, R8, AGP 9 conflicts).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
+    {"name": "aib_env_doctor", "description": "Zero-pitfall Android environment doctor: checks full JDK/javac match, Android SDK/licenses/build-tools, disk space, Gradle Daemon RAM pile-up, Maven mirror latency, and connected Android devices. Pass auto_fix=true or clean_daemons=true to self-heal.", "inputSchema": {"type": "object", "properties": {"skip_network": {"type": "boolean", "default": False}, "auto_fix": {"type": "boolean", "default": False}, "clean_daemons": {"type": "boolean", "default": False}}}},
+    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 16/17 adaptive + UDF + R8 + Golden AGP 9/8 catalog).", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}}, "required": ["app_name", "package_name", "out_dir"]}},
+    {"name": "aib_security_audit", "description": "Run 20-point 2026 Android production, security & pitfall audit (secrets, keystores, cleartext, exported components, SSL/WebView, Android 14-17 FGS/Edge-to-Edge/large-screen/reflection, GlobalScope/CancellationException/collectAsState, Nav2+Nav3 mix, China privacy SDK init, R8 keep rules, fake mocks).", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}}, "required": ["project_dir"]}},
+    {"name": "aib_apk_audit", "description": "Pure-Python APK/AAB binary auditor: verifies Google Play API 35+ mandatory 16KB ELF64 PT_LOAD & ZIP alignment for all 64-bit native .so libraries, DEX count, size, and scans assets for leaked keystores or API keys.", "inputSchema": {"type": "object", "properties": {"artifact_path": {"type": "string"}}, "required": ["artifact_path"]}},
 ]
 
 
@@ -538,7 +568,7 @@ def main():
         method = req.get("method")
         try:
             if method == "initialize":
-                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.0.0"}}
+                res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "aibridge", "version": "3.1.0"}}
             elif method == "tools/list":
                 res = {"tools": TOOLS}
             elif method == "tools/call":

@@ -270,6 +270,50 @@ def detect_maven_network() -> dict:
     }
 
 
+def detect_gradle_daemons(clean: bool = False) -> dict:
+    """Detect Gradle/Kotlin daemon pile-up (RAM snowballs in AI build loops) and optionally clean stale daemons."""
+    daemons = []
+    cleaned = 0
+    try:
+        rc, out = _run(["ps", "-eo", "pid,rss,args", "--no-headers"], timeout=5)
+        if rc == 0:
+            for ln in out.splitlines():
+                if "GradleDaemon" in ln or "KotlinCompileDaemon" in ln:
+                    parts = ln.strip().split(None, 2)
+                    if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+                        pid = int(parts[0])
+                        rss_mb = round(int(parts[1]) / 1024.0, 1)
+                        kind = "KotlinCompileDaemon" if "KotlinCompileDaemon" in ln else "GradleDaemon"
+                        daemons.append({"pid": pid, "rss_mb": rss_mb, "kind": kind})
+    except Exception:
+        pass
+
+    if clean and daemons:
+        for d in daemons:
+            try:
+                os.kill(d["pid"], 15)
+                cleaned += 1
+            except Exception:
+                pass
+        daemons = []
+
+    total_mb = round(sum(d["rss_mb"] for d in daemons), 1)
+    pileup = len(daemons) > 2 or total_mb > 4096.0
+    return {
+        "status": "warn" if pileup else "ok",
+        "daemon_count": len(daemons),
+        "total_rss_mb": total_mb,
+        "cleaned_count": cleaned,
+        "daemons": daemons,
+        "note": (
+            f"Gradle Daemon Pile-up detected: {len(daemons)} JVM daemons consuming {total_mb} MiB RAM!"
+            if pileup
+            else f"{len(daemons)} active Gradle/Kotlin daemon(s) ({total_mb} MiB RAM)."
+        ),
+        "fix": "Run 'python3 scripts/aib_doctor.py --clean-daemons --yes' to stop stale Gradle/Kotlin daemons and reclaim RAM." if pileup else "",
+    }
+
+
 def detect_devices_and_aibridge() -> dict:
     jar_path = ROOT / "device" / "prebuilt" / "aibridge_agent.jar"
     adb = shutil.which("adb") or os.path.expanduser("~/Android/Sdk/platform-tools/adb")
@@ -298,7 +342,7 @@ def detect_devices_and_aibridge() -> dict:
     }
 
 
-def run_doctor(skip_network: bool = False, auto_fix: bool = False) -> dict:
+def run_doctor(skip_network: bool = False, auto_fix: bool = False, clean_daemons: bool = False) -> dict:
     auto_fix_actions = []
     jdk = detect_jdk()
     if auto_fix and jdk["status"] != "ok":
@@ -322,10 +366,14 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False) -> dict:
             auto_fix_actions.append({"action": "accept_sdk_licenses", "ok": False, "error": str(e)})
 
     disk = detect_disk_and_caches()
+    daemons = detect_gradle_daemons(clean=bool(clean_daemons))
+    if auto_fix and daemons["status"] == "warn" and not clean_daemons:
+        daemons = detect_gradle_daemons(clean=True)
+        auto_fix_actions.append({"action": "clean_stale_gradle_daemons", "cleaned": daemons["cleaned_count"]})
     net = {"status": "skipped", "recommend_china_mirror": False} if skip_network else detect_maven_network()
     dev = detect_devices_and_aibridge()
 
-    checks = {"jdk": jdk, "android_sdk": sdk, "disk": disk, "network": net, "devices": dev}
+    checks = {"jdk": jdk, "android_sdk": sdk, "disk": disk, "gradle_daemons": daemons, "network": net, "devices": dev}
     statuses = [c["status"] for c in checks.values()]
     overall = "fail" if "fail" in statuses else ("warn" if "warn" in statuses else "ok")
     fixes = []
@@ -350,13 +398,14 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="AIBridge Android Zero-Pitfall Environment Doctor")
-    ap.add_argument("--auto-fix", action="store_true", help="Automatically install zero-sudo Temurin JDK 21 & accept SDK licenses if missing")
+    ap.add_argument("--auto-fix", action="store_true", help="Automatically install zero-sudo Temurin JDK 21, accept SDK licenses & clean daemon pile-ups")
+    ap.add_argument("--clean-daemons", action="store_true", help="Terminate running GradleDaemon / KotlinCompileDaemon processes to reclaim RAM")
     ap.add_argument("--skip-network", action="store_true", help="Skip Maven network probe")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Non-interactive mode")
     args = ap.parse_args()
 
-    report = run_doctor(skip_network=args.skip_network, auto_fix=args.auto_fix)
+    report = run_doctor(skip_network=args.skip_network, auto_fix=args.auto_fix, clean_daemons=args.clean_daemons)
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:

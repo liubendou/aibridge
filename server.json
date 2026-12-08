@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.liubendou/aibridge",
-  "description": "Zero-pitfall Android indie dev studio & 30-tool MCP server (env doctor with zero-sudo JDK 21 auto-fix, Compose+M3 scaffolder, 12-point security auditor, Gradle/UI-tree/Logcat + 3-tier Android 8-16 bridge).",
-  "version": "3.0.0",
+  "description": "Zero-pitfall 2026 Android indie dev studio & 31-tool MCP server (zero-sudo JDK 21 + daemon guard, Compose+M3+Android 16/17 scaffolder, 20-point security/concurrency/privacy auditor, 16KB ELF APK/AAB checker, Gradle/UI-tree/Logcat + 3-tier Android 8-16 bridge).",
+  "version": "3.1.0",
   "repository": {
     "url": "https://github.com/liubendou/aibridge",
     "source": "github"
@@ -11,7 +11,7 @@
     {
       "registry_name": "pypi",
       "name": "aibridge",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "runtime": "python"
     }
   ]
