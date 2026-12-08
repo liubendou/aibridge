@@ -3,12 +3,12 @@
 ## 1. `punkpeye/awesome-mcp-servers`（98.9k Stars，分类：`Embedded System` 或 `Developer Tools`）
 - **插入的一行格式**：
 ```markdown
-- [liubendou/aibridge](https://github.com/liubendou/aibridge) 🐍 🏎️ 🐧 - Universal 3-tier Android bridge and 22-tool MCP server for Android 8–16 (unrooted DEX, Magisk/KernelSU/APatch module, and Linux 4.4–6.6+ EL1 kernel USB delivering 0.14ms RTT, 8ms frame grab, and 0.43ms CoW process rollback).
+- [liubendou/aibridge](https://github.com/liubendou/aibridge) 🐍 🏎️ 🐧 - Universal 3-tier Android bridge and 27-tool MCP server for Android 8–16 (unrooted DEX, Magisk/KernelSU/APatch module, and Linux 4.4–6.6+ EL1 kernel USB delivering 0.14ms RTT, 8ms frame grab, and 0.43ms CoW process rollback).
 ```
 - **PR Title**：`Add AIBridge (Universal 3-tier Android & Linux 4.4-6.6+ kernel MCP server)`
 - **PR Body**：
 ```markdown
-Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-tool Python stdio MCP server (`host/aibridge_mcp.py`) supporting Android 8–16 across three automatic tiers: zero-install unrooted DEX mode, a universal Magisk/KernelSU/APatch root module, and a portable Linux 4.4–6.6+ EL1 USB gadget kernel mode (`0.14ms` RTT, `8.07ms` frame capture, `0.43ms` CoW rollback).
+Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 27-tool Python stdio MCP server (`host/aibridge_mcp.py`) supporting Android 8–16 across three automatic tiers: zero-install unrooted DEX mode, a universal Magisk/KernelSU/APatch root module, and a portable Linux 4.4–6.6+ EL1 USB gadget kernel mode (`0.14ms` RTT, `8.07ms` frame capture, `0.43ms` CoW rollback).
 - License: MIT / GPL-2.0
 - Tested with Claude Code, Cursor, Codex, and Antigravity.
 ```
@@ -18,7 +18,7 @@ Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-
 ## 2. `sickn33/agentic-awesome-skills`（50.9k Stars）& `VoltAgent/awesome-agent-skills`
 - **插入的一行格式**：
 ```markdown
-- **[AIBridge](https://github.com/liubendou/aibridge)** (`npx skills add liubendou/aibridge`) - Universal 3-tier Android control skill & 22-tool MCP server (unrooted Android 8–16, Magisk/KernelSU module, and 0.14ms Linux 4.4–6.6+ EL1 kernel USB with CoW process rollback).
+- **[AIBridge](https://github.com/liubendou/aibridge)** (`npx skills add liubendou/aibridge`) - Universal 3-tier Android control skill & 27-tool MCP server (unrooted Android 8–16, Magisk/KernelSU module, and 0.14ms Linux 4.4–6.6+ EL1 kernel USB with CoW process rollback).
 ```
 
 ---
@@ -26,7 +26,7 @@ Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-
 ## 3. `ComposioHQ/awesome-claude-skills`（81.1k Stars）
 - **插入的一行格式**：
 ```markdown
-- [AIBridge](https://github.com/liubendou/aibridge) - Let Claude Code drive any Android 8–16 phone via a 22-tool MCP server (auto-adapting across unrooted DEX, Magisk/KernelSU/APatch, and 0.14ms EL1 kernel USB with 0.43ms CoW rollback).
+- [AIBridge](https://github.com/liubendou/aibridge) - Let Claude Code drive any Android 8–16 phone via a 27-tool MCP server (auto-adapting across unrooted DEX, Magisk/KernelSU/APatch, and 0.14ms EL1 kernel USB with 0.43ms CoW rollback).
 ```
 
 ---
@@ -34,7 +34,7 @@ Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-
 ## 4. `Arindam200/awesome-ai-apps`（17.3k Stars）
 - **插入的一行格式**：
 ```markdown
-- **[AIBridge](https://github.com/liubendou/aibridge)** - Universal Android 8–16 bridge & 22-tool MCP server replacing slow ADB loops across unrooted phones, Magisk/KernelSU root modules, and Linux 4.4–6.6+ kernels.
+- **[AIBridge](https://github.com/liubendou/aibridge)** - Universal Android 8–16 bridge & 27-tool MCP server replacing slow ADB loops across unrooted phones, Magisk/KernelSU root modules, and Linux 4.4–6.6+ kernels.
 ```
 
 ---
@@ -42,7 +42,7 @@ Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-
 ## 5. `WenyuChiou/awesome-agentic-ai-zh`（9.2k Stars，中文 Agent 合集）
 - **插入的一行格式**：
 ```markdown
-- [AIBridge](https://github.com/liubendou/aibridge) - 覆盖免 Root、Magisk/KernelSU 通用模块与 Linux 4.4–6.6+ 内核直通的三层全机型 Android 22 工具 MCP / Skill（最高 0.14ms 控制延迟、8ms 抓屏与 0.43ms CoW 进程状态回滚）。
+- [AIBridge](https://github.com/liubendou/aibridge) - 覆盖免 Root、Magisk/KernelSU 通用模块与 Linux 4.4–6.6+ 内核直通的三层全机型 Android 27 工具 MCP / Skill（最高 0.14ms 控制延迟、8ms 抓屏与 0.43ms CoW 进程状态回滚）。
 ```
 
 ---
@@ -51,7 +51,7 @@ Adds `AIBridge`, an open-source universal Android bridge and zero-dependency 22-
 - **Title**：`Show & Tell: AIBridge – Universal 3-Tier Android MCP Server (Unrooted, Magisk/KSU & 0.14ms Linux 4.4-6.6+ Kernel Mode)`
 - **Body**：
 ```markdown
-Sharing **AIBridge v2.0** (`https://github.com/liubendou/aibridge`), a zero-dependency 22-tool Python stdio MCP server (`host/aibridge_mcp.py`) designed to eliminate slow ADB polling loops when AI coding agents test physical Android hardware.
+Sharing **AIBridge v2.1** (`https://github.com/liubendou/aibridge`), a zero-dependency 27-tool Python stdio MCP server (`host/aibridge_mcp.py`) designed to eliminate slow ADB polling loops when AI coding agents test physical Android hardware.
 
 A single `AIBridgeClient(backend="auto")` interface automatically adapts across three tiers:
 1. **Tier 3 (Unrooted Android 8–16)**: Zero-install 16 KB architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`) over a persistent loopback TCP binary protocol (`127.0.0.1:27183`) with `since_seq` zero-byte idle frame dedup and on-device `4x4` grid visual reflex.

@@ -1,16 +1,16 @@
-# AIBridge v2.0.0 24 小时集中发射包（建议周二或周三北京时间 22:00 同步引爆冲 GitHub Trending）
+# AIBridge v2.1.0 24 小时集中发射包（建议周二或周三北京时间 22:00 同步引爆冲 GitHub Trending）
 
-## 一、GitHub 仓库元数据与 Release v2.0.0 核对清单
+## 一、GitHub 仓库元数据与 Release v2.1.0 核对清单
 
 - **仓库地址**：`https://github.com/liubendou/aibridge`（旧地址 `liubendou/sagit-ai-kernel` 自动 301 重定向）
 - **英文 About 简介**：
-  `Universal 3-tier Android bridge & 22-tool MCP server (Unrooted, Magisk/KSU & Linux 4.4-6.6+ Kernel): 0.14ms RTT, 8ms frame grab, CoW rollback.`
+  `Universal 3-tier Android bridge & 27-tool MCP server (Unrooted, Magisk/KSU & Linux 4.4-6.6+ Kernel): 0.14ms RTT, 8ms frame grab, CoW rollback.`
 - **14 个高权重 Topics**：
   `mcp`, `mcp-server`, `agent-skills`, `claude-code`, `cursor`, `android`, `android-kernel`, `android-15`, `linux-kernel`, `gki`, `magisk`, `kernelsu`, `mobile-automation`, `ai-agents`
-- **Release `v2.0.0` 四大附件**：
+- **Release `v2.1.0` 四大附件**：
   1. `aibridge-universal-module.zip`（通用 Magisk / KernelSU / SukiSU / APatch 模块，支持 Android 8–16 多数已 Root 手机）
   2. `aibridge_agent.jar`（16 KB 架构无关通用 DEX 引擎，免 Root 手机直接可用）
-  3. `boot_ai_final_sagit_v2.0.0.img`（小米 6 `sagit` 参考预编译通用内核镜像）
+  3. `boot_ai_final_sagit_v2.1.0.img`（小米 6 `sagit` 参考预编译通用内核镜像）
   4. `SHA256SUMS.txt`（完整性校验清单）
 
 ---
@@ -22,7 +22,7 @@
 ```text
 ADB was never built for AI agents: 625ms screenshots, 65ms taps, zero state rollback.
 
-Meet AIBridge v2.0 — one 22-tool Android MCP server & Skill for Android 8–16:
+Meet AIBridge v2.1 — one 27-tool Android MCP server & Skill for Android 8–16:
 • Tier 3: Works on unrooted phones (0 install)
 • Tier 2: 17 KB Magisk/KernelSU module (0 kernel compile)
 • Tier 1: Linux 4.4–6.6+ EL1 kernel (0.14ms RTT, 8.1ms frame, 0.43ms CoW rollback)
@@ -40,13 +40,13 @@ npx skills add liubendou/aibridge
 ```
 
 ### 2. Hacker News（`Show HN`，克制平实标题 + 作者首评硬核拆解）
-- **Title**：`Show HN: AIBridge – Universal 3-tier Android bridge and 22-tool MCP server (0.14ms in kernel mode)`
+- **Title**：`Show HN: AIBridge – Universal 3-tier Android bridge and 27-tool MCP server (0.14ms in kernel mode)`
 - **URL**：`https://github.com/liubendou/aibridge`
 - **作者首楼评论（发完立刻贴上）**：
 ```text
 Author here. When using Claude Code and Cursor on physical Android phones, `adbd` was the dominant bottleneck: `adb exec-out screencap` took ~625ms/frame, `input tap` forked a shell (~66ms), and an accidental tap meant 10+ seconds restarting the app.
 
-AIBridge v2.0 exposes a single zero-dependency 22-tool Python MCP server (`host/aibridge_mcp.py`) that auto-selects across three tiers (`AIBridgeClient(backend="auto")`):
+AIBridge v2.1 exposes a single zero-dependency 27-tool Python MCP server (`host/aibridge_mcp.py`) that auto-selects across three tiers (`AIBridgeClient(backend="auto")`):
 1. Tier 3 (Unrooted Android 8–16): Auto-pushes a 16 KB architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`) bound to `127.0.0.1:27183`, eliminating per-action `adb shell` forks and adding `since_seq` zero-byte idle frame dedup + on-device `4x4` grid visual reflex.
 2. Tier 2 (Rooted Android 8–16, zero kernel compile): A 17 KB Magisk/KernelSU/SukiSU/APatch module adding direct `/proc/<pid>/mem` R/W and memory snapshots across Snapdragon, Dimensity, Tensor, and Exynos.
 3. Tier 1 (EL1 Kernel Mode, Linux 4.4–6.6+ Non-GKI & GKI): `aibridge_compat.h` + `scripts/patch_any_kernel.py` remove hardcoded resolution (`0..32767` normalized touch + `AIB_OP_DISPLAY_SET_SIZE`) and core counts (`for_each_online_cpu`), supporting both legacy MDSS and modern GKI `drm_atomic_helper.c`. Measured live on Xiaomi Mi 6 (Android 15): 0.14ms USB RTT, 0.31ms 500Hz hrtimer Bezier/pinch, 8.07ms frame grab (0.21ms / 0B idle), 35.24 MiB/s DMA, 0.43ms `do_wp_page` CoW rollback, `vdso` time dilation, and UTF-16 Binder AIDL decoding.
@@ -59,14 +59,14 @@ Tradeoffs: Android only (use `mobile-next/mobile-mcp` if you need iOS or Accessi
 ## 三、中文社区集中发射文案
 
 ### 1. Linux.do（硬核实测 + 全机型通用架构帖）
-- **标题**：`嫌 ADB 太慢？开源全机型 Android AI 直通桥 AIBridge v2.0（22 工具 MCP）：免 Root 直接跑、Magisk/KSU 通用模块零编译、Linux 4.4–6.6+ 内核直通低至 0.14ms`
+- **标题**：`嫌 ADB 太慢？开源全机型 Android AI 直通桥 AIBridge v2.1（27 工具 MCP）：免 Root 直接跑、Magisk/KSU 通用模块零编译、Linux 4.4–6.6+ 内核直通低至 0.14ms`
 - **正文**：
 ```markdown
 ![前后对比](https://raw.githubusercontent.com/liubendou/aibridge/main/assets/before-after-demo.gif)
 
 平时用 Claude Code / Cursor / Antigravity 调安卓真机，最折磨人的就是所有动作都卡在用户态 `adbd` 上：`screencap` 截一张图 625ms 还疯狂烧视觉 Token，`input tap` 点一下 65ms，AI 一旦手滑点错污染了状态，只能强杀重开等十几秒。
 
-之前基于小米 6 做了一版内核直通原型后，为了不局限于单一机型，现在正式定名 **`AIBridge` v2.0** 并重构成了**三层全机型自适应架构**，统一暴露 **22 工具零依赖 Python MCP Server + Agent Skill**：
+之前基于小米 6 做了一版内核直通原型后，为了不局限于单一机型，现在正式定名 **`AIBridge` v2.1** 并重构成了**三层全机型自适应架构**，统一暴露 **27 工具零依赖 Python MCP Server + Agent Skill**：
 
 ### 三层全机型兼容（插上手机自动选择最高性能档位）
 1. **Tier 3 · 免 Root 通用版（任意 Android 8–16 零售机）**：零刷机零安装，首次连接自动推送 16 KB 架构无关 DEX 引擎 `aibridge_agent.jar`（ARM64/ARM32/x86_64 通吃），常驻 `127.0.0.1:27183` 持久二进制协议，彻底消除逐次 `adb shell` 进程 fork，自带画面未变 `0 字节` 去重与端侧 `4×4` 网格视觉反射。
@@ -80,7 +80,7 @@ Tradeoffs: Android only (use `mobile-next/mobile-mcp` if you need iOS or Accessi
 
 ### 最懒体验方式
 把下面这句话直接发给 Claude Code / Cursor / Antigravity：
-> 帮我安装并配置 `https://github.com/liubendou/aibridge`，挂载它的 22 工具 MCP 服务，并运行 `python3 host/aibridge_client.py sysinfo --json --yes` 自动探测我的安卓手机。
+> 帮我安装并配置 `https://github.com/liubendou/aibridge`，挂载它的 27 工具 MCP 服务，并运行 `python3 host/aibridge_client.py sysinfo --json --yes` 自动探测我的安卓手机。
 
 或一行装入 Skill：`npx skills add liubendou/aibridge`
 
@@ -89,12 +89,12 @@ https://github.com/liubendou/aibridge
 ```
 
 ### 2. V2EX `/go/create`（分享创造）
-- **标题**：`[开源] AIBridge v2.0：面向 AI 编程助手的全机型 Android 22 工具 MCP 直通桥（免 Root / Magisk 通用模块 / Linux 4.4–6.6+ 内核 0.14ms）`
+- **标题**：`[开源] AIBridge v2.1：面向 AI 编程助手的全机型 Android 27 工具 MCP 直通桥（免 Root / Magisk 通用模块 / Linux 4.4–6.6+ 内核 0.14ms）`
 - **正文**：
 ```text
 背景：用 Claude Code / Cursor 操控 Android 真机时，传统 ADB 截屏 600ms+、点击 65ms+，且大多数内核级加速方案绑定单一机型、门槛太高。
 
-于是把项目整理定名为 AIBridge v2.0，做成一套 22 工具 MCP 覆盖三层设备：
+于是把项目整理定名为 AIBridge v2.1，做成一套 27 工具 MCP 覆盖三层设备：
 1. 免 Root 任意 Android 8-16 手机（Tier 3）：自动推送 16 KB 架构无关 DEX 引擎，持久化二进制协议 + 画面未变零字节去重 + 端侧视觉反射；
 2. 99% 已 Root 手机（Tier 2）：17 KB Magisk/KernelSU/SukiSU/APatch 通用模块，免编译内核直接解锁进程内存读写与快照；
 3. Linux 4.4-6.6+ 内核源码机型（Tier 1）：新增 aibridge_compat.h 与 patch_any_kernel.py（同时兼容 MDSS 与 GKI DRM/KMS，归一化 0..32767 触控与动态大核探测），小米 6 实测控制 RTT 0.14ms、抓屏 8.07ms、CoW 进程回滚 0.43ms。
@@ -110,14 +110,14 @@ GitHub：https://github.com/liubendou/aibridge
 - **3 句大白话字幕/口播**：
   1. “左边是平时让 AI 通过 ADB 操控安卓手机：截屏卡半秒、点一下等半天，跑十步要 7 秒。”
   2. “右边是我开源的 AIBridge：免 Root 安卓机插上就能用，已 Root 刷个 17 KB 模块解锁内存快照，内核模式延迟直降 0.14 毫秒还能 0.4 毫秒进程时光回滚！”
-  3. “全部代码和 22 个 MCP 工具已在 GitHub 开源，复制一句提示词让 Claude Code 或 Cursor 自己装！”
+  3. “全部代码和 27 个 MCP 工具已在 GitHub 开源，复制一句提示词让 Claude Code 或 Cursor 自己装！”
 - **置顶评论**：`GitHub 开源地址：liubendou/aibridge（支持一键 npx skills add liubendou/aibridge）`
 
 ### 4. 阮一峰《科技爱好者周刊》& HelloGitHub Issue 投稿稿
 ```markdown
 **项目名称**：AIBridge
 **项目地址**：https://github.com/liubendou/aibridge
-**项目简介**：开源全机型 Android AI 直通桥与 22 工具 MCP Server（C + Java + Python），通过三层自适应架构覆盖免 Root 安卓 8–16 零售机、Magisk/KernelSU 通用模块（零内核编译）与 Linux 4.4–6.6+ EL1 内核直通。在内核模式下可将控制延迟从 28.5ms 压至 0.14ms、抓屏从 625ms 压至 8.1ms，并支持 0.43ms 写时复制进程状态回滚与 Binder 接口名直解，原生兼容 Claude Code、Cursor 与 Antigravity。
+**项目简介**：开源全机型 Android AI 直通桥与 27 工具 MCP Server（C + Java + Python），通过三层自适应架构覆盖免 Root 安卓 8–16 零售机、Magisk/KernelSU 通用模块（零内核编译）与 Linux 4.4–6.6+ EL1 内核直通。在内核模式下可将控制延迟从 28.5ms 压至 0.14ms、抓屏从 625ms 压至 8.1ms，并支持 0.43ms 写时复制进程状态回滚与 Binder 接口名直解，原生兼容 Claude Code、Cursor 与 Antigravity。
 **动图演示**：https://raw.githubusercontent.com/liubendou/aibridge/main/assets/before-after-demo.gif
 ```
 

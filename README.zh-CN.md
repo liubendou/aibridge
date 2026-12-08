@@ -12,14 +12,14 @@
   <img src="./assets/before-after-demo.gif" alt="不用 vs 用了 AIBridge 真机实测对比" width="880">
 </div>
 
-**AIBridge**（前身 `sagit-ai-kernel`）是一个开源的**全机型三层架构 Android AI 直通桥**与 **22 工具 Model Context Protocol（MCP）服务器**，专为让 AI 编程助手低延迟、低 Token 消耗地操控真实 Android 手机而设计。通过统一的自动探测引擎 `AIBridgeClient(backend="auto")`：
+**AIBridge**（前身 `sagit-ai-kernel`）是一个开源的**全机型三层架构 Android 独立开发工作台**与 **27 工具 Model Context Protocol（MCP）服务器**，专为让 AI 编程助手完成「先定盘选栈 → 按官方规范编码 → Gradle 构建装包 → 真机低延迟验收」全流程而设计。v2.1 新增 **Indie-4 精简工程流**（[android-indie-flow](./skills/android-indie-flow/SKILL.md) + [APP_SPEC 模板](./templates/APP_SPEC_TEMPLATE.md)）、一键拉取精选 Google 官方 `android/skills`（[sync_official_android_skills.py](./scripts/sync_official_android_skills.py)）以及 5 个开发态闭环工具（`aib_gradle_build`、`aib_apk_install`、`aib_app_launch`、`aib_logcat_tail`、`aib_ui_tree`）。通过统一的自动探测引擎 `AIBridgeClient(backend="auto")`：
 - **免 Root 任意零售安卓 8–16 手机（Tier 3）**：无需刷机，首次连接自动推送架构无关的 16 KB 通用引擎 `aibridge_agent.jar`；
 - **已 Root 的 99% 安卓 8–16 手机（Tier 2）**：高通骁龙 / 联发科天玑 / 谷歌 Tensor / 三星 Exynos 全通吃，在 Magisk / KernelSU / SukiSU / APatch 直接刷入通用模块 `aibridge-universal-module.zip`，零内核编译解锁 `/proc/<pid>/mem` 读写与内存快照；
 - **已解锁内核源码的 Linux 4.4–6.6+ 手机（Tier 1）**：通过通用补丁器 `scripts/patch_any_kernel.py`（兼容老架构 MDSS 与现代 GKI DRM/KMS，已去除分辨率与核心数硬编码）一键移植至 EL1 内核态。在小米 6（`sagit` / Android 15）实机测得控制 RTT **`0.14 ms`**（降低 99.5%）、抓屏 **`8.07 ms`**（未变帧 `0.21 ms / 0 字节`）、`0.43 ms` CoW 进程回滚、单进程时间冻结与 Binder UTF-16 接口名直解。原生兼容 **Claude Code**、**Claude Desktop**、**Cursor**、**Codex**、**Windsurf**、**Antigravity**、**Cline** 与 **OpenClaw**。
 
 ---
 
-## 三层全机型兼容矩阵（一套 22 工具 MCP 覆盖多数 Android 手机）
+## 三层全机型兼容矩阵（一套 27 工具 MCP 覆盖开发闭环与多数 Android 手机）
 
 | 兼容层级 | 适配手机范围 | 部署方式 | 核心能力 |
 | :--- | :--- | :--- | :--- |
@@ -36,7 +36,7 @@
 | **10 步“看屏→点击”闭环耗时** | `6,912 ms`（每次重跑 `screencap` + `input tap`） | **`89 ms`**（**快 77.6 倍**；端侧视觉反射 `< 0.05 ms`） |
 | **静态等待界面轮询成本** | 每次 `625.4 ms` + 传图消耗约 1,200 视觉 Token | **画面未变时 `0.21 ms` / `0 字节` / `0 Token`** + 命中异步秒推 |
 | **AI 点错导致状态污染恢复** | 强行杀进程重启并重走多步流程（`8–15 秒`） | **`0.43 ms` PTE 写保护 CoW 回滚**（Tier 2 支持 `/proc/mem` 快照） |
-| **多机型移植与维护成本** | 逐机写适配脚本 / 忍受 `adbd` 争抢 | **一套 22 工具 MCP 通吃免 Root、Root 通用模块与 4.4–6.6+ 内核** |
+| **多机型移植与开发闭环** | 逐机写适配脚本 / 编完测不动 / 忍受 `adbd` 争抢 | **Indie-4 定盘流 + 一套 27 工具 MCP 通吃构建、免 Root、Root 模块与内核** |
 
 ---
 
@@ -78,4 +78,4 @@ python3 scripts/sync_official_android_skills.py --json --yes
 **坦诚选型建议**：
 - 如果你的核心诉求是 **iOS + Android 跨平台无障碍树操作**，选 **`mobile-next/mobile-mcp`**；
 - 如果你已有一套基于 Wi-Fi 群控的 **`uiautomator2` / `firerpa/lamda`** 脚本体系，可继续沿用；
-- 如果你希望用**同一套 22 工具 MCP**做到：**插上任意免 Root 安卓机马上能跑（Tier 3）、给已 Root 手机刷一个 17 KB 通用模块即可读写进程内存与快照（Tier 2）、需要极限性能时通过自动补丁器平滑升级到 `0.14 ms` 内核直通与 CoW 时光回滚（Tier 1）**，选 **`AIBridge`**。
+- 如果你希望用**同一套 27 工具 MCP + Indie-4 先定盘再动工流程**做到：**先访谈确认 1 页 `APP_SPEC.md` 与开源栈、内置 Gradle/装包/日志/控件树、插上任意免 Root 安卓机马上能跑（Tier 3）、给已 Root 手机刷一个 17 KB 通用模块即可读写进程内存与快照（Tier 2）、需要极限性能时通过自动补丁器平滑升级到 `0.14 ms` 内核直通与 CoW 时光回滚（Tier 1）**，选 **`AIBridge`**。

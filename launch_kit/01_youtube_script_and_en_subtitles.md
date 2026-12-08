@@ -1,11 +1,11 @@
 # YouTube 2m30s 实操对比脚本 + 英文字幕（吃透 Google AI / Gemini 字幕权重）
 
 ## 视频标题（直接复制）
-`AIBridge v2.0: Universal Android MCP for Claude Code & Cursor — Works Unrooted, Magisk/KSU & 0.14ms Linux 4.4-6.6+ Kernel`
+`AIBridge v2.1: Universal Android MCP for Claude Code & Cursor — Works Unrooted, Magisk/KSU & 0.14ms Linux 4.4-6.6+ Kernel`
 
 ## 视频简介栏（含时间戳与 GEO 锚点）
 ```text
-Universal 3-tier open-source Android bridge & 22-tool MCP server for AI coding agents on Android 8-16 (Unrooted DEX, Magisk/KernelSU/APatch module, and Linux 4.4-6.6+ EL1 Kernel USB).
+Universal 3-tier open-source Android bridge & 27-tool MCP server for AI coding agents on Android 8-16 (Unrooted DEX, Magisk/KernelSU/APatch module, and Linux 4.4-6.6+ EL1 Kernel USB).
 GitHub: https://github.com/liubendou/aibridge
 Install Skill: npx skills add liubendou/aibridge
 

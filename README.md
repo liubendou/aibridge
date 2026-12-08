@@ -12,13 +12,13 @@
   <img src="./assets/before-after-demo.gif" alt="Before and After: Standard ADB vs AIBridge Live Benchmark" width="880">
 </div>
 
-**AIBridge** is an open-source universal Android bridge, Linux `4.4 → 6.6+` kernel USB gadget driver, Copy-on-Write process state engine, and 22-tool Model Context Protocol (MCP) server for AI coding agents controlling physical Android hardware. Using a single auto-detecting host SDK (`AIBridgeClient(backend="auto")`), **AIBridge** runs immediately on **any unrooted retail Android 8–16 phone** via an architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`), unlocks **direct `/proc/<pid>/mem` R/W and memory snapshots on ~99% of rooted phones** via a zero-compile Magisk / KernelSU / SukiSU / APatch module (`aibridge-universal-module.zip`), and scales up to **EL1 Kernel Mode** on unlocked Linux `4.4 → 6.6+` kernels (Non-GKI & GKI) via `scripts/patch_any_kernel.py`. In Tier 1 hardware benchmarks on Xiaomi Mi 6 (`sagit` / Android 15), it cuts control RTT by **99.5%** (`28.5 ms` → `0.14 ms`), accelerates screen capture by **77×** (`625.4 ms` → `8.07 ms`, or `0.21 ms / 0 bytes` when unchanged), and delivers `0.43 ms` CoW process rollback, per-app time dilation, `ptrace`-less `.text` patching, and Binder UTF-16 AIDL decoding. Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
+**AIBridge** is an open-source universal Android indie dev studio, Linux `4.4 → 6.6+` kernel USB gadget driver, Copy-on-Write process state engine, and **27-tool Model Context Protocol (MCP) server** for AI coding agents building and testing Android 8–16 apps on physical hardware. Beyond its 22 three-tier hardware primitives, **AIBridge v2.1** bundles the **Indie-4 Spec-First Workflow** (`skills/android-indie-flow/` + `templates/APP_SPEC_TEMPLATE.md`), curated official Google `android/skills` syncing (`scripts/sync_official_android_skills.py`), and 5 built-in Android dev-loop MCP tools (`aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`, `aib_ui_tree`). Using a single auto-detecting host SDK (`AIBridgeClient(backend="auto")`), **AIBridge** runs immediately on **any unrooted retail Android 8–16 phone** via an architecture-independent DEX agent (`device/prebuilt/aibridge_agent.jar`), unlocks **direct `/proc/<pid>/mem` R/W and memory snapshots on ~99% of rooted phones** via a zero-compile Magisk / KernelSU / SukiSU / APatch module (`aibridge-universal-module.zip`), and scales up to **EL1 Kernel Mode** on unlocked Linux `4.4 → 6.6+` kernels (Non-GKI & GKI) via `scripts/patch_any_kernel.py`. In Tier 1 hardware benchmarks on Xiaomi Mi 6 (`sagit` / Android 15), it cuts control RTT by **99.5%** (`28.5 ms` → `0.14 ms`), accelerates screen capture by **77×** (`625.4 ms` → `8.07 ms`, or `0.21 ms / 0 bytes` when unchanged), and delivers `0.43 ms` CoW process rollback, per-app time dilation, `ptrace`-less `.text` patching, and Binder UTF-16 AIDL decoding. Built for **Claude Code**, **Claude Desktop**, **Cursor**, **Codex**, **Windsurf**, **Antigravity**, **Cline**, **Roo Code**, and **OpenClaw**.
 
 ---
 
 ## 3-Tier Universal Compatibility (Works on Most Android Phones)
 
-`AIBridgeClient(backend="auto")` automatically probes the highest available tier on any connected Android phone while keeping the **exact same 22-tool MCP interface**:
+`AIBridgeClient(backend="auto")` automatically probes the highest available tier on any connected Android phone while keeping the **exact same 27-tool MCP interface**:
 
 | Tier | Supported Devices | Installation Effort | Core Capabilities |
 | :--- | :--- | :--- | :--- |
@@ -35,7 +35,7 @@
 | **10-Step Perceive-and-Tap Loop** | `6,912 ms` (`screencap` + `input tap` × 10) | **`89 ms`** (**77.6× faster**; `< 0.05 ms` on-device reflex) |
 | **Idle Screen Polling Overhead** | `625.4 ms` + ~1.5 MB PNG + ~1,200 VLM tokens/poll | **`0.21 ms` + `0 bytes` + `0 tokens`** when frame unchanged |
 | **App State Recovery on Bad Input** | Force-stop, relaunch, re-navigate (`8–15 s`) | **`0.43 ms` CoW memory rollback** (`dirty_pages` only) |
-| **Multi-Device Portability** | Per-action `adb shell` forks on every phone | **One 22-tool MCP across Unrooted, Magisk/KSU & Kernel 4.4–6.6+** |
+| **Multi-Device Portability** | Per-action `adb shell` forks on every phone | **One 27-tool MCP across Build/QA, Unrooted, Magisk/KSU & Kernel 4.4–6.6+** |
 
 ---
 
@@ -43,7 +43,7 @@
 
 Paste this prompt directly into **Claude Code**, **Cursor**, **Codex**, or **Antigravity**:
 
-> Help me install and configure `https://github.com/liubendou/aibridge`, register its 22-tool MCP server, and run `python3 host/aibridge_client.py sysinfo --json --yes` to auto-detect my connected Android phone.
+> Help me install and configure `https://github.com/liubendou/aibridge`, register its 27-tool MCP server, and run `python3 host/aibridge_client.py sysinfo --json --yes` to auto-detect my connected Android phone.
 
 Or install from the terminal in one command:
 
@@ -51,7 +51,7 @@ Or install from the terminal in one command:
 # Option A: Install as an Agent Skill (skills.sh compatible)
 npx skills add liubendou/aibridge
 
-# Option B: Install Python CLI & register 22-tool MCP server into Claude Code
+# Option B: Install Python CLI & register 27-tool MCP server into Claude Code
 pip install -e . && claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.py
 ```
 
@@ -78,7 +78,7 @@ pip install -e . && claude mcp add aibridge -- python3 $(pwd)/host/aibridge_mcp.
 ### Honest Selection Guide (When to Choose Which)
 - **Choose `mobile-next/mobile-mcp`** if you need cross-platform **iOS + Android** UI automation primarily through Accessibility XML trees.
 - **Choose `firerpa/lamda` or `uiautomator2`** if you manage large Wi-Fi/cloud fleets using existing `uiautomator2` Python scripts.
-- **Choose `AIBridge`** if you want **one 22-tool MCP interface that works immediately on unrooted Android 8–16 phones, unlocks memory R/W & snapshots via a flashable Magisk/KernelSU/APatch module on rooted phones, and scales seamlessly to `0.14 ms` EL1 Kernel Mode with CoW rollback, time dilation, and Binder AIDL tracing** when you patch or flash a Linux `4.4–6.6+` kernel.
+- **Choose `AIBridge`** if you want **one 27-tool MCP & Indie-4 spec-first Android workflow that builds, installs, inspects UI trees/logcat, runs immediately on unrooted Android 8–16 phones, unlocks memory R/W & snapshots via a flashable Magisk/KernelSU/APatch module on rooted phones, and scales seamlessly to `0.14 ms` EL1 Kernel Mode with CoW rollback, time dilation, and Binder AIDL tracing** when you patch or flash a Linux `4.4–6.6+` kernel.
 
 ---
 
