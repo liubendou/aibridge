@@ -25,10 +25,17 @@ and 2026 Android 15/16/17 + China/Play Store compliance:
    18. Android 17 reflection ban: reflecting Field.modifiers / MessageQueue / ActivityThread internals
    19. R8 Release crash trap: Gson/@Serializable/WXEntryActivity without ProGuard keep rules
    20. Self-congratulatory Mock test trap: unit tests heavily mocking Android Context/Application
+  [Perf, Media, Accessibility & Legacy Deps]
+   21. Mutable var/collections inside *UiState data classes (Compose stability)
+   22. Audio/media handle leaks (MediaPlayer/ExoPlayer/SoundPool/AudioRecord without .release())
+   23. Interactive IconButton with Icon(contentDescription = null)
+   24. Deprecated legacy Android dependencies (sourced from data/oss_catalog.json legacy_migrations)
 
 Usage:
   python3 scripts/aib_security_audit.py /path/to/android_project --json --yes
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -36,6 +43,14 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+try:
+    from aibridge._common import resolve_data_file
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import resolve_data_file
 
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
@@ -59,6 +74,87 @@ CHINA_PRIVACY_SDKS = (
 )
 
 SEVERITY_PENALTY = {"CRITICAL": 25, "HIGH": 15, "MEDIUM": 8, "LOW": 3}
+
+
+def _strip_c_comments(text: str) -> str:
+    """Replace // and /* */ comments with spaces while preserving line numbers (keeps string literals intact)."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    in_str: str | None = None
+    while i < n:
+        ch = text[i]
+        if in_str:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == in_str:
+                in_str = None
+            i += 1
+        elif ch in ('"', "'"):
+            in_str = ch
+            out.append(ch)
+            i += 1
+        elif ch == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif ch == "/" and i + 1 < n and text[i + 1] == "*":
+            out.append("  ")
+            i += 2
+            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+                out.append("\n" if text[i] == "\n" else " ")
+                i += 1
+            if i < n:
+                out.append("  ")
+                i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _strip_string_literals(text: str) -> str:
+    """Blank out single-line quoted strings so '!!' inside strings is not counted as force-unwrap."""
+    return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)
+
+
+def _find_balanced(text: str, open_idx: int, open_ch: str = "(", close_ch: str = ")") -> int:
+    depth = 0
+    for i in range(open_idx, len(text)):
+        c = text[i]
+        if c == open_ch:
+            depth += 1
+        elif c == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _load_legacy_migrations() -> list[tuple[str, str, str]]:
+    fallback = [
+        ("accompanist-systemuicontroller", "Deprecated Accompanist SystemUiController", "Replace with native Activity.enableEdgeToEdge()."),
+        ("com.google.android.exoplayer", "Deprecated legacy ExoPlayer 2.x", "Migrate to androidx.media3:media3-exoplayer via aib_oss_catalog."),
+        ("accompanist-pager", "Deprecated Accompanist Pager", "Replace with built-in androidx.compose.foundation.pager.HorizontalPager."),
+    ]
+    try:
+        cat_path = resolve_data_file("data", "oss_catalog.json")
+        if cat_path.is_file():
+            cat = json.loads(cat_path.read_text(encoding="utf-8"))
+            migs = cat.get("legacy_migrations") or []
+            parsed = []
+            for m in migs:
+                pat = m.get("pattern", "")
+                if pat:
+                    parsed.append((pat, m.get("deprecated") or m.get("label") or pat, m.get("replacement") or m.get("fix") or "Migrate to modern replacement."))
+            if parsed:
+                return parsed
+    except Exception:
+        pass
+    return fallback
 
 
 def _iter_files(root: Path, exts: set[str]):
@@ -178,10 +274,10 @@ def audit_project(project_dir: Path) -> dict:
                                 "Android 16/17 enforces adaptive resizability on >=600dp devices and ignores fixed portrait/landscape locks.",
                                 "Remove fixed screenOrientation and design responsive Compose layouts with WindowSizeClass.",
                             )
-                    is_launcher = any(
-                        act.attrib.get(f"{ANDROID_NS}name") == "android.intent.action.MAIN"
+                    is_launcher = tag == "activity" and any(
+                        any(act.attrib.get(f"{ANDROID_NS}name") == "android.intent.action.MAIN" for act in flt.findall("action"))
+                        and any(cat.attrib.get(f"{ANDROID_NS}name") == "android.intent.category.LAUNCHER" for cat in flt.findall("category"))
                         for flt in comp.findall("intent-filter")
-                        for act in flt.findall("action")
                     )
                     if exported == "true" and not perm and not is_launcher:
                         add(
@@ -202,7 +298,7 @@ def audit_project(project_dir: Path) -> dict:
     for cf in code_files:
         rel = str(cf.relative_to(project_dir))
         is_test = "/test/" in rel.replace("\\", "/") or "/androidTest/" in rel.replace("\\", "/")
-        txt = cf.read_text(encoding="utf-8", errors="ignore")
+        txt = _strip_c_comments(cf.read_text(encoding="utf-8", errors="ignore"))
         lines = txt.splitlines()
 
         if is_test:
@@ -226,9 +322,9 @@ def audit_project(project_dir: Path) -> dict:
         if any(k in txt for k in ("Gson(", "WXEntryActivity", "fromJson(")):
             uses_gson_or_wx = True
 
-        # Check #13a: Excessive '!!' non-null assertions in Kotlin
+        # Check #13a: Excessive '!!' non-null assertions in Kotlin (ignoring comments & strings)
         if cf.suffix == ".kt":
-            bang_count = len(re.findall(r"(?<!\!)!!(?!\!)", txt))
+            bang_count = len(re.findall(r"(?<!\!)!!(?!\!)", _strip_string_literals(txt)))
             if bang_count >= 4:
                 add(
                     "LIFECYCLE-13-FORCE-UNWRAP", "MEDIUM",
@@ -241,12 +337,27 @@ def audit_project(project_dir: Path) -> dict:
         is_app_class = bool(re.search(r":\s*Application\s*\(|extends\s+Application\b", txt))
 
         for idx, ln in enumerate(lines, 1):
-            if "onReceivedSslError" in ln or "ALLOW_ALL_HOSTNAME_VERIFIER" in ln:
-                if "proceed()" in txt or "ALLOW_ALL_HOSTNAME_VERIFIER" in ln:
+            if "ALLOW_ALL_HOSTNAME_VERIFIER" in ln:
+                add(
+                    "SEC-06-SSL-BYPASS", "CRITICAL", "Insecure SSL/TLS certificate bypass detected", rel, idx,
+                    "Bypassing TLS certificate verification exposes all traffic to MITM and causes Google Play rejection.",
+                    "Remove custom SSL bypasses and trust standard system CAs or network_security_config.",
+                )
+            elif "onReceivedSslError" in ln:
+                ssl_win = "\n".join(lines[idx - 1 : min(len(lines), idx + 12)])
+                if "proceed()" in ssl_win:
                     add(
-                        "SEC-06-SSL-BYPASS", "CRITICAL", "Insecure SSL/TLS certificate bypass detected", rel, idx,
+                        "SEC-06-SSL-BYPASS", "CRITICAL", "Insecure SSL/TLS certificate bypass (handler.proceed())", rel, idx,
                         "Bypassing TLS certificate verification exposes all traffic to MITM and causes Google Play rejection.",
-                        "Remove custom SSL bypasses / handler.proceed() and trust standard system CAs or network_security_config.",
+                        "Remove handler.proceed() in onReceivedSslError and trust standard system CAs or network_security_config.",
+                    )
+            elif "checkServerTrusted" in ln:
+                tm_win = "\n".join(lines[idx - 1 : min(len(lines), idx + 4)])
+                if re.search(r"checkServerTrusted\s*\([^)]*\)\s*\{\s*\}", tm_win, re.DOTALL):
+                    add(
+                        "SEC-06-SSL-BYPASS", "CRITICAL", "Empty TrustManager.checkServerTrusted() disables TLS verification", rel, idx,
+                        "An empty checkServerTrusted() accepts any forged certificate and is rejected by Google Play.",
+                        "Remove the empty X509TrustManager and rely on system CAs or network_security_config.",
                     )
             if any(k in ln for k in ("setAllowFileAccessFromFileURLs(true)", "setAllowUniversalAccessFromFileURLs(true)", "addJavascriptInterface(")):
                 add(
@@ -340,21 +451,31 @@ def audit_project(project_dir: Path) -> dict:
     has_legacy_kotlin_android = False
     has_kapt = False
     has_minify_enabled = False
+    toml_path = project_dir / "gradle" / "libs.versions.toml"
+    toml_txt = toml_path.read_text(encoding="utf-8", errors="ignore") if toml_path.is_file() else ""
+    kotlin_android_aliases: set[str] = set()
+    if toml_txt:
+        if re.search(r'agp\s*=\s*"9\.', toml_txt):
+            uses_agp9 = True
+        for ma in re.finditer(r'(?m)^\s*([A-Za-z0-9_.-]+)\s*=\s*\{[^}]*org\.jetbrains\.kotlin\.android', toml_txt):
+            kotlin_android_aliases.add(ma.group(1).replace("-", "."))
+
     for gf in gradle_files:
-        txt = gf.read_text(encoding="utf-8", errors="ignore")
+        txt = _strip_c_comments(gf.read_text(encoding="utf-8", errors="ignore"))
         if re.search(r'agp\s*=\s*"9\.|com\.android\.application["\']?\s*\)\s*version\s*["\']9\.', txt):
             uses_agp9 = True
-        if "org.jetbrains.kotlin.android" in txt and "apply false" not in txt:
-            has_legacy_kotlin_android = True
+        for gln in txt.splitlines():
+            if "apply false" in gln:
+                continue
+            if "org.jetbrains.kotlin.android" in gln:
+                has_legacy_kotlin_android = True
+            for al in kotlin_android_aliases:
+                if f"libs.plugins.{al}" in gln:
+                    has_legacy_kotlin_android = True
         if "kotlin-kapt" in txt or "org.jetbrains.kotlin.kapt" in txt:
             has_kapt = True
         if re.search(r"isMinifyEnabled\s*=\s*true|minifyEnabled\s+true", txt):
             has_minify_enabled = True
-
-    if (project_dir / "gradle" / "libs.versions.toml").is_file():
-        toml_txt = (project_dir / "gradle" / "libs.versions.toml").read_text(encoding="utf-8", errors="ignore")
-        if re.search(r'agp\s*=\s*"9\.', toml_txt):
-            uses_agp9 = True
 
     if uses_agp9 and has_legacy_kotlin_android:
         add(
@@ -383,8 +504,13 @@ def audit_project(project_dir: Path) -> dict:
     # Check #19: R8 release stripping risk when Gson / WXEntryActivity is used without keep rules
     if uses_gson_or_wx and has_minify_enabled:
         pg_files = list(_iter_files(project_dir, {".pro"}))
-        pg_txt = "\n".join(pf.read_text(encoding="utf-8", errors="ignore") for pf in pg_files)
-        if "-keep" not in pg_txt:
+        pg_lines = [
+            ln.strip()
+            for pf in pg_files
+            for ln in pf.read_text(encoding="utf-8", errors="ignore").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ]
+        if not any(ln.startswith("-keep") for ln in pg_lines):
             add(
                 "R8-19-MISSING-KEEP", "HIGH",
                 "Gson / WXEntryActivity detected with R8 enabled but no -keep rules in proguard-rules.pro",
@@ -396,14 +522,16 @@ def audit_project(project_dir: Path) -> dict:
     # Checks #21-#23: Compose stability, Audio/Media resource leaks & Interactive accessibility
     for p in _iter_files(project_dir, {".kt"}):
         rel = str(p.relative_to(project_dir))
-        if "/test/" in rel or "/androidTest/" in rel:
+        if "/test/" in rel.replace("\\", "/") or "/androidTest/" in rel.replace("\\", "/"):
             continue
-        txt = p.read_text(encoding="utf-8", errors="ignore")
+        txt = _strip_c_comments(p.read_text(encoding="utf-8", errors="ignore"))
 
-        # Check #21: Mutable collections or vars inside UiState data classes cause Compose recomposition storms
-        m_state = re.search(r"data\s+class\s+\w*UiState\s*\(([^)]*)\)", txt, re.DOTALL)
-        if m_state:
-            body = m_state.group(1)
+        # Check #21: Mutable collections or vars inside ALL *UiState data classes (balanced parens for default values like emptyList())
+        for m_state in re.finditer(r"\bdata\s+class\s+\w*UiState\s*\(", txt):
+            close_idx = _find_balanced(txt, m_state.end() - 1, "(", ")")
+            if close_idx == -1:
+                continue
+            body = txt[m_state.end() : close_idx]
             if re.search(r"\bvar\s+\w+|\b(?:MutableList|ArrayList|MutableMap|HashMap|MutableSet)\b", body):
                 line_no = txt[:m_state.start()].count("\n") + 1
                 add(
@@ -415,7 +543,7 @@ def audit_project(project_dir: Path) -> dict:
                 )
 
         # Check #22: Audio / MediaPlayer / ExoPlayer / SoundPool / AudioRecord allocated without release()
-        m_media = re.search(r"\b(MediaPlayer\s*\(|ExoPlayer\.Builder\s*\(|SoundPool\.Builder\s*\(|AudioRecord\s*\()", txt)
+        m_media = re.search(r"\b(MediaPlayer(?:\.create)?\s*\(|ExoPlayer\.Builder\s*\(|SoundPool(?:\.Builder)?\s*\(|AudioRecord\s*\()", txt)
         if m_media and ".release(" not in txt:
             line_no = txt[:m_media.start()].count("\n") + 1
             add(
@@ -426,36 +554,47 @@ def audit_project(project_dir: Path) -> dict:
                 "Release the instance inside DisposableEffect(Unit) { onDispose { release() } } or ViewModel.onCleared() (or use AIBridge's UiSoundEngine).",
             )
 
-        # Check #23: IconButton with contentDescription = null breaks TalkBack accessibility
-        for m_ib in re.finditer(r"IconButton\s*\([^)]*\)\s*\{[^}]{0,260}Icon\s*\([^)]*contentDescription\s*=\s*null", txt, re.DOTALL):
-            line_no = txt[:m_ib.start()].count("\n") + 1
-            add(
-                "UX-23-ACCESSIBILITY-ICON", "LOW",
-                "Interactive IconButton uses Icon with contentDescription = null",
-                rel, line_no,
-                "Interactive buttons without contentDescription fail TalkBack screen readers and Google Play Accessibility Scanner checks.",
-                "Provide a concise localized string for contentDescription on interactive IconButtons.",
-            )
+        # Check #23: IconButton with contentDescription = null (balanced parens so onClick = { fn() } is matched)
+        for m_ib in re.finditer(r"\bIconButton\s*\(", txt):
+            close_p = _find_balanced(txt, m_ib.end() - 1, "(", ")")
+            if close_p == -1:
+                continue
+            after = txt[close_p + 1 : close_p + 320]
+            if re.match(r"\s*\{[^}]{0,260}\bIcon\s*\([^)]*contentDescription\s*=\s*null", after, re.DOTALL):
+                line_no = txt[:m_ib.start()].count("\n") + 1
+                add(
+                    "UX-23-ACCESSIBILITY-ICON", "LOW",
+                    "Interactive IconButton uses Icon with contentDescription = null",
+                    rel, line_no,
+                    "Interactive buttons without contentDescription fail TalkBack screen readers and Google Play Accessibility Scanner checks.",
+                    "Provide a concise localized string for contentDescription on interactive IconButtons.",
+                )
 
-    # Check #24: Deprecated legacy Android dependencies in Gradle / Version Catalog
+    # Check #24: Deprecated legacy Android dependencies (reused from data/oss_catalog.json)
     dep_blob = ""
     for rel_dep in ("gradle/libs.versions.toml", "app/build.gradle.kts", "app/build.gradle"):
         dp = project_dir / rel_dep
         if dp.is_file():
             dep_blob += "\n" + dp.read_text(encoding="utf-8", errors="ignore")
-    for pat, label, fix_msg in (
-        ("accompanist-systemuicontroller", "Deprecated Accompanist SystemUiController", "Replace with native Activity.enableEdgeToEdge()."),
-        ("com.google.android.exoplayer", "Deprecated legacy ExoPlayer 2.x", "Migrate to androidx.media3:media3-exoplayer:1.11.1 via aib_oss_catalog."),
-        ("accompanist-pager", "Deprecated Accompanist Pager", "Replace with built-in androidx.compose.foundation.pager.HorizontalPager."),
-    ):
+    for pat, label, fix_msg in _load_legacy_migrations():
         if pat in dep_blob:
             add(
                 "LEGACY-24-DEPRECATED-DEP", "MEDIUM",
-                f"{label} detected in Gradle dependencies",
+                f"Deprecated dependency ({label}) detected in Gradle dependencies",
                 "gradle/libs.versions.toml", 0,
                 "Legacy dependencies break under Android 15-17 or Google Play 16KB page-alignment requirements.",
                 fix_msg,
             )
+
+    is_android_project = bool(manifests or code_files or gradle_files or toml_txt)
+    if not is_android_project:
+        add(
+            "PROJ-00-NOT-ANDROID", "MEDIUM",
+            "Directory does not appear to contain an Android project (no Manifest, Gradle, or Kotlin/Java files)",
+            ".", 0,
+            "Running the auditor on an empty or non-Android folder would otherwise report an artificially clean 100/100 score.",
+            "Pass the Android project root containing settings.gradle.kts and app/build.gradle.kts.",
+        )
 
     score = max(0, 100 - sum(SEVERITY_PENALTY.get(f["severity"], 5) for f in findings))
     summary = {sev: sum(1 for f in findings if f["severity"] == sev) for sev in ("CRITICAL", "HIGH", "MEDIUM", "LOW")}

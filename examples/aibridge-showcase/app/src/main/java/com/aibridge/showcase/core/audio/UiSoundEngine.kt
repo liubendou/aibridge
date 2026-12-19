@@ -14,9 +14,11 @@ import androidx.compose.ui.platform.LocalContext
  * Always pair with [rememberUiSoundEngine] or call [release] in onCleared/onDestroy.
  */
 class UiSoundEngine(
-    private val context: Context,
+    context: Context,
     maxStreams: Int = 4,
 ) {
+    private val appContext: Context = context.applicationContext
+    private val stateLock = Any()
     private val soundPool: SoundPool = SoundPool.Builder()
         .setMaxStreams(maxStreams)
         .setAudioAttributes(
@@ -34,51 +36,70 @@ class UiSoundEngine(
     @Volatile
     var muted: Boolean = false
 
+    @Volatile
+    private var released: Boolean = false
+
     init {
         soundPool.setOnLoadCompleteListener { pool, sampleId, status ->
-            if (status == 0) {
+            if (status != 0 || released) return@setOnLoadCompleteListener
+            val pending = synchronized(stateLock) {
+                if (released) return@setOnLoadCompleteListener
                 readyIds.add(sampleId)
-                val pending = pendingPlay.remove(sampleId)
-                if (pending != null && !muted) {
-                    pool.play(sampleId, pending.first, pending.first, 1, 0, pending.second)
-                }
+                pendingPlay.remove(sampleId)
+            }
+            if (pending != null && !muted) {
+                pool.play(sampleId, pending.first, pending.first, 1, 0, pending.second)
             }
         }
     }
 
     fun preload(@RawRes resId: Int) {
-        if (!loadedIds.containsKey(resId)) {
-            loadedIds[resId] = soundPool.load(context.applicationContext, resId, 1)
+        if (released) return
+        synchronized(stateLock) {
+            if (!released && !loadedIds.containsKey(resId)) {
+                loadedIds[resId] = soundPool.load(appContext, resId, 1)
+            }
         }
     }
 
     fun play(@RawRes resId: Int, volume: Float = 0.7f, rate: Float = 1.0f) {
-        if (muted) return
+        if (muted || released) return
         val clampedVol = volume.coerceIn(0f, 1f)
         val clampedRate = rate.coerceIn(0.5f, 2.0f)
-        val sid = loadedIds[resId]
-        if (sid != null && readyIds.contains(sid)) {
-            soundPool.play(sid, clampedVol, clampedVol, 1, 0, clampedRate)
-        } else {
-            val newId = sid ?: soundPool.load(context.applicationContext, resId, 1).also {
-                loadedIds[resId] = it
+        val readySampleId = synchronized(stateLock) {
+            if (released) return
+            val sid = loadedIds[resId]
+            if (sid != null && readyIds.contains(sid)) {
+                sid
+            } else {
+                val newId = sid ?: soundPool.load(appContext, resId, 1).also {
+                    loadedIds[resId] = it
+                }
+                pendingPlay[newId] = clampedVol to clampedRate
+                null
             }
-            pendingPlay[newId] = clampedVol to clampedRate
+        }
+        if (readySampleId != null) {
+            soundPool.play(readySampleId, clampedVol, clampedVol, 1, 0, clampedRate)
         }
     }
 
     fun release() {
-        loadedIds.clear()
-        readyIds.clear()
-        pendingPlay.clear()
+        synchronized(stateLock) {
+            if (released) return
+            released = true
+            loadedIds.clear()
+            readyIds.clear()
+            pendingPlay.clear()
+        }
         soundPool.release()
     }
 }
 
 @Composable
 fun rememberUiSoundEngine(): UiSoundEngine {
-    val context = LocalContext.current
-    val engine = remember(context) { UiSoundEngine(context) }
+    val appContext = LocalContext.current.applicationContext
+    val engine = remember(appContext) { UiSoundEngine(appContext) }
     DisposableEffect(engine) {
         onDispose { engine.release() }
     }

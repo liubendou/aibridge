@@ -9,8 +9,11 @@ Usage:
   python3 scripts/aib_doctor.py --json --yes
   python3 scripts/aib_doctor.py --auto-fix --json --yes
 """
+from __future__ import annotations
+
 import argparse
 import glob
+import hashlib
 import json
 import os
 import platform
@@ -22,6 +25,24 @@ import tarfile
 import tempfile
 import urllib.request
 from pathlib import Path
+
+try:
+    from aibridge._common import (
+        find_adb,
+        find_android_sdk,
+        load_script_module,
+        resolve_data_file,
+    )
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import (
+        find_adb,
+        find_android_sdk,
+        load_script_module,
+        resolve_data_file,
+    )
 
 ROOT = Path(__file__).resolve().parent.parent
 PORTABLE_JDK_DIR = Path.home() / ".aibridge" / "jdks" / "jdk-21"
@@ -36,8 +57,9 @@ def _run(cmd: list[str], timeout: int = 8) -> tuple[int, str]:
 
 
 def _probe_jdk_home(home: str) -> tuple[int, str, bool]:
-    java_bin = os.path.join(home, "bin", "java")
-    javac_bin = os.path.join(home, "bin", "javac")
+    ext = ".exe" if os.name == "nt" else ""
+    java_bin = os.path.join(home, "bin", f"java{ext}")
+    javac_bin = os.path.join(home, "bin", f"javac{ext}")
     if not os.path.isfile(java_bin):
         return 0, "", False
     rc, out = _run([java_bin, "-version"])
@@ -52,7 +74,7 @@ def _probe_jdk_home(home: str) -> tuple[int, str, bool]:
 
 
 def find_best_full_jdk() -> dict:
-    """Find the best full JDK (with bin/javac, major >= 17) across portable dir, JAVA_HOME, PATH, /usr/lib/jvm."""
+    """Find the best full JDK (with bin/javac, major >= 17) across portable dir, JAVA_HOME, PATH, and standard JVM dirs."""
     candidates: list[str] = []
     if PORTABLE_JDK_DIR.is_dir():
         candidates.append(str(PORTABLE_JDK_DIR))
@@ -61,9 +83,10 @@ def find_best_full_jdk() -> dict:
     java_on_path = shutil.which("java")
     if java_on_path:
         candidates.append(str(Path(os.path.realpath(java_on_path)).parent.parent))
-    for p in sorted(glob.glob("/usr/lib/jvm/*"), reverse=True):
-        if os.path.isdir(p):
-            candidates.append(os.path.realpath(p))
+    for pattern in ("/usr/lib/jvm/*", "/Library/Java/JavaVirtualMachines/*/Contents/Home", os.path.expanduser("~/Library/Java/JavaVirtualMachines/*/Contents/Home")):
+        for p in sorted(glob.glob(pattern), reverse=True):
+            if os.path.isdir(p):
+                candidates.append(os.path.realpath(p))
 
     seen = set()
     best = None
@@ -80,50 +103,111 @@ def find_best_full_jdk() -> dict:
     return best or {}
 
 
+def _semver_sort_key(filename: str) -> tuple[int, ...]:
+    """Numeric version tuple so 21.0.10 sorts after 21.0.9 (not lexicographically before)."""
+    return tuple(int(tok) for tok in re.findall(r"\d+", filename))
+
+
+def _sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 256), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
+def _safe_extract_tar(tf: tarfile.TarFile, dest_dir: str) -> None:
+    if hasattr(tarfile, "data_filter"):
+        tf.extractall(dest_dir, filter="data")
+        return
+    base = os.path.realpath(dest_dir)
+    for member in tf.getmembers():
+        if member.issym() or member.islnk():
+            target = member.linkname
+            if os.path.isabs(target):
+                raise RuntimeError(f"Blocked absolute symlink in archive: {member.name}")
+            resolved_link = os.path.realpath(os.path.join(base, os.path.dirname(member.name), target))
+            if not (resolved_link == base or resolved_link.startswith(base + os.sep)):
+                raise RuntimeError(f"Blocked escaping symlink in archive: {member.name}")
+        out_path = os.path.realpath(os.path.join(base, member.name))
+        if not (out_path == base or out_path.startswith(base + os.sep)):
+            raise RuntimeError(f"Blocked path traversal in archive: {member.name}")
+    tf.extractall(dest_dir)
+
+
+def _fetch_sha256_from_url(sha_url: str) -> str:
+    req = urllib.request.Request(sha_url, headers={"User-Agent": "aib-doctor/3.3"})
+    txt = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", errors="ignore").strip()
+    m = re.search(r"\b([0-9a-fA-F]{64})\b", txt)
+    if not m:
+        raise RuntimeError(f"No SHA-256 digest found at {sha_url}")
+    return m.group(1).lower()
+
+
 def auto_install_portable_jdk21() -> dict:
-    """Download & unpack official Eclipse Temurin JDK 21 into ~/.aibridge/jdks/jdk-21 (zero sudo)."""
+    """Download & unpack official Eclipse Temurin JDK 21 into ~/.aibridge/jdks/jdk-21 (zero sudo, SHA-256 verified, Linux/macOS)."""
     sys_name = platform.system().lower()
     arch_raw = platform.machine().lower()
     arch = "x64" if arch_raw in ("x86_64", "amd64") else ("aarch64" if arch_raw in ("arm64", "aarch64") else arch_raw)
-    if sys_name != "linux" or arch not in ("x64", "aarch64"):
-        return {"ok": False, "error": f"Auto JDK download supports Linux x64/aarch64; got {sys_name}/{arch}"}
+    if sys_name not in ("linux", "darwin") or arch not in ("x64", "aarch64"):
+        return {"ok": False, "error": f"Auto JDK download supports Linux/macOS x64/aarch64; got {sys_name}/{arch}"}
+    adoptium_os = "mac" if sys_name == "darwin" else "linux"
 
-    # Prefer Tsinghua TUNA mirror first if reachable (fast in CN), fallback to Adoptium official API
-    download_urls = []
+    # Each entry is (tar_url, expected_sha256_or_sha_url)
+    download_specs: list[tuple[str, str]] = []
+    if adoptium_os == "linux":
+        try:
+            tuna_idx = f"https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/{arch}/linux/"
+            req = urllib.request.Request(tuna_idx, headers={"User-Agent": "aib-doctor/3.3"})
+            html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore")
+            tars = sorted(set(re.findall(r'href="(OpenJDK21U-jdk_[^"]+\.tar\.gz)"', html)), key=_semver_sort_key)
+            if tars:
+                latest = tars[-1]
+                download_specs.append((tuna_idx + latest, tuna_idx + latest + ".sha256.txt"))
+        except Exception:
+            pass
     try:
-        tuna_idx = f"https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/{arch}/linux/"
-        req = urllib.request.Request(tuna_idx, headers={"User-Agent": "aib-doctor/3.0"})
-        html = urllib.request.urlopen(req, timeout=8).read().decode("utf-8", errors="ignore")
-        tars = sorted(set(re.findall(r'href="(OpenJDK21U-jdk_[^"]+\.tar\.gz)"', html)))
-        if tars:
-            download_urls.append(tuna_idx + tars[-1])
+        api_url = f"https://api.adoptium.net/v3/assets/latest/21/hotspot?os={adoptium_os}&architecture={arch}&image_type=jdk&vendor=eclipse"
+        req = urllib.request.Request(api_url, headers={"User-Agent": "aib-doctor/3.3"})
+        assets = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+        for item in assets:
+            pkg = (item.get("binary") or {}).get("package") or {}
+            if pkg.get("link") and pkg.get("checksum"):
+                download_specs.append((pkg["link"], pkg["checksum"].lower()))
+                break
     except Exception:
         pass
-    download_urls.append(f"https://api.adoptium.net/v3/binary/latest/21/ga/linux/{arch}/jdk/hotspot/normal/eclipse")
+    if not download_specs:
+        return {"ok": False, "error": "Unable to fetch verified Adoptium/TUNA JDK 21 metadata."}
 
     PORTABLE_JDK_DIR.parent.mkdir(parents=True, exist_ok=True)
     last_err = ""
-    for url in download_urls:
+    for url, sha_spec in download_specs:
         try:
+            expected_sha = _fetch_sha256_from_url(sha_spec) if sha_spec.startswith("http") else sha_spec
             with tempfile.TemporaryDirectory() as tmp:
                 tgz = os.path.join(tmp, "jdk21.tar.gz")
-                req = urllib.request.Request(url, headers={"User-Agent": "aib-doctor/3.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "aib-doctor/3.3"})
                 with urllib.request.urlopen(req, timeout=180) as resp, open(tgz, "wb") as out_f:
                     shutil.copyfileobj(resp, out_f, length=1024 * 256)
+                actual_sha = _sha256_file(tgz)
+                if actual_sha != expected_sha:
+                    raise RuntimeError(f"SHA-256 mismatch (expected {expected_sha[:16]}..., got {actual_sha[:16]}...)")
                 extract_dir = os.path.join(tmp, "extract")
                 os.makedirs(extract_dir, exist_ok=True)
                 with tarfile.open(tgz, "r:gz") as tf:
-                    tf.extractall(extract_dir)
+                    _safe_extract_tar(tf, extract_dir)
                 roots = [os.path.join(extract_dir, d) for d in os.listdir(extract_dir) if os.path.isdir(os.path.join(extract_dir, d))]
                 if not roots:
                     raise RuntimeError("Empty JDK archive")
+                jdk_src = os.path.join(roots[0], "Contents", "Home") if os.path.isdir(os.path.join(roots[0], "Contents", "Home")) else roots[0]
                 if PORTABLE_JDK_DIR.exists():
                     shutil.rmtree(PORTABLE_JDK_DIR)
-                shutil.move(roots[0], str(PORTABLE_JDK_DIR))
+                shutil.move(jdk_src, str(PORTABLE_JDK_DIR))
                 major, raw, has_javac = _probe_jdk_home(str(PORTABLE_JDK_DIR))
                 if not has_javac or major < 21:
                     raise RuntimeError(f"Installed JDK failed verification: major={major}, javac={has_javac}")
-                return {"ok": True, "home": str(PORTABLE_JDK_DIR), "major": major, "raw": raw, "source": url}
+                return {"ok": True, "home": str(PORTABLE_JDK_DIR), "major": major, "raw": raw, "sha256": actual_sha, "source": url}
         except Exception as e:
             last_err = f"{url}: {e}"
     return {"ok": False, "error": last_err}
@@ -171,13 +255,7 @@ def detect_jdk() -> dict:
 
 
 def detect_android_sdk() -> dict:
-    cands = [
-        os.environ.get("ANDROID_HOME", ""),
-        os.environ.get("ANDROID_SDK_ROOT", ""),
-        os.path.expanduser("~/Android/Sdk"),
-        os.path.expanduser("~/Library/Android/sdk"),
-    ]
-    sdk_dir = next((c for c in cands if c and os.path.isdir(c)), "")
+    sdk_dir = find_android_sdk()
     if not sdk_dir:
         return {
             "status": "fail",
@@ -271,31 +349,52 @@ def detect_maven_network() -> dict:
 
 
 def detect_gradle_daemons(clean: bool = False) -> dict:
-    """Detect Gradle/Kotlin daemon pile-up (RAM snowballs in AI build loops) and optionally clean stale daemons."""
+    """Detect Gradle/Kotlin daemon pile-up and optionally send SIGTERM to running daemons."""
     daemons = []
     cleaned = 0
+    if os.name == "nt":
+        return {"status": "ok", "daemon_count": 0, "total_rss_mb": 0.0, "cleaned_count": 0, "daemons": [], "note": "Gradle daemon inspection skipped on Windows."}
+    my_pid = os.getpid()
     try:
-        rc, out = _run(["ps", "-eo", "pid,rss,args", "--no-headers"], timeout=5)
+        rc, out = _run(["ps", "-eo", "pid=,rss=,args="], timeout=5)
         if rc == 0:
             for ln in out.splitlines():
-                if "GradleDaemon" in ln or "KotlinCompileDaemon" in ln:
-                    parts = ln.strip().split(None, 2)
-                    if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
-                        pid = int(parts[0])
-                        rss_mb = round(int(parts[1]) / 1024.0, 1)
-                        kind = "KotlinCompileDaemon" if "KotlinCompileDaemon" in ln else "GradleDaemon"
-                        daemons.append({"pid": pid, "rss_mb": rss_mb, "kind": kind})
+                parts = ln.strip().split(None, 2)
+                if len(parts) < 3 or not (parts[0].isdigit() and parts[1].isdigit()):
+                    continue
+                pid = int(parts[0])
+                if pid == my_pid:
+                    continue
+                cmdline = parts[2]
+                is_java = "java" in os.path.basename(cmdline.split()[0]).lower()
+                if not is_java:
+                    continue
+                if "org.gradle.launcher.daemon.bootstrap.GradleDaemon" in cmdline or "org.jetbrains.kotlin.daemon.KotlinCompileDaemon" in cmdline:
+                    rss_mb = round(int(parts[1]) / 1024.0, 1)
+                    kind = "KotlinCompileDaemon" if "KotlinCompileDaemon" in cmdline else "GradleDaemon"
+                    daemons.append({"pid": pid, "rss_mb": rss_mb, "kind": kind})
     except Exception:
         pass
 
+    remaining = daemons
     if clean and daemons:
+        import signal as _sig
+        import time as _time
         for d in daemons:
             try:
-                os.kill(d["pid"], 15)
+                os.kill(d["pid"], _sig.SIGTERM)
                 cleaned += 1
-            except Exception:
+            except OSError:
                 pass
-        daemons = []
+        _time.sleep(0.3)
+        remaining = []
+        for d in daemons:
+            try:
+                os.kill(d["pid"], 0)
+                remaining.append(d)
+            except OSError:
+                pass
+    daemons = remaining
 
     total_mb = round(sum(d["rss_mb"] for d in daemons), 1)
     pileup = len(daemons) > 2 or total_mb > 4096.0
@@ -315,10 +414,10 @@ def detect_gradle_daemons(clean: bool = False) -> dict:
 
 
 def detect_devices_and_aibridge() -> dict:
-    jar_path = ROOT / "device" / "prebuilt" / "aibridge_agent.jar"
-    adb = shutil.which("adb") or os.path.expanduser("~/Android/Sdk/platform-tools/adb")
+    jar_path = resolve_data_file("device", "prebuilt", "aibridge_agent.jar")
+    adb = find_adb()
     devices = []
-    if os.path.isfile(adb) or shutil.which("adb"):
+    if adb:
         rc, out = _run([adb, "devices", "-l"], timeout=5)
         if rc == 0:
             for ln in out.splitlines()[1:]:
@@ -356,12 +455,13 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False, clean_daemons
         if jdk.get("resolved_jdk_home"):
             env["JAVA_HOME"] = jdk["resolved_jdk_home"]
         try:
-            subprocess.run(
+            lp = subprocess.run(
                 [sdk["sdkmanager"], "--licenses"],
-                input="y\n" * 20, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, timeout=30,
+                input="y\n" * 40, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=30,
             )
-            auto_fix_actions.append({"action": "accept_sdk_licenses", "ok": True})
             sdk = detect_android_sdk()
+            lic_ok = lp.returncode == 0 and bool(sdk.get("has_licenses"))
+            auto_fix_actions.append({"action": "accept_sdk_licenses", "ok": lic_ok, "exit_code": lp.returncode})
         except Exception as e:
             auto_fix_actions.append({"action": "accept_sdk_licenses", "ok": False, "error": str(e)})
 
@@ -372,12 +472,13 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False, clean_daemons
         auto_fix_actions.append({"action": "clean_stale_gradle_daemons", "cleaned": daemons["cleaned_count"]})
     net = {"status": "skipped", "recommend_china_mirror": False} if skip_network else detect_maven_network()
     dev = detect_devices_and_aibridge()
-    vm = {"status": "ok"}
+    vm = {"status": "warn"}
     try:
-        import aib_vm
+        aib_vm = load_script_module("aib_vm", __package__, __file__)
         vs = aib_vm.vm_status()
+        has_vm_backend = bool(vs["emulator_bin"] or vs["docker_bin"])
         vm = {
-            "status": "ok",
+            "status": "ok" if has_vm_backend else "info",
             "kvm_available": vs["kvm_available"],
             "kvm_accessible": vs["kvm_accessible"],
             "emulator_installed": bool(vs["emulator_bin"]),
@@ -385,7 +486,9 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False, clean_daemons
             "avds": vs["avds"],
             "running_vms": vs["running_vms"],
             "note": (
-                f"Virtual Edition ready (KVM={'yes' if vs['kvm_accessible'] else 'no'}, AVDs={len(vs['avds'])}, Docker={'yes' if vs['docker_bin'] else 'no'})."
+                f"Virtual Edition {'ready' if has_vm_backend else 'not configured'} "
+                f"(KVM={'yes' if vs['kvm_accessible'] else 'no'}, Emulator={'yes' if vs['emulator_bin'] else 'no'}, "
+                f"AVDs={len(vs['avds'])}, Docker={'yes' if vs['docker_bin'] else 'no'})."
             ),
         }
     except Exception as e:

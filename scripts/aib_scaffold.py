@@ -9,6 +9,8 @@ single-module Android app with an environment-matched Golden Version Matrix:
 Usage:
   python3 scripts/aib_scaffold.py --name "QuickNote" --package com.indie.quicknote --out /path/to/QuickNote --json --yes
 """
+from __future__ import annotations
+
 import argparse
 import glob
 import json
@@ -20,11 +22,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+try:
+    from aibridge._common import load_script_module, resolve_data_file, rgb24_to_png
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import load_script_module, resolve_data_file, rgb24_to_png
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
-sys.path.insert(0, str(SCRIPT_DIR))
-import aib_doctor  # noqa: E402
-import aib_catalog  # noqa: E402
+aib_doctor = load_script_module("aib_doctor", __package__, __file__)
+aib_catalog = load_script_module("aib_catalog", __package__, __file__)
 
 GOLDEN_PROFILES = {
     "agp9_gradle9": {
@@ -36,6 +45,7 @@ GOLDEN_PROFILES = {
         "lifecycle": "2.8.7",
         "activity_compose": "1.10.1",
         "compile_sdk": 35,
+        "max_compile_sdk": 36,
         "min_sdk": 24,
         "target_sdk": 35,
         "builtin_kotlin": True,
@@ -49,11 +59,35 @@ GOLDEN_PROFILES = {
         "lifecycle": "2.8.7",
         "activity_compose": "1.10.0",
         "compile_sdk": 35,
+        "max_compile_sdk": 35,
         "min_sdk": 24,
         "target_sdk": 35,
         "builtin_kotlin": False,
     },
 }
+
+
+def _escape_android_xml_string(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', '\\"')
+        .replace("'", "\\'")
+        .replace("\n", "\\n")
+        .replace("\r", "")
+    )
+
+
+def _escape_kotlin_string(value: str) -> str:
+    return (
+        value.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("$", "\\$")
+        .replace("\n", "\\n")
+        .replace("\r", "")
+    )
 
 
 def _find_local_gradle(preferred_ver: str) -> str:
@@ -78,6 +112,94 @@ def _write(path: Path, content: str):
     path.write_text(content, encoding="utf-8")
 
 
+def _write_launcher_icons(out_dir: Path) -> list[str]:
+    """Generate Android 8+ adaptive vector icons and API 24-25 PNG mipmap fallbacks (zero external deps)."""
+    res = out_dir / "app" / "src" / "main" / "res"
+    _write(
+        res / "drawable" / "ic_launcher_background.xml",
+        """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF0071E3" />
+                <item android:offset="1" android:color="#FF10B981" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
+""",
+    )
+    _write(
+        res / "drawable" / "ic_launcher_foreground.xml",
+        """<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,28 L76,74 L67,74 L62,63 L46,63 L41,74 L32,74 Z M54,44 L49,55 L59,55 Z" />
+</vector>
+""",
+    )
+    adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+"""
+    _write(res / "mipmap-anydpi-v26" / "ic_launcher.xml", adaptive_xml)
+    _write(res / "mipmap-anydpi-v26" / "ic_launcher_round.xml", adaptive_xml)
+
+    # 96x96 PNG fallback for API 24-25 launchers & Play Store icon inspection
+    size = 96
+    rgb = bytearray(size * size * 3)
+    for y in range(size):
+        fy = y / float(size - 1)
+        row_off = y * size * 3
+        for x in range(size):
+            fx = x / float(size - 1)
+            t = 0.5 * (fx + fy)
+            r = int(0 + (16 - 0) * t)
+            g = int(113 + (185 - 113) * t)
+            b = int(227 + (129 - 227) * t)
+            # Crisp centered 'A' monogram
+            dx = abs(fx - 0.5)
+            in_outer = 0.25 <= fy <= 0.72 and dx <= (fy - 0.23) * 0.45
+            in_inner = 0.40 <= fy <= 0.53 and dx <= (fy - 0.37) * 0.36
+            in_leg_gap = fy > 0.61 and dx <= (fy - 0.52) * 0.34
+            if in_outer and not in_inner and not in_leg_gap:
+                r, g, b = 255, 255, 255
+            o = row_off + x * 3
+            rgb[o], rgb[o + 1], rgb[o + 2] = r, g, b
+    png = rgb24_to_png(bytes(rgb), size, size)
+    xhdpi = res / "mipmap-xhdpi"
+    xhdpi.mkdir(parents=True, exist_ok=True)
+    (xhdpi / "ic_launcher.png").write_bytes(png)
+    (xhdpi / "ic_launcher_round.png").write_bytes(png)
+    return [
+        "app/src/main/res/drawable/ic_launcher_background.xml",
+        "app/src/main/res/drawable/ic_launcher_foreground.xml",
+        "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+        "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+        "app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+        "app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+    ]
+
+
 def scaffold_project(
     app_name: str,
     package_name: str,
@@ -87,9 +209,12 @@ def scaffold_project(
     bootstrap_wrapper: bool = True,
     packs: list[str] | None = None,
     libs: list[str] | None = None,
+    force: bool = False,
 ) -> dict:
     if not re.match(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", package_name):
         raise ValueError(f"Invalid Android package_name: '{package_name}' (example: com.indie.myapp)")
+    if out_dir.exists() and any(out_dir.iterdir()) and not force:
+        raise FileExistsError(f"Output directory is not empty: {out_dir}. Pass force=True / --force to overwrite.")
 
     doc = aib_doctor.run_doctor(skip_network=True)
     if profile_name == "auto":
@@ -100,15 +225,18 @@ def scaffold_project(
 
     prof = dict(GOLDEN_PROFILES[profile_name])
     sdk_dir = doc["checks"]["android_sdk"].get("sdk_dir", "")
-    # Respect locally installed highest platform if >= 35; otherwise default 35 (auto-downloaded by Gradle when licenses exist)
+    # Bump compileSdk/targetSdk only up to the AGP profile's tested ceiling
     highest_plat = doc["checks"]["android_sdk"].get("highest_platform", 0)
-    if highest_plat >= prof["compile_sdk"]:
-        prof["compile_sdk"] = highest_plat
-        prof["target_sdk"] = highest_plat
+    capped_plat = min(highest_plat, prof.get("max_compile_sdk", prof["compile_sdk"]))
+    if capped_plat >= prof["compile_sdk"]:
+        prof["compile_sdk"] = capped_plat
+        prof["target_sdk"] = capped_plat
 
     out_dir.mkdir(parents=True, exist_ok=True)
     pkg_path = Path(*package_name.split("."))
     safe_root_name = re.sub(r"[^A-Za-z0-9_-]", "", app_name) or "AIBridgeApp"
+    xml_app_name = _escape_android_xml_string(app_name)
+    kt_app_name = _escape_kotlin_string(app_name)
 
     # 1. .gitignore (strict secret & keystore leak protection)
     _write(
@@ -141,16 +269,20 @@ google-services.json
 
     # 2. local.properties (auto-configured sdk.dir)
     if sdk_dir:
-        _write(out_dir / "local.properties", f"sdk.dir={sdk_dir}\n")
+        prop_sdk = sdk_dir.replace("\\", "\\\\").replace(":", "\\:") if os.name == "nt" else sdk_dir
+        _write(out_dir / "local.properties", f"sdk.dir={prop_sdk}\n")
 
-    # 3. gradle.properties (caps JVM + Metaspace to prevent AI build-loop Daemon RAM pile-up)
+    # 3. gradle.properties (fast incremental/cached builds + bounded JVM heap to avoid Daemon RAM pile-up)
     _write(
         out_dir / "gradle.properties",
         """org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8
 org.gradle.parallel=true
 org.gradle.caching=true
+org.gradle.configuration-cache=true
+org.gradle.configuration-cache.problems=warn
 android.useAndroidX=true
 android.nonTransitiveRClass=true
+kotlin.caching.enabled=true
 """,
     )
 
@@ -240,16 +372,29 @@ android-application = {{ id = "com.android.application", version.ref = "agp" }}
     # 7. app/build.gradle.kts (AGP 9 built-in Kotlin safe + R8 release minify enabled)
     app_kotlin_alias = "" if prof["builtin_kotlin"] else "    alias(libs.plugins.kotlin.android)\n"
     kotlin_opts_block = "" if prof["builtin_kotlin"] else """
-    kotlinOptions {
-        jvmTarget = "17"
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
+}
 """
     _write(
         out_dir / "app" / "build.gradle.kts",
-        f"""plugins {{
+        f"""import java.io.FileInputStream
+import java.util.Properties
+
+plugins {{
     alias(libs.plugins.android.application)
 {app_kotlin_alias}    alias(libs.plugins.kotlin.compose)
 }}
+
+val keystoreProps = Properties().apply {{
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.isFile) {{
+        FileInputStream(propsFile).use {{ load(it) }}
+    }}
+}}
+val releaseStorePath = keystoreProps.getProperty("storeFile") ?: System.getenv("AIB_KEYSTORE_FILE") ?: ""
 
 android {{
     namespace = "{package_name}"
@@ -264,10 +409,22 @@ android {{
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }}
 
+    signingConfigs {{
+        if (releaseStorePath.isNotBlank() && rootProject.file(releaseStorePath).isFile) {{
+            create("release") {{
+                storeFile = rootProject.file(releaseStorePath)
+                storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("AIB_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("AIB_KEY_ALIAS") ?: ""
+                keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("AIB_KEY_PASSWORD") ?: ""
+            }}
+        }}
+    }}
+
     buildTypes {{
         release {{
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfigs.findByName("release")?.let {{ signingConfig = it }}
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -278,11 +435,12 @@ android {{
     compileOptions {{
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }}{kotlin_opts_block}
+    }}
     buildFeatures {{
         compose = true
     }}
 }}
+{kotlin_opts_block}
 
 dependencies {{
     implementation(libs.androidx.core.ktx)
@@ -301,7 +459,17 @@ dependencies {{
 """,
     )
 
-    # 8. app/proguard-rules.pro
+    # 8. app/proguard-rules.pro & keystore.properties.example (release signing template)
+    _write(
+        out_dir / "keystore.properties.example",
+        """# Copy to keystore.properties (gitignored) or set AIB_KEYSTORE_* env vars for release builds.
+# Never commit your real keystore file or passwords!
+storeFile=/absolute/path/to/release-upload.jks
+storePassword=CHANGE_ME
+keyAlias=upload
+keyPassword=CHANGE_ME
+""",
+    )
     _write(
         out_dir / "app" / "proguard-rules.pro",
         f"""# Keep source file & line numbers for readable crash stack traces
@@ -319,7 +487,9 @@ dependencies {{
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.App">
         <activity
@@ -327,7 +497,7 @@ dependencies {{
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.CATEGORY_LAUNCHER" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
@@ -340,7 +510,7 @@ dependencies {{
     _write(
         out_dir / "app" / "src" / "main" / "res" / "values" / "strings.xml",
         f"""<resources>
-    <string name="app_name">{app_name}</string>
+    <string name="app_name">{xml_app_name}</string>
 </resources>
 """,
     )
@@ -351,6 +521,7 @@ dependencies {{
 </resources>
 """,
     )
+    icon_files = _write_launcher_icons(out_dir)
 
     # 11. Kotlin UDF + Material 3 + Edge-to-Edge Starter Code
     java_root = out_dir / "app" / "src" / "main" / "java" / pkg_path
@@ -371,7 +542,7 @@ class MainActivity : ComponentActivity() {{
         enableEdgeToEdge()
         setContent {{
             AppTheme {{
-                HomeScreen(appName = "{app_name}")
+                HomeScreen(appName = "{kt_app_name}")
             }}
         }}
     }}
@@ -603,7 +774,7 @@ class HomeViewModelTest {{
     )
 
     # 13. Copy APP_SPEC.md template if available
-    tpl = ROOT / "templates" / "APP_SPEC_TEMPLATE.md"
+    tpl = resolve_data_file("templates", "APP_SPEC_TEMPLATE.md")
     if tpl.is_file():
         _write(out_dir / "APP_SPEC.md", tpl.read_text(encoding="utf-8").replace("<AppName>", app_name))
 
@@ -657,7 +828,10 @@ zipStorePath=wrapper/dists
                 else:
                     wrapper_note = f"Wrapper command exited {p.returncode}: {p.stdout[-200:]}"
         else:
-            wrapper_note = "No local gradle binary found; open in Android Studio or run 'gradle wrapper' once."
+            wrapper_note = (
+                "No local gradle binary found; gradlew/gradle-wrapper.jar were not generated. "
+                "Install Gradle once (`brew install gradle` / `sdk install gradle` / Android Studio) and run `gradle wrapper` inside the project."
+            )
 
     # 15. Optional 2026 OSS Library Arsenal packs / libs injection
     catalog_result = None
@@ -682,7 +856,13 @@ zipStorePath=wrapper/dists
         "china_mirror": china_mirror,
         "wrapper_bootstrapped": wrapper_bootstrapped,
         "wrapper_note": wrapper_note,
+        "icon_files": icon_files,
         "oss_catalog_injection": catalog_result,
+        "next_steps": (
+            []
+            if wrapper_bootstrapped or not bootstrap_wrapper
+            else [f"cd {out_dir} && gradle wrapper --gradle-version {prof['gradle']}"]
+        ) + [f"aibridge audit {out_dir} --json"],
     }
 
 
@@ -696,6 +876,7 @@ def main() -> int:
     ap.add_argument("--packs", default="", help="Comma-separated OSS preset packs (e.g. ui_delight,motion_fx,micro_ux,audio_pro)")
     ap.add_argument("--libs", default="", help="Comma-separated individual OSS library IDs from data/oss_catalog.json")
     ap.add_argument("--no-wrapper-bootstrap", action="store_true", help="Skip invoking local gradle wrapper bootstrap")
+    ap.add_argument("--force", action="store_true", help="Overwrite files if --out already exists and is non-empty")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Non-interactive mode")
     args = ap.parse_args()
@@ -711,6 +892,7 @@ def main() -> int:
         bootstrap_wrapper=not args.no_wrapper_bootstrap,
         packs=packs or None,
         libs=libs or None,
+        force=args.force,
     )
     if args.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))

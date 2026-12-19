@@ -14,46 +14,57 @@ Usage:
   python3 scripts/aib_vm.py snapshot-load --serial emulator-5554 --tag clean_login --json --yes
   python3 scripts/aib_vm.py redroid-start --port 5555 --json --yes
 """
+from __future__ import annotations
+
 import argparse
 import glob
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
+try:
+    from aibridge._common import (
+        find_adb,
+        find_android_sdk,
+        find_sdk_tool,
+        validate_identifier,
+        validate_serial,
+    )
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import (
+        find_adb,
+        find_android_sdk,
+        find_sdk_tool,
+        validate_identifier,
+        validate_serial,
+    )
+
 
 def _find_sdk_dir() -> str:
-    for c in (
-        os.environ.get("ANDROID_HOME", ""),
-        os.environ.get("ANDROID_SDK_ROOT", ""),
-        os.path.expanduser("~/Android/Sdk"),
-        os.path.expanduser("~/Library/Android/sdk"),
-    ):
-        if c and os.path.isdir(c):
-            return c
-    return ""
+    return find_android_sdk()
 
 
 def _find_tool(name: str, sdk_subpaths: list[str]) -> str:
-    hit = shutil.which(name)
-    if hit:
-        return hit
-    sdk = _find_sdk_dir()
-    if sdk:
-        for rel in sdk_subpaths:
-            matches = sorted(glob.glob(os.path.join(sdk, rel)), reverse=True)
-            for m in matches:
-                if os.path.isfile(m) and os.access(m, os.X_OK):
-                    return m
-    return ""
+    return find_sdk_tool(name, sdk_subpaths)
+
+
+def default_avd_abi() -> str:
+    """Pick host-native AVD ABI so Apple Silicon Macs use arm64-v8a instead of slow x86_64 emulation."""
+    return "arm64-v8a" if platform.machine().lower() in ("arm64", "aarch64") else "x86_64"
 
 
 def _adb_bin() -> str:
-    return _find_tool("adb", ["platform-tools/adb"]) or "adb"
+    return find_adb() or "adb"
 
 
 def _emulator_bin() -> str:
@@ -139,11 +150,12 @@ def vm_status() -> dict:
 
     avds = list_avds()
     running = list_running_vms()
+    abi = default_avd_abi()
     setup_hints = []
     if not emu:
-        setup_hints.append(f"{sdkm or 'sdkmanager'} 'emulator' 'system-images;android-35;google_apis;x86_64'")
+        setup_hints.append(f"{sdkm or 'sdkmanager'} 'emulator' 'system-images;android-35;google_apis;{abi}'")
     elif not sys_imgs and not avds:
-        setup_hints.append(f"{sdkm or 'sdkmanager'} 'system-images;android-35;google_apis;x86_64'")
+        setup_hints.append(f"{sdkm or 'sdkmanager'} 'system-images;android-35;google_apis;{abi}'")
     if kvm_exists and not kvm_rw:
         setup_hints.append("sudo usermod -aG kvm $USER  # enable KVM hardware acceleration for fast AVD")
     if not docker:
@@ -164,7 +176,11 @@ def vm_status() -> dict:
     }
 
 
-def avd_create(name: str, api_level: int = 35, tag: str = "google_apis", abi: str = "x86_64", device: str = "pixel_7") -> dict:
+def avd_create(name: str, api_level: int = 35, tag: str = "google_apis", abi: str = "", device: str = "pixel_7") -> dict:
+    name = validate_identifier(name, "AVD name")
+    tag = validate_identifier(tag, "image_tag")
+    abi = validate_identifier(abi or default_avd_abi(), "abi")
+    device = validate_identifier(device, "device")
     avdm = _avdmanager_bin()
     if not avdm:
         return {"ok": False, "error": "avdmanager not found in Android SDK cmdline-tools."}
@@ -197,7 +213,9 @@ def avd_start(name: str, headless: bool = True, memory_mb: int = 3072, cores: in
     else:
         cmd += ["-gpu", gpu]
 
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=_java_env(), start_new_session=True)
+    log_fd, log_path = tempfile.mkstemp(prefix=f"aib_emu_{name}_", suffix=".log")
+    log_f = os.fdopen(log_fd, "w+")
+    proc = subprocess.Popen(cmd, stdout=log_f, stderr=subprocess.STDOUT, env=_java_env(), start_new_session=True)
     serial = ""
     booted = False
     t0 = time.perf_counter()
@@ -205,7 +223,12 @@ def avd_start(name: str, headless: bool = True, memory_mb: int = 3072, cores: in
 
     while time.perf_counter() - t0 < wait_boot_sec:
         if proc.poll() is not None:
-            return {"ok": False, "error": f"Emulator exited early with code {proc.returncode}"}
+            log_f.close()
+            try:
+                err_tail = Path(log_path).read_text(encoding="utf-8", errors="ignore").strip()[-500:]
+            except OSError:
+                err_tail = ""
+            return {"ok": False, "error": f"Emulator exited early with code {proc.returncode}", "log_tail": err_tail, "log_path": log_path}
         for v in list_running_vms():
             if v["kind"] == "avd" and v["serial"] not in before and v["state"] == "device":
                 serial = v["serial"]
@@ -217,6 +240,7 @@ def avd_start(name: str, headless: bool = True, memory_mb: int = 3072, cores: in
                 break
         time.sleep(1.5)
 
+    log_f.close()
     return {
         "ok": booted,
         "avd_name": name,
@@ -224,16 +248,20 @@ def avd_start(name: str, headless: bool = True, memory_mb: int = 3072, cores: in
         "serial": serial,
         "headless": headless,
         "boot_sec": round(time.perf_counter() - t0, 1),
+        "log_path": log_path,
     }
 
 
 def avd_stop(serial: str) -> dict:
+    serial = validate_serial(serial)
     adb = _adb_bin()
     rc, out = _run([adb, "-s", serial, "emu", "kill"], timeout=15)
     return {"ok": rc == 0, "serial": serial, "output": out}
 
 
 def snapshot_action(action: str, serial: str, tag: str = "aibridge_snap") -> dict:
+    serial = validate_serial(serial)
+    tag = validate_identifier(tag, "snapshot_tag")
     adb = _adb_bin()
     if not serial.startswith("emulator-"):
         return {"ok": False, "error": f"AVD snapshots require an emulator-* serial (got '{serial}')."}
@@ -261,11 +289,25 @@ def redroid_start(
     width: int = 720,
     height: int = 1280,
     dpi: int = 320,
+    replace: bool | None = None,
 ) -> dict:
+    container_name = validate_identifier(container_name, "container_name")
+    if not (1 <= int(port) <= 65535):
+        raise ValueError(f"Invalid TCP port: {port}")
+    if platform.system().lower() != "linux":
+        return {
+            "ok": False,
+            "error": f"Redroid requires a Linux host with binder_linux kernel support (not supported on {platform.system()}). Use Android AVD (`avd_create` / `avd_start`) instead.",
+        }
     docker = shutil.which("docker")
     if not docker:
         return {"ok": False, "error": "Docker is not installed. Install Docker or use Android AVD mode."}
-    _run([docker, "rm", "-f", container_name], timeout=15)
+    warnings: list[str] = []
+    if platform.system().lower() == "linux" and not (os.path.exists("/dev/binderfs") or os.path.exists("/dev/binder")):
+        warnings.append("Neither /dev/binderfs nor /dev/binder detected; Redroid requires binder_linux kernel support on Linux.")
+    allow_replace = container_name.startswith("aibridge-") if replace is None else bool(replace)
+    if allow_replace:
+        _run([docker, "rm", "-f", container_name], timeout=15)
     cmd = [
         docker, "run", "-d", "--name", container_name, "--privileged",
         "-p", f"127.0.0.1:{port}:5555",
@@ -295,6 +337,7 @@ def redroid_start(
         "image": image,
         "serial": serial,
         "container_id": out[:12],
+        "warnings": warnings,
     }
 
 
@@ -313,11 +356,12 @@ def dispatch(action: str, params: dict) -> dict:
     if action == "avd_list":
         return {"ok": True, "avds": list_avds(), "running_vms": list_running_vms()}
     if action == "avd_create":
+        img_tag = params.get("image_tag") or params.get("tag") or "google_apis"
         return avd_create(
             name=str(params["name"]),
             api_level=int(params.get("api_level", 35)),
-            tag=str(params.get("tag", "google_apis")),
-            abi=str(params.get("abi", "x86_64")),
+            tag=str(img_tag),
+            abi=str(params.get("abi") or ""),
             device=str(params.get("device", "pixel_7")),
         )
     if action == "avd_start":
@@ -330,9 +374,10 @@ def dispatch(action: str, params: dict) -> dict:
             wait_boot_sec=int(params.get("wait_boot_sec", 90)),
         )
     if action == "avd_stop":
-        return avd_stop(str(params["serial"]))
+        return avd_stop(str(params.get("serial") or "emulator-5554"))
     if action in ("snapshot_save", "snapshot_load", "snapshot_list", "snapshot_delete"):
-        return snapshot_action(action.replace("snapshot_", ""), str(params["serial"]), str(params.get("tag", "aibridge_snap")))
+        snap_tag = params.get("snapshot_tag") or params.get("tag") or "aibridge_snap"
+        return snapshot_action(action.replace("snapshot_", ""), str(params.get("serial") or "emulator-5554"), str(snap_tag))
     if action == "redroid_start":
         return redroid_start(
             container_name=str(params.get("container_name", "aibridge-redroid")),
@@ -341,6 +386,7 @@ def dispatch(action: str, params: dict) -> dict:
             width=int(params.get("width", 720)),
             height=int(params.get("height", 1280)),
             dpi=int(params.get("dpi", 320)),
+            replace=params.get("replace"),
         )
     if action == "redroid_stop":
         return redroid_stop(
@@ -359,8 +405,11 @@ def main() -> int:
     ])
     ap.add_argument("--name", default="AIBridge_API35", help="AVD name")
     ap.add_argument("--api-level", type=int, default=35)
+    ap.add_argument("--abi", default="", help="AVD system image ABI (default: auto-detected from host CPU)")
+    ap.add_argument("--image-tag", default=None, help="Android system image tag for avd-create (default: google_apis)")
+    ap.add_argument("--snapshot-tag", default=None, help="Snapshot name for snapshot-* (default: aibridge_snap)")
     ap.add_argument("--serial", default="emulator-5554")
-    ap.add_argument("--tag", default="aibridge_snap")
+    ap.add_argument("--tag", default=None, help="Deprecated alias for --snapshot-tag (snapshot-*) or --image-tag (avd-create)")
     ap.add_argument("--headless", action="store_true", default=True)
     ap.add_argument("--gui", action="store_true", help="Launch AVD with visible window")
     ap.add_argument("--port", type=int, default=5555)
@@ -374,7 +423,10 @@ def main() -> int:
     params = {
         "name": args.name,
         "api_level": args.api_level,
+        "abi": args.abi,
         "serial": args.serial,
+        "image_tag": args.image_tag,
+        "snapshot_tag": args.snapshot_tag,
         "tag": args.tag,
         "headless": not args.gui,
         "port": args.port,
@@ -382,10 +434,7 @@ def main() -> int:
         "container_name": args.container_name,
     }
     res = dispatch(act, params)
-    if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=False))
-    else:
-        print(json.dumps(res, indent=2, ensure_ascii=False))
+    print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res.get("ok") else 1
 
 

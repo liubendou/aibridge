@@ -2,6 +2,7 @@ package com.aibridge.showcase.ui.fx
 
 import android.graphics.RuntimeShader
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,7 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -25,8 +26,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * 5 Production-ready Android 13+ AGSL RuntimeShader effects with automatic graceful
- * Compose Brush fallbacks on Android 8-12 (API < 33) — zero crashes, 120Hz smooth.
+ * 5 Android 13+ AGSL RuntimeShader effects with automatic Compose Brush fallbacks on API < 33.
+ *
+ * All shaders:
+ *  - Return premultiplied alpha (required by Android AGSL / SkSL).
+ *  - Use integer angular multipliers over iTime in [0, 2π) so loops wrap seamlessly with no snap.
+ *  - Defer `State<Float>` reads into the draw phase and cache `ShaderBrush` (zero per-frame recomposition).
  */
 object AgslSources {
     const val AURORA_MESH = """
@@ -38,10 +43,11 @@ object AgslSources {
 
         half4 main(float2 fragCoord) {
             float2 uv = fragCoord / max(iResolution, float2(1.0));
-            float w1 = 0.5 + 0.5 * sin(uv.x * 3.1 + iTime * 0.7 + cos(uv.y * 2.4 - iTime * 0.5));
-            float w2 = 0.5 + 0.5 * cos(uv.y * 2.8 - iTime * 0.6 + sin(uv.x * 2.2 + iTime * 0.4));
+            float w1 = 0.5 + 0.5 * sin(uv.x * 3.1 + iTime + cos(uv.y * 2.4 - iTime));
+            float w2 = 0.5 + 0.5 * cos(uv.y * 2.8 - iTime + sin(uv.x * 2.2 + iTime * 2.0));
             half4 base = mix(colorA, colorB, half(w1));
-            return mix(base, colorC, half(w2 * 0.55));
+            half4 col = mix(base, colorC, half(w2 * 0.55));
+            return half4(col.rgb * col.a, col.a);
         }
     """
 
@@ -54,8 +60,9 @@ object AgslSources {
         half4 main(float2 fragCoord) {
             float2 p = (fragCoord / max(iResolution, float2(1.0))) - 0.5;
             float ang = atan(p.y, p.x);
-            float sweep = 0.5 + 0.5 * sin(ang * 2.0 - iTime * 2.6);
-            return mix(glowA, glowB, half(sweep));
+            float sweep = 0.5 + 0.5 * sin(ang * 2.0 - iTime * 2.0);
+            half4 col = mix(glowA, glowB, half(sweep));
+            return half4(col.rgb * col.a, col.a);
         }
     """
 
@@ -71,7 +78,8 @@ object AgslSources {
             float radius = maxR * iProgress;
             float ring = smoothstep(38.0, 0.0, abs(d - radius));
             float fade = clamp(1.0 - iProgress, 0.0, 1.0);
-            return half4(ringColor.rgb, half(ring * fade * 0.48));
+            half a = half(ring * fade * 0.48) * ringColor.a;
+            return half4(ringColor.rgb * a, a);
         }
     """
 
@@ -79,8 +87,8 @@ object AgslSources {
         uniform float iStrength;
         half4 main(float2 fragCoord) {
             float n = fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453);
-            half g = half((n - 0.5) * iStrength);
-            return half4(1.0, 1.0, 1.0, abs(g));
+            half a = half(abs((n - 0.5) * iStrength));
+            return half4(a, a, a, a);
         }
     """
 
@@ -94,15 +102,16 @@ object AgslSources {
             float2 uv = fragCoord / max(iResolution, float2(1.0));
             float shimmer = 0.5 + 0.5 * sin(uv.x * 8.0 - iTime * 4.0 + sin(uv.y * 4.0));
             half4 col = mix(startColor, endColor, half(uv.x));
-            return mix(col, half4(1.0, 1.0, 1.0, 1.0), half(shimmer * 0.18));
+            half4 outCol = mix(col, half4(1.0, 1.0, 1.0, col.a), half(shimmer * 0.18));
+            return half4(outCol.rgb * outCol.a, outCol.a);
         }
     """
 }
 
 @Composable
-fun rememberShaderTime(durationMillis: Int = 9000): Float {
+fun rememberShaderTimeState(durationMillis: Int = 9000): State<Float> {
     val transition = rememberInfiniteTransition(label = "agslTime")
-    val phase by transition.animateFloat(
+    return transition.animateFloat(
         initialValue = 0f,
         targetValue = 6.2831855f,
         animationSpec = infiniteRepeatable(
@@ -111,7 +120,13 @@ fun rememberShaderTime(durationMillis: Int = 9000): Float {
         ),
         label = "agslPhase",
     )
-    return phase
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun rememberRuntimeShaderBrush(source: String): Pair<RuntimeShader, ShaderBrush> = remember(source) {
+    val shader = RuntimeShader(source)
+    shader to ShaderBrush(shader)
 }
 
 @Composable
@@ -120,20 +135,21 @@ fun Modifier.auroraMeshBackground(
     colorB: Color = Color(0xFFE0F2FE),
     colorC: Color = Color(0xFFDCFCE7),
 ): Modifier {
-    val t = rememberShaderTime(12000)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        return this.drawBehind {
-            drawRect(Brush.linearGradient(listOf(colorA, colorB, colorC)))
+        return this.drawWithCache {
+            val brush = Brush.linearGradient(listOf(colorA, colorB, colorC))
+            onDrawBehind { drawRect(brush) }
         }
     }
-    val shader = remember { RuntimeShader(AgslSources.AURORA_MESH) }
+    val timeState = rememberShaderTimeState(16000)
+    val (shader, brush) = rememberRuntimeShaderBrush(AgslSources.AURORA_MESH)
     return this.drawBehind {
         shader.setFloatUniform("iResolution", size.width, size.height)
-        shader.setFloatUniform("iTime", t)
+        shader.setFloatUniform("iTime", timeState.value)
         shader.setFloatUniform("colorA", colorA.red, colorA.green, colorA.blue, colorA.alpha)
         shader.setFloatUniform("colorB", colorB.red, colorB.green, colorB.blue, colorB.alpha)
         shader.setFloatUniform("colorC", colorC.red, colorC.green, colorC.blue, colorC.alpha)
-        drawRect(ShaderBrush(shader))
+        drawRect(brush)
     }
 }
 
@@ -144,7 +160,6 @@ fun Modifier.liquidGlowBorder(
     glowA: Color = Color(0xFF0071E3),
     glowB: Color = Color(0xFF10B981),
 ): Modifier {
-    val t = rememberShaderTime(4200)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         return this.drawWithCache {
             val stroke = Stroke(width = strokeWidth.toPx())
@@ -156,17 +171,18 @@ fun Modifier.liquidGlowBorder(
             }
         }
     }
-    val shader = remember { RuntimeShader(AgslSources.LIQUID_BORDER) }
+    val timeState = rememberShaderTimeState(4000)
+    val (shader, brush) = rememberRuntimeShaderBrush(AgslSources.LIQUID_BORDER)
     return this.drawWithCache {
         val stroke = Stroke(width = strokeWidth.toPx())
         val radius = CornerRadius(cornerRadius.toPx())
         onDrawWithContent {
             drawContent()
             shader.setFloatUniform("iResolution", size.width, size.height)
-            shader.setFloatUniform("iTime", t)
+            shader.setFloatUniform("iTime", timeState.value)
             shader.setFloatUniform("glowA", glowA.red, glowA.green, glowA.blue, glowA.alpha)
             shader.setFloatUniform("glowB", glowB.red, glowB.green, glowB.blue, glowB.alpha)
-            drawRoundRect(brush = ShaderBrush(shader), cornerRadius = radius, style = stroke)
+            drawRoundRect(brush = brush, cornerRadius = radius, style = stroke)
         }
     }
 }
@@ -190,7 +206,7 @@ fun Modifier.tactileRippleOverlay(
             }
         }
     }
-    val shader = remember { RuntimeShader(AgslSources.TACTILE_RIPPLE) }
+    val (shader, brush) = rememberRuntimeShaderBrush(AgslSources.TACTILE_RIPPLE)
     return this.drawWithCache {
         onDrawWithContent {
             drawContent()
@@ -198,7 +214,7 @@ fun Modifier.tactileRippleOverlay(
             shader.setFloatUniform("iCenter", center.x, center.y)
             shader.setFloatUniform("iProgress", progress)
             shader.setFloatUniform("ringColor", ringColor.red, ringColor.green, ringColor.blue, ringColor.alpha)
-            drawRect(ShaderBrush(shader))
+            drawRect(brush)
         }
     }
 }
@@ -206,12 +222,12 @@ fun Modifier.tactileRippleOverlay(
 @Composable
 fun Modifier.frostedGrainOverlay(strength: Float = 0.06f): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
-    val shader = remember { RuntimeShader(AgslSources.FROSTED_GRAIN) }
+    val (shader, brush) = rememberRuntimeShaderBrush(AgslSources.FROSTED_GRAIN)
     return this.drawWithCache {
+        shader.setFloatUniform("iStrength", strength.coerceIn(0f, 0.2f))
         onDrawWithContent {
             drawContent()
-            shader.setFloatUniform("iStrength", strength.coerceIn(0f, 0.2f))
-            drawRect(ShaderBrush(shader))
+            drawRect(brush)
         }
     }
 }
@@ -224,24 +240,28 @@ fun Modifier.liquidProgressFill(
     endColor: Color = Color(0xFF10B981),
 ): Modifier {
     val clamped = progress.coerceIn(0f, 1f)
-    val t = rememberShaderTime(3000)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        return this.drawBehind {
-            drawRoundRect(
-                brush = Brush.horizontalGradient(listOf(startColor, endColor)),
-                size = Size(size.width * clamped, size.height),
-                cornerRadius = CornerRadius(cornerRadius.toPx()),
-            )
+        return this.drawWithCache {
+            val brush = Brush.horizontalGradient(listOf(startColor, endColor))
+            val radius = CornerRadius(cornerRadius.toPx())
+            onDrawBehind {
+                drawRoundRect(
+                    brush = brush,
+                    size = Size(size.width * clamped, size.height),
+                    cornerRadius = radius,
+                )
+            }
         }
     }
-    val shader = remember { RuntimeShader(AgslSources.LIQUID_PROGRESS) }
+    val timeState = rememberShaderTimeState(3000)
+    val (shader, brush) = rememberRuntimeShaderBrush(AgslSources.LIQUID_PROGRESS)
     return this.drawBehind {
         shader.setFloatUniform("iResolution", size.width, size.height)
-        shader.setFloatUniform("iTime", t)
+        shader.setFloatUniform("iTime", timeState.value)
         shader.setFloatUniform("startColor", startColor.red, startColor.green, startColor.blue, startColor.alpha)
         shader.setFloatUniform("endColor", endColor.red, endColor.green, endColor.blue, endColor.alpha)
         drawRoundRect(
-            brush = ShaderBrush(shader),
+            brush = brush,
             size = Size(size.width * clamped, size.height),
             cornerRadius = CornerRadius(cornerRadius.toPx()),
         )

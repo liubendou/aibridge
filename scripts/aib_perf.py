@@ -17,6 +17,8 @@ Usage:
   python3 scripts/aib_perf.py perf --package com.indie.myapp --reset-stats --json --yes
   python3 scripts/aib_perf.py diff --before /tmp/a.ppm --after /tmp/b.ppm --out-diff /tmp/diff.ppm --json --yes
 """
+from __future__ import annotations
+
 import argparse
 import json
 import math
@@ -28,6 +30,26 @@ import subprocess
 import sys
 import zlib
 from pathlib import Path
+
+try:
+    from aibridge._common import (
+        adb_base,
+        validate_activity,
+        validate_package_name,
+        validate_serial,
+    )
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import (
+        adb_base,
+        validate_activity,
+        validate_package_name,
+        validate_serial,
+    )
+
+MAX_IMAGE_PIXELS = 64_000_000
 
 
 def parse_gfxinfo(text: str) -> dict:
@@ -98,10 +120,13 @@ def run_perf_probe(
     measure_cold_start: bool = False,
     reset_stats: bool = False,
 ) -> dict:
-    adb_bin = shutil.which("adb")
-    if not adb_bin:
-        return {"ok": False, "error": "adb not found in PATH"}
-    adb = [adb_bin] + (["-s", serial] if serial else [])
+    package_name = validate_package_name(package_name)
+    activity = validate_activity(activity)
+    serial = validate_serial(serial)
+    try:
+        adb = adb_base(serial)
+    except FileNotFoundError as e:
+        return {"ok": False, "error": str(e)}
 
     if reset_stats:
         subprocess.run(adb + ["shell", "dumpsys", "gfxinfo", package_name, "reset"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=15)
@@ -109,7 +134,7 @@ def run_perf_probe(
     launch_ms = None
     if measure_cold_start:
         subprocess.run(adb + ["shell", "am", "force-stop", package_name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=15)
-        comp = f"{package_name}/{activity}" if activity else ""
+        comp = (activity if "/" in activity else f"{package_name}/{activity}") if activity else ""
         if not comp:
             res_cmd = subprocess.run(adb + ["shell", "cmd", "package", "resolve-activity", "--brief", package_name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=15)
             lines = [ln.strip() for ln in res_cmd.stdout.splitlines() if "/" in ln]
@@ -125,10 +150,18 @@ def run_perf_probe(
             }
 
     gfx_proc = subprocess.run(adb + ["shell", "dumpsys", "gfxinfo", package_name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=20)
+    if gfx_proc.returncode != 0 or any(m in gfx_proc.stdout for m in ("error: no devices", "error: device", "Can't find service")):
+        return {"ok": False, "package_name": package_name, "error": gfx_proc.stdout.strip()[-400:] or f"adb exited {gfx_proc.returncode}"}
+    if "No process found" in gfx_proc.stdout:
+        return {"ok": False, "package_name": package_name, "error": f"No running process found for {package_name}; launch the app first or pass measure_cold_start=True."}
+
     mem_proc = subprocess.run(adb + ["shell", "dumpsys", "meminfo", package_name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=20)
 
     gfx = parse_gfxinfo(gfx_proc.stdout)
     mem = parse_meminfo(mem_proc.stdout)
+    pass_budget: bool | None = None
+    if gfx["total_frames"] > 0:
+        pass_budget = gfx["jank_percent"] <= 5.0 and (gfx["p95_ms"] == 0.0 or gfx["p95_ms"] <= 16.67)
 
     return {
         "ok": True,
@@ -136,7 +169,7 @@ def run_perf_probe(
         "cold_start": launch_ms,
         "gfxinfo": gfx,
         "memory": mem,
-        "pass_60fps_budget": (gfx["jank_percent"] <= 5.0 and (gfx["p95_ms"] == 0.0 or gfx["p95_ms"] <= 16.67)),
+        "pass_60fps_budget": pass_budget,
     }
 
 
@@ -179,23 +212,33 @@ def _read_png_rgb(path: Path) -> tuple[int, int, bytes]:
     if raw[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{path}: invalid PNG signature")
     pos = 8
-    w = h = bit_depth = color_type = 0
+    w = h = bit_depth = color_type = interlace = 0
     idat = bytearray()
-    while pos + 8 <= len(raw):
+    while pos + 12 <= len(raw):
         clen, ctype = struct.unpack(">I4s", raw[pos : pos + 8])
+        if pos + 12 + clen > len(raw):
+            raise ValueError(f"{path}: truncated PNG chunk {ctype!r}")
         cdata = raw[pos + 8 : pos + 8 + clen]
         pos += 12 + clen
-        if ctype == b"IHDR":
-            w, h, bit_depth, color_type = struct.unpack(">IIBB", cdata[:10])
+        if ctype == b"IHDR" and len(cdata) >= 13:
+            w, h, bit_depth, color_type, _comp, _filt, interlace = struct.unpack(">IIBBBBB", cdata[:13])
         elif ctype == b"IDAT":
             idat.extend(cdata)
         elif ctype == b"IEND":
             break
+    if w <= 0 or h <= 0 or w * h > MAX_IMAGE_PIXELS:
+        raise ValueError(f"{path}: invalid PNG dimensions {w}x{h}")
+    if interlace != 0:
+        raise ValueError(f"{path}: interlaced (Adam7) PNGs are not supported by the pure-Python decoder")
     if bit_depth != 8 or color_type not in (2, 6):
         raise ValueError(f"{path}: unsupported PNG format (bit_depth={bit_depth}, color_type={color_type}; need 8-bit RGB/RGBA)")
     bpp = 3 if color_type == 2 else 4
     stride = w * bpp
-    decomp = zlib.decompress(bytes(idat))
+    expected_len = h * (stride + 1)
+    decomp_obj = zlib.decompressobj()
+    decomp = decomp_obj.decompress(bytes(idat), expected_len + 1)
+    if len(decomp) < expected_len:
+        raise ValueError(f"{path}: truncated PNG IDAT payload ({len(decomp)} < {expected_len})")
     prev = bytearray(stride)
     rgb = bytearray(w * h * 3)
     src = 0
@@ -236,7 +279,8 @@ def _read_png_rgb(path: Path) -> tuple[int, int, bytes]:
 
 
 def _load_rgb(path: Path) -> tuple[int, int, bytes]:
-    hdr = path.read_bytes()[:8]
+    with open(path, "rb") as f:
+        hdr = f.read(8)
     if hdr.startswith(b"P6"):
         return _read_ppm(path)
     if hdr == b"\x89PNG\r\n\x1a\n":
@@ -266,11 +310,15 @@ def compute_ui_diff(
     min_x, min_y, max_x, max_y = w1, h1, -1, -1
     diff_img = bytearray(len(rgb2)) if out_diff_ppm else None
 
-    # Downsampled 16x16 luma grid for fast, deterministic block SSIM
-    gw, gh = min(16, w1), min(16, h1)
-    luma1 = [0.0] * (gw * gh)
-    luma2 = [0.0] * (gw * gh)
-    counts = [0] * (gw * gh)
+    # Mean block-SSIM over an 8x8 tile grid (tracks per-tile first/second moments & covariance)
+    gw, gh = min(8, w1), min(8, h1)
+    nb = gw * gh
+    sum1 = [0.0] * nb
+    sum2 = [0.0] * nb
+    sq1 = [0.0] * nb
+    sq2 = [0.0] * nb
+    cross = [0.0] * nb
+    counts = [0] * nb
 
     step = 1 if total_px <= 400_000 else 2
     sampled_px = 0
@@ -281,13 +329,21 @@ def compute_ui_diff(
             i = row_off + x * 3
             r1, g1, b1 = rgb1[i], rgb1[i + 1], rgb1[i + 2]
             r2, g2, b2 = rgb2[i], rgb2[i + 1], rgb2[i + 2]
-            d = max(abs(r1 - r2), abs(g1 - g2), abs(b1 - b2))
-            abs_err_sum += (abs(r1 - r2) + abs(g1 - g2) + abs(b1 - b2))
+            dr = abs(r1 - r2)
+            dg = abs(g1 - g2)
+            db = abs(b1 - b2)
+            d = dr if (dr >= dg and dr >= db) else (dg if dg >= db else db)
+            abs_err_sum += dr + dg + db
             sampled_px += 1
 
             bi = by * gw + (x * gw) // w1
-            luma1[bi] += 0.299 * r1 + 0.587 * g1 + 0.114 * b1
-            luma2[bi] += 0.299 * r2 + 0.587 * g2 + 0.114 * b2
+            y1 = 0.299 * r1 + 0.587 * g1 + 0.114 * b1
+            y2 = 0.299 * r2 + 0.587 * g2 + 0.114 * b2
+            sum1[bi] += y1
+            sum2[bi] += y2
+            sq1[bi] += y1 * y1
+            sq2[bi] += y2 * y2
+            cross[bi] += y1 * y2
             counts[bi] += 1
 
             if d > threshold:
@@ -315,16 +371,22 @@ def compute_ui_diff(
         out_diff_ppm.parent.mkdir(parents=True, exist_ok=True)
         out_diff_ppm.write_bytes(f"P6\n{w1} {h1}\n255\n".encode("ascii") + bytes(diff_img))
 
-    # Global SSIM over the 16x16 luma block means
-    vals1 = [luma1[k] / max(counts[k], 1) for k in range(gw * gh)]
-    vals2 = [luma2[k] / max(counts[k], 1) for k in range(gw * gh)]
-    mu1 = sum(vals1) / len(vals1)
-    mu2 = sum(vals2) / len(vals2)
-    var1 = sum((v - mu1) ** 2 for v in vals1) / len(vals1)
-    var2 = sum((v - mu2) ** 2 for v in vals2) / len(vals2)
-    cov = sum((a - mu1) * (b - mu2) for a, b in zip(vals1, vals2)) / len(vals1)
+    # Mean local SSIM across populated tiles
     c1, c2 = (0.01 * 255) ** 2, (0.03 * 255) ** 2
-    ssim = ((2 * mu1 * mu2 + c1) * (2 * cov + c2)) / ((mu1 ** 2 + mu2 ** 2 + c1) * (var1 + var2 + c2))
+    ssim_sum = 0.0
+    valid_tiles = 0
+    for k in range(nb):
+        cnt = counts[k]
+        if cnt == 0:
+            continue
+        mu1 = sum1[k] / cnt
+        mu2 = sum2[k] / cnt
+        var1 = max(0.0, sq1[k] / cnt - mu1 * mu1)
+        var2 = max(0.0, sq2[k] / cnt - mu2 * mu2)
+        cov = cross[k] / cnt - mu1 * mu2
+        ssim_sum += ((2 * mu1 * mu2 + c1) * (2 * cov + c2)) / ((mu1 * mu1 + mu2 * mu2 + c1) * (var1 + var2 + c2))
+        valid_tiles += 1
+    ssim = ssim_sum / max(valid_tiles, 1)
 
     changed_ratio = round(changed_px * 100.0 / max(sampled_px, 1), 3)
     mae = round(abs_err_sum / max(sampled_px * 3, 1), 3)
@@ -332,7 +394,10 @@ def compute_ui_diff(
     return {
         "ok": True,
         "resolution": [w1, h1],
-        "identical": changed_px == 0,
+        "sampled_step": step,
+        "exact_pixel_check": step == 1,
+        "identical": (changed_px == 0 and abs_err_sum == 0),
+        "within_threshold": changed_px == 0,
         "changed_pixel_percent": changed_ratio,
         "mean_abs_error": mae,
         "ssim": round(max(0.0, min(1.0, ssim)), 5),

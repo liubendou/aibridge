@@ -1099,8 +1099,8 @@
       "artifacts": [
         {
           "alias": "saket-swipe2",
-          "group": "me.saket.swipe2",
-          "name": "swipe2",
+          "group": "me.saket.swipe",
+          "name": "swipe",
           "version": "1.3.0",
           "config": "implementation"
         }
@@ -2358,7 +2358,7 @@
       "category": "ai_map_system",
       "license": "Apache-2.0",
       "github": "https://github.com/google-ai-edge/LiteRT",
-      "maven_repo": "mavenCentral",
+      "maven_repo": "google",
       "min_sdk": 24,
       "page_16kb_safe": true,
       "kmp_ready": false,
@@ -2367,7 +2367,7 @@
           "alias": "google-litert",
           "group": "com.google.ai.edge.litert",
           "name": "litert",
-          "version": "2.4.0",
+          "version": "2.5.0",
           "config": "implementation"
         }
       ],
@@ -2397,7 +2397,7 @@
       "category": "ai_map_system",
       "license": "Apache-2.0",
       "github": "https://github.com/google-ai-edge/mediapipe",
-      "maven_repo": "mavenCentral",
+      "maven_repo": "google",
       "min_sdk": 24,
       "page_16kb_safe": true,
       "kmp_ready": false,

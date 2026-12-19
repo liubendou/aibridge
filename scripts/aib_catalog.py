@@ -14,23 +14,35 @@ Usage:
   python3 scripts/aib_catalog.py inspect --project ./MyApp --json --yes
   python3 scripts/aib_catalog.py export-doc --out docs/OSS_LIBRARY_ARSENAL.md --yes
 """
+from __future__ import annotations
+
 import argparse
+import concurrent.futures
 import json
 import os
 import re
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
+
+try:
+    from aibridge._common import load_script_module, resolve_data_file
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import load_script_module, resolve_data_file
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent
-CATALOG_PATH = ROOT / "data" / "oss_catalog.json"
-if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
-import aib_assets  # noqa: E402
+CATALOG_PATH = resolve_data_file("data", "oss_catalog.json")
+aib_assets = load_script_module("aib_assets", __package__, __file__)
 
 
 def load_catalog() -> dict:
-    return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    path = resolve_data_file("data", "oss_catalog.json")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _camel_version_key(alias: str) -> str:
@@ -198,9 +210,11 @@ import androidx.compose.ui.platform.LocalContext
  * Always pair with [rememberUiSoundEngine] or call [release] in onCleared/onDestroy.
  */
 class UiSoundEngine(
-    private val context: Context,
+    context: Context,
     maxStreams: Int = 4,
 ) {{
+    private val appContext: Context = context.applicationContext
+    private val stateLock = Any()
     private val soundPool: SoundPool = SoundPool.Builder()
         .setMaxStreams(maxStreams)
         .setAudioAttributes(
@@ -218,51 +232,70 @@ class UiSoundEngine(
     @Volatile
     var muted: Boolean = false
 
+    @Volatile
+    private var released: Boolean = false
+
     init {{
         soundPool.setOnLoadCompleteListener {{ pool, sampleId, status ->
-            if (status == 0) {{
+            if (status != 0 || released) return@setOnLoadCompleteListener
+            val pending = synchronized(stateLock) {{
+                if (released) return@setOnLoadCompleteListener
                 readyIds.add(sampleId)
-                val pending = pendingPlay.remove(sampleId)
-                if (pending != null && !muted) {{
-                    pool.play(sampleId, pending.first, pending.first, 1, 0, pending.second)
-                }}
+                pendingPlay.remove(sampleId)
+            }}
+            if (pending != null && !muted) {{
+                pool.play(sampleId, pending.first, pending.first, 1, 0, pending.second)
             }}
         }}
     }}
 
     fun preload(@RawRes resId: Int) {{
-        if (!loadedIds.containsKey(resId)) {{
-            loadedIds[resId] = soundPool.load(context.applicationContext, resId, 1)
+        if (released) return
+        synchronized(stateLock) {{
+            if (!released && !loadedIds.containsKey(resId)) {{
+                loadedIds[resId] = soundPool.load(appContext, resId, 1)
+            }}
         }}
     }}
 
     fun play(@RawRes resId: Int, volume: Float = 0.7f, rate: Float = 1.0f) {{
-        if (muted) return
+        if (muted || released) return
         val clampedVol = volume.coerceIn(0f, 1f)
         val clampedRate = rate.coerceIn(0.5f, 2.0f)
-        val sid = loadedIds[resId]
-        if (sid != null && readyIds.contains(sid)) {{
-            soundPool.play(sid, clampedVol, clampedVol, 1, 0, clampedRate)
-        }} else {{
-            val newId = sid ?: soundPool.load(context.applicationContext, resId, 1).also {{
-                loadedIds[resId] = it
+        val readySampleId = synchronized(stateLock) {{
+            if (released) return
+            val sid = loadedIds[resId]
+            if (sid != null && readyIds.contains(sid)) {{
+                sid
+            }} else {{
+                val newId = sid ?: soundPool.load(appContext, resId, 1).also {{
+                    loadedIds[resId] = it
+                }}
+                pendingPlay[newId] = clampedVol to clampedRate
+                null
             }}
-            pendingPlay[newId] = clampedVol to clampedRate
+        }}
+        if (readySampleId != null) {{
+            soundPool.play(readySampleId, clampedVol, clampedVol, 1, 0, clampedRate)
         }}
     }}
 
     fun release() {{
-        loadedIds.clear()
-        readyIds.clear()
-        pendingPlay.clear()
+        synchronized(stateLock) {{
+            if (released) return
+            released = true
+            loadedIds.clear()
+            readyIds.clear()
+            pendingPlay.clear()
+        }}
         soundPool.release()
     }}
 }}
 
 @Composable
 fun rememberUiSoundEngine(): UiSoundEngine {{
-    val context = LocalContext.current
-    val engine = remember(context) {{ UiSoundEngine(context) }}
+    val appContext = LocalContext.current.applicationContext
+    val engine = remember(appContext) {{ UiSoundEngine(appContext) }}
     DisposableEffect(engine) {{
         onDispose {{ engine.release() }}
     }}
@@ -323,6 +356,9 @@ def list_libraries(category: str = "", query: str = "", kmp_only: bool = False, 
     libs = cat["libraries"]
     q_tokens = [tok.strip().lower() for tok in re.split(r"[\s,，、/+]+", query) if tok.strip()] if query else []
 
+    if ecosystem == "kmp":
+        kmp_only = True
+        ecosystem = ""
     out = []
     for lib in libs:
         if ecosystem and lib.get("ecosystem", "android") != ecosystem:
@@ -368,6 +404,13 @@ def list_libraries(category: str = "", query: str = "", kmp_only: bool = False, 
     }
 
 
+def _keyword_matches(kw: str, text: str) -> bool:
+    """Use word boundaries for short ASCII keywords so 'ui'/'ai'/'fx'/'ios' do not match 'build'/'paint'/'audio'."""
+    if kw.isascii() and len(kw) <= 3 and kw.isalnum():
+        return re.search(rf"\b{re.escape(kw)}\b", text) is not None
+    return kw in text
+
+
 def recommend_for_prompt(prompt: str, max_libs: int = 12) -> dict:
     cat = load_catalog()
     text = prompt.lower()
@@ -387,7 +430,7 @@ def recommend_for_prompt(prompt: str, max_libs: int = 12) -> dict:
 
     pack_scores = []
     for pid, kws in pack_keywords.items():
-        hits = [kw for kw in kws if kw in text]
+        hits = [kw for kw in kws if _keyword_matches(kw, text)]
         if hits:
             pack_scores.append((len(hits), pid, hits))
     pack_scores.sort(key=lambda x: (-x[0], x[1]))
@@ -403,7 +446,7 @@ def recommend_for_prompt(prompt: str, max_libs: int = 12) -> dict:
     for lib in cat["libraries"]:
         score = 0
         for tag in lib.get("tags", []):
-            if tag.lower() in text:
+            if _keyword_matches(tag.lower(), text):
                 score += 3
         if lib["id"].replace("_", " ") in text or lib["name"].lower() in text:
             score += 5
@@ -445,10 +488,30 @@ def recommend_for_prompt(prompt: str, max_libs: int = 12) -> dict:
 
 
 def _insert_into_toml_section(toml_text: str, section: str, lines_to_add: list[str]) -> tuple[str, int]:
+    """Insert `key = value` lines into `[section]`, deduplicating strictly within that section."""
     if not lines_to_add:
         return toml_text, 0
-    header = f"[{section}]"
-    existing_keys = set(re.findall(r"^([A-Za-z0-9_.-]+)\s*=", toml_text, re.MULTILINE))
+    sec_re = re.compile(rf"(?m)^\[{re.escape(section)}\]\s*$")
+    m = sec_re.search(toml_text)
+    if m is None:
+        seen_new: set[str] = set()
+        filtered = []
+        for ln in lines_to_add:
+            key = ln.split("=", 1)[0].strip()
+            if key not in seen_new:
+                filtered.append(ln)
+                seen_new.add(key)
+        if not filtered:
+            return toml_text, 0
+        sep = "\n" if toml_text.endswith("\n") or not toml_text else "\n\n"
+        return toml_text + f"{sep}[{section}]\n" + "\n".join(filtered) + "\n", len(filtered)
+
+    body_start = m.end()
+    next_sec = re.search(r"(?m)^\[[A-Za-z0-9_.\"-]+\]\s*$", toml_text[body_start:])
+    body_end = body_start + next_sec.start() if next_sec else len(toml_text)
+    section_body = toml_text[body_start:body_end]
+
+    existing_keys = set(re.findall(r"(?m)^\s*([A-Za-z0-9_.-]+)\s*=", section_body))
     filtered = []
     for ln in lines_to_add:
         key = ln.split("=", 1)[0].strip()
@@ -459,20 +522,118 @@ def _insert_into_toml_section(toml_text: str, section: str, lines_to_add: list[s
         return toml_text, 0
 
     block = "\n".join(filtered) + "\n"
-    idx = toml_text.find(header)
-    if idx == -1:
-        sep = "\n" if toml_text.endswith("\n") else "\n\n"
-        return toml_text + f"{sep}{header}\n{block}", len(filtered)
-
-    # Find next [section] header after current section
-    next_sec = re.search(r"\n\[[a-zA-Z0-9_.-]+\]", toml_text[idx + len(header):])
     if next_sec:
-        insert_at = idx + len(header) + next_sec.start()
-        prefix = toml_text[:insert_at].rstrip("\n") + "\n"
-        suffix = "\n" + toml_text[insert_at:].lstrip("\n")
+        prefix = toml_text[:body_end].rstrip("\n") + "\n"
+        suffix = "\n" + toml_text[body_end:].lstrip("\n")
         return prefix + block + suffix, len(filtered)
-    else:
-        return toml_text.rstrip("\n") + "\n" + block, len(filtered)
+    return toml_text.rstrip("\n") + "\n" + block, len(filtered)
+
+
+def _insert_gradle_plugins(gradle_txt: str, plugin_lines: list[str]) -> tuple[str, int]:
+    """Insert `alias(libs.plugins.*)` lines before the closing brace of the top-level `plugins { ... }` block."""
+    if not plugin_lines:
+        return gradle_txt, 0
+    missing = [ln for ln in plugin_lines if ln.strip() not in gradle_txt]
+    if not missing:
+        return gradle_txt, 0
+    m = re.search(r"(?m)^plugins\s*\{", gradle_txt)
+    if not m:
+        return gradle_txt, 0
+    depth = 1
+    i = m.end()
+    n = len(gradle_txt)
+    while i < n and depth > 0:
+        if gradle_txt[i] == "{":
+            depth += 1
+        elif gradle_txt[i] == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        i += 1
+    if depth != 0:
+        return gradle_txt, 0
+    before = gradle_txt[:i]
+    if before and not before.endswith("\n"):
+        before += "\n"
+    return before + "\n".join(missing) + "\n" + gradle_txt[i:], len(missing)
+
+
+def _derive_plugin_requirements(lib: dict, project_kotlin_ver: str) -> tuple[list[dict], list[dict], list[str]]:
+    """Return (required_plugins, extra_artifacts, setup_notes) for a library, merging catalog & built-in rules."""
+    lid = lib["id"]
+    primary_ver = lib["artifacts"][0].get("version", "") if lib.get("artifacts") else ""
+    plugins: list[dict] = list(lib.get("required_plugins") or [])
+    extra_arts: list[dict] = list(lib.get("required_compiler_artifacts") or [])
+    notes: list[str] = list(lib.get("setup_notes") or [])
+    seen_ids = {p["id"] for p in plugins if "id" in p}
+
+    if lid == "room":
+        if "com.google.devtools.ksp" not in seen_ids:
+            ksp_ver = "2.2.10-2.0.2"
+            plugins.append({"alias": "ksp", "id": "com.google.devtools.ksp", "version": ksp_ver, "version_key": "ksp"})
+            if project_kotlin_ver and project_kotlin_ver != "2.2.10":
+                notes.append(f"room: KSP plugin defaulted to {ksp_ver}; align KSP version with your project kotlin = {project_kotlin_ver}.")
+        if primary_ver:
+            extra_arts.append({"alias": "androidx-room-compiler", "group": "androidx.room", "name": "room-compiler", "version": primary_ver, "config": "ksp"})
+    elif lid in ("kotlinx_serialization", "ktor_client", "navigation3", "decompose"):
+        if "org.jetbrains.kotlin.plugin.serialization" not in seen_ids:
+            plugins.append({"alias": "kotlin-serialization", "id": "org.jetbrains.kotlin.plugin.serialization", "version_ref": "kotlin"})
+    elif lid == "sqldelight" and primary_ver:
+        if "app.cash.sqldelight" not in seen_ids:
+            plugins.append({"alias": "sqldelight", "id": "app.cash.sqldelight", "version": primary_ver, "version_key": "sqldelight"})
+        notes.append("sqldelight: add a `sqldelight { databases { create(\"AppDatabase\") { packageName.set(...) } } }` block in your module build.gradle.kts.")
+    elif lid == "paparazzi" and primary_ver:
+        if "app.cash.paparazzi" not in seen_ids:
+            plugins.append({"alias": "paparazzi", "id": "app.cash.paparazzi", "version": primary_ver, "version_key": "paparazzi"})
+    elif lid == "roborazzi" and primary_ver:
+        if "io.github.takahirom.roborazzi" not in seen_ids:
+            plugins.append({"alias": "roborazzi", "id": "io.github.takahirom.roborazzi", "version": primary_ver, "version_key": "roborazzi"})
+        notes.append("roborazzi: configure Robolectric (`testOptions.unitTests.isIncludeAndroidResources = true`) before recording snapshots.")
+    elif lid == "oboe":
+        notes.append("oboe: C++ NDK audio library — enable `buildFeatures { prefab = true }` and link `oboe::oboe` in CMakeLists.txt.")
+    elif lid == "camerax_compose":
+        notes.append("camerax_compose: declare `<uses-permission android:name=\"android.permission.CAMERA\" />` and request it at runtime.")
+    elif lid == "sentry_android":
+        notes.append("sentry_android: supply your Sentry DSN via manifest placeholder or `SentryAndroid.init` after user privacy consent.")
+
+    return plugins, extra_arts, notes
+
+
+def _insert_gradle_dependencies(gradle_txt: str, new_deps: list[str]) -> tuple[str, int]:
+    """Insert dependency lines before the matching closing brace of the top-level `dependencies { ... }` block."""
+    m = re.search(r"(?m)^dependencies\s*\{", gradle_txt)
+    if not m:
+        return gradle_txt, 0
+    depth = 1
+    i = m.end()
+    n = len(gradle_txt)
+    while i < n and depth > 0:
+        ch = gradle_txt[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        i += 1
+    if depth != 0:
+        return gradle_txt, 0
+    before = gradle_txt[:i]
+    if before and not before.endswith("\n"):
+        before += "\n"
+    insert_block = "\n".join(new_deps) + "\n"
+    return before + insert_block + gradle_txt[i:], len(new_deps)
+
+
+def _resolve_module_gradle(project_dir: Path, module: str = "") -> tuple[str, Path]:
+    """Locate target Gradle module build.gradle.kts (supports app, composeApp, shared, or explicit --module)."""
+    candidates = [module.strip().lstrip(":").replace(":", "/")] if module.strip() else ["app", "composeApp", "shared"]
+    for rel_mod in candidates:
+        p = project_dir / rel_mod / "build.gradle.kts"
+        if p.is_file():
+            return rel_mod, p
+    fallback = candidates[0] if candidates else "app"
+    return fallback, project_dir / fallback / "build.gradle.kts"
 
 
 def install_into_project(
@@ -480,6 +641,7 @@ def install_into_project(
     packs: list[str] | None = None,
     libs: list[str] | None = None,
     write_starters: bool = True,
+    module: str = "",
 ) -> dict:
     cat = load_catalog()
     lib_map = {item["id"]: item for item in cat["libraries"]}
@@ -529,23 +691,36 @@ def install_into_project(
             "ok": True,
             "project_dir": str(project_dir),
             "ecosystem": "flutter",
-            "installed_packs": packs or [],
-            "installed_libraries": flutter_lib_ids,
+            "installed_packs": [],
+            "installed_libraries": [],
+            "flutter_libraries": flutter_lib_ids,
+            "manual_step_required": True,
             "flutter_pub_add_cmd": flutter_pub_cmd,
+            "note": "pubspec.yaml is not edited automatically; run flutter_pub_add_cmd inside your Flutter project.",
         }
 
     toml_path = project_dir / "gradle" / "libs.versions.toml"
-    app_gradle_path = project_dir / "app" / "build.gradle.kts"
-    proguard_path = project_dir / "app" / "proguard-rules.pro"
+    root_gradle_path = project_dir / "build.gradle.kts"
+    mod_name, app_gradle_path = _resolve_module_gradle(project_dir, module)
+    proguard_path = project_dir / mod_name / "proguard-rules.pro"
     settings_path = project_dir / "settings.gradle.kts"
 
     if not toml_path.is_file() or not app_gradle_path.is_file():
-        return {"ok": False, "error": f"Target '{project_dir}' missing gradle/libs.versions.toml or app/build.gradle.kts"}
+        return {"ok": False, "error": f"Target '{project_dir}' missing gradle/libs.versions.toml or {mod_name}/build.gradle.kts"}
+
+    toml_txt = toml_path.read_text(encoding="utf-8")
+    m_kver = re.search(r'(?m)^\s*kotlin\s*=\s*"([^"]+)"', toml_txt)
+    project_kotlin_ver = m_kver.group(1) if m_kver else ""
 
     version_lines: list[str] = []
     library_lines: list[str] = []
+    plugin_toml_lines: list[str] = []
+    root_plugin_lines: list[str] = []
+    mod_plugin_lines: list[str] = []
     dep_lines: list[str] = []
     proguard_rules: list[str] = []
+    setup_notes: list[str] = []
+    seen_plugin_ids: set[str] = set()
     needs_jitpack = False
     warnings_16kb: list[str] = []
 
@@ -555,7 +730,26 @@ def install_into_project(
             needs_jitpack = True
         if not lib.get("page_16kb_safe", True):
             warnings_16kb.append(f"{lid}: verify native .so 16KB alignment via aib_apk_audit before Play upload")
-        for art in lib["artifacts"]:
+        req_plugins, extra_arts, lib_notes = _derive_plugin_requirements(lib, project_kotlin_ver)
+        for note in lib_notes:
+            if note not in setup_notes:
+                setup_notes.append(note)
+        for pl in req_plugins:
+            pl_id = pl["id"]
+            if pl_id in seen_plugin_ids:
+                continue
+            seen_plugin_ids.add(pl_id)
+            pl_alias = pl["alias"]
+            pl_acc = _gradle_accessor(pl_alias)
+            if pl.get("version_ref"):
+                plugin_toml_lines.append(f'{pl_alias} = {{ id = "{pl_id}", version.ref = "{pl["version_ref"]}" }}')
+            elif pl.get("version"):
+                pvkey = pl.get("version_key") or _camel_version_key(pl_alias)
+                version_lines.append(f'{pvkey} = "{pl["version"]}"')
+                plugin_toml_lines.append(f'{pl_alias} = {{ id = "{pl_id}", version.ref = "{pvkey}" }}')
+            root_plugin_lines.append(f"    alias(libs.plugins.{pl_acc}) apply false")
+            mod_plugin_lines.append(f"    alias(libs.plugins.{pl_acc})")
+        for art in list(lib["artifacts"]) + extra_arts:
             alias = art["alias"]
             ver = art.get("version", "")
             cfg = art.get("config", "implementation")
@@ -570,21 +764,34 @@ def install_into_project(
             if r not in proguard_rules:
                 proguard_rules.append(r)
 
-    # 1. Patch gradle/libs.versions.toml
-    toml_txt = toml_path.read_text(encoding="utf-8")
+    # 1. Patch gradle/libs.versions.toml ([versions], [libraries], [plugins])
     toml_txt, added_vers = _insert_into_toml_section(toml_txt, "versions", version_lines)
     toml_txt, added_libs = _insert_into_toml_section(toml_txt, "libraries", library_lines)
+    toml_txt, added_plugins_toml = _insert_into_toml_section(toml_txt, "plugins", plugin_toml_lines)
     toml_path.write_text(toml_txt, encoding="utf-8")
 
-    # 2. Patch app/build.gradle.kts dependencies block
+    # 1b. Patch root build.gradle.kts plugins block (apply false)
+    if root_plugin_lines and root_gradle_path.is_file():
+        rtxt = root_gradle_path.read_text(encoding="utf-8")
+        rnew, r_added = _insert_gradle_plugins(rtxt, root_plugin_lines)
+        if r_added > 0:
+            root_gradle_path.write_text(rnew, encoding="utf-8")
+
+    # 2. Patch module build.gradle.kts plugins & dependencies block (brace-balanced)
     gradle_txt = app_gradle_path.read_text(encoding="utf-8")
-    new_deps = [d for d in dep_lines if d.strip() not in gradle_txt]
-    if new_deps:
-        m = re.search(r"(dependencies\s*\{.*?)(\n\})", gradle_txt, re.DOTALL)
-        if m:
-            insert_block = "\n" + "\n".join(new_deps)
-            gradle_txt = gradle_txt[:m.end(1)] + insert_block + gradle_txt[m.start(2):]
+    added_mod_plugins = 0
+    if mod_plugin_lines:
+        gradle_txt, added_mod_plugins = _insert_gradle_plugins(gradle_txt, mod_plugin_lines)
+        if added_mod_plugins > 0:
             app_gradle_path.write_text(gradle_txt, encoding="utf-8")
+    new_deps = [d for d in dep_lines if d.strip() not in gradle_txt]
+    added_deps_count = 0
+    if new_deps:
+        gradle_new, added_deps_count = _insert_gradle_dependencies(gradle_txt, new_deps)
+        if added_deps_count > 0:
+            app_gradle_path.write_text(gradle_new, encoding="utf-8")
+        else:
+            warnings_16kb.append(f"Could not locate top-level `dependencies {{ ... }}` block in {mod_name}/build.gradle.kts (KMP modules use `commonMain.dependencies`); add dependencies manually.")
 
     # 3. Patch settings.gradle.kts if JitPack is needed
     jitpack_added = False
@@ -612,7 +819,7 @@ def install_into_project(
             proguard_path.write_text(ptxt, encoding="utf-8")
             added_rules = len(missing)
 
-    # 5. Write runnable starter Kotlin templates, procedural WAV micro-SFX & AGSL shaders if requested
+    # 5. Write runnable starter Kotlin templates, procedural WAV micro-SFX & AGSL shaders if requested (non-destructive)
     generated_files: list[str] = []
     sfx_generated: list[str] = []
     if write_starters and chosen_templates:
@@ -620,12 +827,13 @@ def install_into_project(
         java_root = project_dir / "app" / "src" / "main" / "java" / Path(*pkg.split(".")) if pkg else None
         for tid in chosen_templates:
             if tid == "micro_sfx_wav":
-                sfx_res = aib_assets.generate_sfx_pack(project_dir / "app" / "src" / "main" / "res" / "raw")
+                sfx_res = aib_assets.generate_sfx_pack(project_dir / "app" / "src" / "main" / "res" / "raw", overwrite=False)
                 for sf in sfx_res:
-                    sfx_generated.append(f"app/src/main/res/raw/{sf['file']}")
+                    if not sf.get("skipped"):
+                        sfx_generated.append(f"app/src/main/res/raw/{sf['file']}")
             elif tid == "agsl_shaders" and pkg:
-                agsl_res = aib_assets.generate_into_project(project_dir, include_sfx=False, include_shaders=True)
-                if agsl_res.get("agsl_shader_file"):
+                agsl_res = aib_assets.generate_into_project(project_dir, include_sfx=False, include_shaders=True, overwrite=False)
+                if agsl_res.get("agsl_shader_file") and not agsl_res.get("agsl_shader_skipped"):
                     generated_files.append(agsl_res["agsl_shader_file"])
             elif java_root is not None:
                 rel_p, code = _render_starter_template(tid, pkg)
@@ -633,22 +841,80 @@ def install_into_project(
                 if not dst.is_file():
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     dst.write_text(code, encoding="utf-8")
-                    generated_files.append(str(dst.relative_to(project_dir)))
+                    generated_files.append(dst.relative_to(project_dir).as_posix())
 
     return {
         "ok": True,
         "project_dir": str(project_dir),
+        "module": mod_name,
         "installed_packs": packs or [],
         "installed_libraries": android_lib_ids,
         "flutter_pub_add_cmd": flutter_pub_cmd,
         "added_toml_versions": added_vers,
         "added_toml_libraries": added_libs,
-        "added_gradle_dependencies": len(new_deps),
+        "added_toml_plugins": added_plugins_toml,
+        "added_module_plugins": added_mod_plugins,
+        "added_gradle_dependencies": added_deps_count,
         "added_proguard_rules": added_rules,
         "jitpack_repository_added": jitpack_added,
         "generated_starter_files": generated_files,
         "generated_sfx_files": sfx_generated,
+        "setup_notes": setup_notes,
         "warnings_16kb": warnings_16kb,
+    }
+
+
+def _artifact_probe_url(repo: str, art: dict) -> str:
+    ver = art.get("version", "")
+    if not ver:
+        return ""
+    if repo == "pub.dev":
+        return f"https://pub.dev/api/packages/{art['name']}"
+    gpath = art["group"].replace(".", "/")
+    name = art["name"]
+    base = {
+        "google": "https://dl.google.com/dl/android/maven2",
+        "mavenCentral": "https://repo1.maven.org/maven2",
+        "jitpack": "https://jitpack.io",
+    }.get(repo, "https://repo1.maven.org/maven2")
+    return f"{base}/{gpath}/{name}/{ver}/{name}-{ver}.pom"
+
+
+def verify_catalog_urls(timeout: float = 8.0, workers: int = 12) -> dict:
+    """HEAD-check primary Maven/pub.dev coordinates for all libraries in data/oss_catalog.json."""
+    cat = load_catalog()
+    tasks = []
+    for lib in cat["libraries"]:
+        repo = lib.get("maven_repo", "mavenCentral")
+        a0 = lib["artifacts"][0]
+        url = _artifact_probe_url(repo, a0)
+        if url:
+            tasks.append((lib["id"], repo, url))
+
+    def _check(item):
+        lid, repo, url = item
+        last_err = ""
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "aib-catalog/3.4.0"})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return {"id": lid, "repo": repo, "url": url, "ok": 200 <= r.status < 400, "status": r.status}
+            except urllib.error.HTTPError as e:
+                return {"id": lid, "repo": repo, "url": url, "ok": False, "status": e.code, "error": str(e)}
+            except Exception as e:
+                last_err = str(e)
+        return {"id": lid, "repo": repo, "url": url, "ok": False, "status": 0, "error": last_err}
+
+    results: list[dict] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+        results = list(ex.map(_check, tasks))
+    failed = [r for r in results if not r["ok"]]
+    return {
+        "ok": len(failed) == 0,
+        "checked": len(results),
+        "passed": len(results) - len(failed),
+        "failed_count": len(failed),
+        "failed": failed,
     }
 
 
@@ -701,7 +967,7 @@ def render_markdown_arsenal() -> str:
         "",
         f"> 版本目录：`{cat['catalog_version']}` · 全部支持通过 `aib_oss_catalog` MCP 工具或 `python3 scripts/aib_catalog.py install` 一键无损注入任意 Android 工程（自动补全 `gradle/libs.versions.toml`、`app/build.gradle.kts`、R8 `proguard-rules.pro`、JitPack 按需配置及可运行 Kotlin 微交互/微音效模板）。",
         "",
-        "## 一、8 套一键组合预设包（开箱即用）",
+        f"## 一、{len(cat['presets'])} 套一键组合预设包（开箱即用）",
         "",
         "```bash",
         "# 创建新工程时一键自带 UI 质感 + 动效 + 微交互触觉 + 专业音频包：",
@@ -745,8 +1011,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="AIBridge 2026 Android OSS Library Arsenal & Auto-Injector")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_list = sub.add_parser("list", help="List curated 2026 Android OSS libraries")
+    p_list = sub.add_parser("list", help="List curated 2026 Android/KMP/Flutter OSS libraries")
     p_list.add_argument("--category", default="")
+    p_list.add_argument("--ecosystem", default="", help="Filter by ecosystem (android or flutter)")
     p_list.add_argument("--kmp-only", action="store_true")
     p_list.add_argument("--safe-16kb-only", action="store_true")
     p_list.add_argument("--json", action="store_true")
@@ -755,6 +1022,7 @@ def main() -> int:
     p_search = sub.add_parser("search", help="Search curated libraries by Chinese/English keyword")
     p_search.add_argument("--query", required=True)
     p_search.add_argument("--category", default="")
+    p_search.add_argument("--ecosystem", default="", help="Filter by ecosystem (android or flutter)")
     p_search.add_argument("--json", action="store_true")
     p_search.add_argument("-y", "--yes", "--non-interactive", action="store_true")
 
@@ -764,8 +1032,9 @@ def main() -> int:
     p_rec.add_argument("--json", action="store_true")
     p_rec.add_argument("-y", "--yes", "--non-interactive", action="store_true")
 
-    p_inst = sub.add_parser("install", help="Idempotently inject packs/libraries & starter Kotlin helpers into an Android project")
+    p_inst = sub.add_parser("install", help="Idempotently inject packs/libraries, required Gradle plugins & starter Kotlin helpers")
     p_inst.add_argument("--project", required=True)
+    p_inst.add_argument("--module", default="", help="Target Gradle module (default: auto-detect app / composeApp / shared)")
     p_inst.add_argument("--packs", default="", help="Comma-separated preset pack IDs")
     p_inst.add_argument("--libs", default="", help="Comma-separated library IDs")
     p_inst.add_argument("--no-starters", action="store_true")
@@ -782,19 +1051,32 @@ def main() -> int:
     p_exp.add_argument("--json", action="store_true")
     p_exp.add_argument("-y", "--yes", "--non-interactive", action="store_true")
 
+    p_ver = sub.add_parser("verify-urls", help="HEAD-check Maven Central / Google Maven / JitPack / pub.dev URLs for all catalog libraries")
+    p_ver.add_argument("--timeout", type=float, default=8.0)
+    p_ver.add_argument("--json", action="store_true")
+    p_ver.add_argument("-y", "--yes", "--non-interactive", action="store_true")
+
     args = ap.parse_args()
     if args.cmd == "list":
-        res = list_libraries(category=args.category, kmp_only=args.kmp_only, safe_16kb_only=args.safe_16kb_only)
+        res = list_libraries(category=args.category, kmp_only=args.kmp_only, safe_16kb_only=args.safe_16kb_only, ecosystem=args.ecosystem)
     elif args.cmd == "search":
-        res = list_libraries(category=args.category, query=args.query)
+        res = list_libraries(category=args.category, query=args.query, ecosystem=args.ecosystem)
     elif args.cmd == "recommend":
         res = recommend_for_prompt(args.prompt, max_libs=args.max_libs)
     elif args.cmd == "install":
         packs = [x.strip() for x in args.packs.split(",") if x.strip()]
         libs = [x.strip() for x in args.libs.split(",") if x.strip()]
-        res = install_into_project(Path(args.project).expanduser().resolve(), packs=packs, libs=libs, write_starters=not args.no_starters)
+        res = install_into_project(
+            Path(args.project).expanduser().resolve(),
+            packs=packs,
+            libs=libs,
+            write_starters=not args.no_starters,
+            module=args.module,
+        )
     elif args.cmd == "inspect":
         res = inspect_project(Path(args.project).expanduser().resolve())
+    elif args.cmd == "verify-urls":
+        res = verify_catalog_urls(timeout=args.timeout)
     elif args.cmd == "export-doc":
         out_p = Path(args.out).expanduser().resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -804,10 +1086,7 @@ def main() -> int:
     else:
         raise ValueError(args.cmd)
 
-    if args.json:
-        print(json.dumps(res, indent=2, ensure_ascii=False))
-    else:
-        print(json.dumps(res, indent=2, ensure_ascii=False))
+    print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res.get("ok") else 1
 
 
