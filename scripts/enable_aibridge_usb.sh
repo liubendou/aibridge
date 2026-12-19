@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ADB="${ADB:-/home/lbd/Android/Sdk/platform-tools/adb}"
+ADB="${ADB:-$(command -v adb || echo "$HOME/Android/Sdk/platform-tools/adb")}"
 
 echo "=== Binding pure-kernel f_aibridge into active USB Composite Gadget (keeping ADB alive) ==="
 "$ADB" shell 'su -c "

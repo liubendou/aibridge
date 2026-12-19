@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/kernel_src"
 OUT="$ROOT/out"
 CLANG_BIN="$ROOT/toolchain/clang-r416183b/bin"

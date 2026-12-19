@@ -8,6 +8,8 @@ Usage:
   python3 scripts/patch_any_kernel.py /path/to/android_kernel --dry-run --json
   python3 scripts/patch_any_kernel.py /path/to/android_kernel --apply --yes --json
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -22,17 +24,21 @@ SRC_POOL = ROOT / "kernel_patches" / "new_files"
 
 def parse_kernel_version(kdir: Path) -> tuple[int, int, int]:
     mf = (kdir / "Makefile").read_text(errors="ignore")[:2048]
-    v = int(re.search(r"(?m)^VERSION\s*=\s*(\d+)", mf).group(1))
-    p = int(re.search(r"(?m)^PATCHLEVEL\s*=\s*(\d+)", mf).group(1))
-    s = int(re.search(r"(?m)^SUBLEVEL\s*=\s*(\d+)", mf).group(1))
-    return v, p, s
+    mv = re.search(r"(?m)^VERSION\s*=\s*(\d+)", mf)
+    mp = re.search(r"(?m)^PATCHLEVEL\s*=\s*(\d+)", mf)
+    ms = re.search(r"(?m)^SUBLEVEL\s*=\s*(\d+)", mf)
+    if not mv or not mp:
+        raise ValueError(f"Could not parse VERSION/PATCHLEVEL from {kdir / 'Makefile'}")
+    return int(mv.group(1)), int(mp.group(1)), (int(ms.group(1)) if ms else 0)
 
 
 def insert_once(path: Path, anchor: str, addition: str, mode: str = "after", apply: bool = False) -> str:
+    """Insert `addition` before or after the exact `anchor` string (use insert_line_once for Makefile lines)."""
     if not path.is_file():
         return "missing"
     txt = path.read_text(errors="ignore")
-    if "aibridge" in txt and addition.strip().splitlines()[0].strip() in txt:
+    first_sig = next((ln.strip() for ln in addition.splitlines() if ln.strip()), "")
+    if "aibridge" in txt and first_sig and first_sig in txt:
         return "already_patched"
     if anchor not in txt:
         return "anchor_not_found"
@@ -44,6 +50,31 @@ def insert_once(path: Path, anchor: str, addition: str, mode: str = "after", app
         path.write_text(new_txt)
         return "patched"
     return "ready"
+
+
+def insert_line_once(path: Path, line_prefix_or_substring: str, addition: str, mode: str = "after", apply: bool = False) -> str:
+    """Insert `addition` on a NEW line immediately before/after the FIRST full line matching `line_prefix_or_substring`."""
+    if not path.is_file():
+        return "missing"
+    txt = path.read_text(errors="ignore")
+    first_sig = next((ln.strip() for ln in addition.splitlines() if ln.strip()), "")
+    if "aibridge" in txt and first_sig and first_sig in txt:
+        return "already_patched"
+    lines = txt.splitlines(keepends=True)
+    for i, ln in enumerate(lines):
+        if line_prefix_or_substring in ln:
+            block = addition if addition.endswith("\n") else addition + "\n"
+            if mode == "after":
+                if not ln.endswith("\n"):
+                    lines[i] = ln + "\n"
+                lines.insert(i + 1, block)
+            else:
+                lines.insert(i, block)
+            if apply:
+                path.write_text("".join(lines))
+                return "patched"
+            return "ready"
+    return "anchor_not_found"
 
 
 def main() -> int:
@@ -92,20 +123,20 @@ def main() -> int:
 
     hooks = {}
 
-    # 2. Kbuild / Kconfig registration for USB Gadget f_aibridge + kernel/time helpers
-    hooks["usb_kconfig"] = insert_once(
+    # 2. Kbuild / Kconfig registration (always insert on full-line boundaries, never split a Makefile line!)
+    hooks["usb_kconfig"] = insert_line_once(
         kdir / "drivers/usb/gadget/Kconfig",
         "config USB_CONFIGFS_F_FS",
-        "config USB_F_AIBRIDGE\n\ttristate\n\nconfig USB_CONFIGFS_F_AIBRIDGE\n\tbool \"AIBridge Direct Kernel USB Bridge\"\n\tdepends on USB_CONFIGFS\n\tselect USB_F_AIBRIDGE\n\tdefault y\n",
+        "config USB_F_AIBRIDGE\n\tbool\n\nconfig USB_CONFIGFS_F_AIBRIDGE\n\tbool \"AIBridge Direct Kernel USB Bridge\"\n\tdepends on USB_CONFIGFS\n\tselect USB_F_AIBRIDGE\n\tdefault n\n",
         mode="before", apply=do_apply,
     )
-    hooks["usb_makefile"] = insert_once(
+    hooks["usb_makefile"] = insert_line_once(
         kdir / "drivers/usb/gadget/function/Makefile",
         "obj-$(CONFIG_USB_F_FS)",
         "usb_f_aibridge-y\t\t:= f_aibridge.o aibridge_snap.o\nobj-$(CONFIG_USB_F_AIBRIDGE)\t+= usb_f_aibridge.o",
         mode="after", apply=do_apply,
     )
-    hooks["time_makefile"] = insert_once(
+    hooks["time_makefile"] = insert_line_once(
         kdir / "kernel/time/Makefile",
         "obj-y +=",
         "obj-$(CONFIG_USB_F_AIBRIDGE) += aibridge_time.o aibridge_telem.o aibridge_frame.o",
@@ -118,63 +149,83 @@ def main() -> int:
     if drm_path.is_file() and ver >= (5, 4, 0):
         hooks["display_tracker"] = {
             "backend": "drm_atomic_helper (Universal GKI: Snapdragon/Dimensity/Tensor/Exynos)",
-            "include": insert_once(drm_path, "#include <drm/drm_atomic_helper.h>", "#include <linux/aibridge_frame.h>", "after", do_apply),
+            "include": insert_line_once(drm_path, "#include <drm/drm_atomic_helper.h>", "#include <linux/aibridge_frame.h>", "after", do_apply),
             "hook": insert_once(drm_path, "drm_atomic_helper_commit_hw_done(struct drm_atomic_state *old_state)\n{", "\taibridge_mdss_on_commit();", "after", do_apply),
         }
     elif mdss_path.is_file():
         hooks["display_tracker"] = {
             "backend": "mdss_mdp_overlay (Legacy Qualcomm 4.4/4.9)",
-            "include": insert_once(mdss_path, "#include \"mdss_mdp.h\"", "#include <linux/aibridge_frame.h>", "after", do_apply),
-            "hook": insert_once(mdss_path, "mdss_mdp_display_commit(", "/* aibridge_mdss_on_commit() hook site detected */", "before", False),
+            "include": insert_line_once(mdss_path, "#include \"mdss_mdp.h\"", "#include <linux/aibridge_frame.h>", "after", do_apply),
+            "hook": "manual_hook_required",
+            "note": "Call aibridge_mdss_on_commit() at the end of mdss_mdp_display_commit() (see kernel_patches/sagit_ai_kernel_final.patch).",
         }
     else:
         hooks["display_tracker"] = {"backend": "none_detected", "status": "optional_skipped"}
 
-    # 4. Universal CoW Write-Protect Snapshot hook in mm/memory.c (Linux 4.4 -> 6.6+)
+    # 4. Optional deep-kernel hooks (require exact per-kernel-version review; reported honestly instead of silently stubbed)
+    manual_hooks: list[str] = []
     mem_c = kdir / "mm/memory.c"
-    wp_status = "missing"
-    if mem_c.is_file():
-        mtxt = mem_c.read_text(errors="ignore")
-        if "aibridge_snap_on_wp" in mtxt:
-            wp_status = "already_patched"
-        elif "static vm_fault_t do_wp_page(" in mtxt or "static int do_wp_page(" in mtxt:
-            wp_status = "ready_for_do_wp_page"
-            if do_apply:
-                mtxt = re.sub(
-                    r"(old_page\s*=\s*vm_normal_page\([^;]+;\s*\n\s*if\s*\(!old_page\)\s*\{)",
-                    r"/* AIBridge CoW WP hook */\n\t\1",
-                    mtxt, count=1,
-                )
-                wp_status = "detected_do_wp_page_ready"
-    hooks["mm_cow_snapshot"] = wp_status
+    if not mem_c.is_file():
+        hooks["mm_cow_snapshot"] = "missing"
+    elif "aibridge_snap_on_wp" in mem_c.read_text(errors="ignore"):
+        hooks["mm_cow_snapshot"] = "already_patched"
+    else:
+        hooks["mm_cow_snapshot"] = "manual_hook_required"
+        manual_hooks.append("mm/memory.c: call aibridge_snap_on_wp(mm, vma, address, old_page) inside do_wp_page() before CoW mutation.")
 
-    # 5. Binder & Fatal Crash Telemetry Radar detection
     binder_c = kdir / "drivers/android/binder.c"
-    hooks["binder_radar"] = "already_patched" if (binder_c.is_file() and "aibridge_telem_record_binder" in binder_c.read_text(errors="ignore")) else ("ready" if binder_c.is_file() else "missing")
+    if not binder_c.is_file():
+        hooks["binder_radar"] = "missing"
+    elif "aibridge_telem_record_binder" in binder_c.read_text(errors="ignore"):
+        hooks["binder_radar"] = "already_patched"
+    else:
+        hooks["binder_radar"] = "manual_hook_required"
+        manual_hooks.append("drivers/android/binder.c: call aibridge_telem_record_binder() inside binder_transaction().")
+
     sig_c = kdir / "kernel/signal.c"
-    hooks["crash_radar"] = "already_patched" if (sig_c.is_file() and "aibridge_telem_record_crash" in sig_c.read_text(errors="ignore")) else ("ready" if sig_c.is_file() else "missing")
+    if not sig_c.is_file():
+        hooks["crash_radar"] = "missing"
+    elif "aibridge_telem_record_crash" in sig_c.read_text(errors="ignore"):
+        hooks["crash_radar"] = "already_patched"
+    else:
+        hooks["crash_radar"] = "manual_hook_required"
+        manual_hooks.append("kernel/signal.c: call aibridge_telem_record_crash() on fatal signals.")
+
+    hooks["time_dilation"] = "manual_hook_required"
+    manual_hooks.append("kernel/time & vdso: wire aibridge_time hooks (see kernel_patches/sagit_ai_kernel_final.patch) to enable time freeze/scale.")
+
+    good_copy = {"copied", "ready"}
+    good_hook = {"patched", "ready", "already_patched"}
+    required_ok = (
+        all(item["status"] in good_copy for item in copied)
+        and hooks["usb_kconfig"] in good_hook
+        and hooks["usb_makefile"] in good_hook
+        and hooks["time_makefile"] in good_hook
+    )
 
     report = {
-        "ok": True,
+        "ok": required_ok,
         "kernel_dir": str(kdir),
         "kernel_version": f"{ver[0]}.{ver[1]}.{ver[2]}",
         "gki_era": ver >= (5, 10, 0),
         "mode": "applied" if do_apply else "dry_run",
         "modules": copied,
         "hooks": hooks,
+        "manual_hooks_required": manual_hooks,
         "next_steps": [
-            "Enable CONFIG_USB_CONFIGFS_F_AIBRIDGE=y in your device defconfig",
-            "Optional: append isolcpus=<last_cpu> to boot cmdline for jitter-free prime-core isolation",
-            "Build Image.gz / Image.gz-dtb and test safely via fastboot boot first",
+            "Enable CONFIG_USB_CONFIGFS_F_AIBRIDGE=y in your device defconfig (Note: custom kernel builds are not GKI KMI-compliant).",
+            "Optional: apply the listed manual_hooks_required using kernel_patches/sagit_ai_kernel_final.patch as a reference.",
+            "Optional: set CONFIG_AIBRIDGE_SELINUX_BYPASS=y only if you also define `aib_selinux_bypass_task` in security/selinux.",
+            "Build Image.gz / Image.gz-dtb and test safely via `fastboot boot` first.",
         ],
     }
     if args.json:
         print(json.dumps(report, indent=2))
     else:
         print(f"AIBridge Universal Kernel Patcher | Target: {kdir} (Linux {report['kernel_version']}, GKI={report['gki_era']})")
-        print("Mode:", report["mode"])
+        print("Mode:", report["mode"], "| OK:", required_ok)
         print("Hooks:", json.dumps(hooks, indent=2))
-    return 0
+    return 0 if required_ok else 1
 
 
 if __name__ == "__main__":

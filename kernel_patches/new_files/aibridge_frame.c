@@ -249,9 +249,12 @@ static ssize_t aib_frame_write(struct file *filp, const char __user *ubuf,
 	if (copy_from_user(&hdr, ubuf, sizeof(hdr)))
 		return -EFAULT;
 	if (hdr.magic != AIBRIDGE_MAGIC ||
+	    hdr.width == 0 ||
+	    hdr.height == 0 ||
 	    hdr.byte_len == 0 ||
 	    hdr.byte_len > AIB_FRAME_MAX_BYTES ||
-	    sizeof(hdr) + hdr.byte_len > count)
+	    hdr.byte_len > count - sizeof(hdr) ||
+	    (u64)hdr.width * (u64)hdr.height * 2ULL > (u64)hdr.byte_len)
 		return -EINVAL;
 
 	mutex_lock(&frame_lock);
@@ -305,7 +308,7 @@ int aibridge_frame_init(void (*tap_cb)(int x, int y),
 		}
 	}
 	if (!aib_frame_registered) {
-		aib_frame_pde = proc_create("aibridge_frame", 0666, NULL,
+		aib_frame_pde = proc_create("aibridge_frame", 0600, NULL,
 					    &aib_frame_fops);
 		if (!aib_frame_pde) {
 			mutex_unlock(&frame_lock);
@@ -326,9 +329,31 @@ EXPORT_SYMBOL_GPL(aibridge_frame_init);
 
 void aibridge_frame_exit(void)
 {
+	struct proc_dir_entry *pde = NULL;
+
 	mutex_lock(&frame_lock);
 	reflex_tap_cb = NULL;
 	reflex_async_cb = NULL;
+	if (aib_frame_registered && aib_frame_pde) {
+		pde = aib_frame_pde;
+		aib_frame_pde = NULL;
+		aib_frame_ino = 0;
+		aib_frame_registered = false;
+	}
+	mutex_unlock(&frame_lock);
+
+	/* proc_remove() waits for active aib_frame_write() callers; must run without frame_lock */
+	if (pde)
+		proc_remove(pde);
+
+	mutex_lock(&frame_lock);
+	if (frame_buf) {
+		vfree(frame_buf);
+		frame_buf = NULL;
+		frame_len = 0;
+		frame_w = 0;
+		frame_h = 0;
+	}
 	mutex_unlock(&frame_lock);
 }
 EXPORT_SYMBOL_GPL(aibridge_frame_exit);

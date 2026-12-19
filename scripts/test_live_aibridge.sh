@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel"
-ADB="/home/lbd/Android/Sdk/platform-tools/adb"
-FASTBOOT="/home/lbd/Android/Sdk/platform-tools/fastboot"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ADB="${ADB:-$(command -v adb || echo "$HOME/Android/Sdk/platform-tools/adb")}"
+FASTBOOT="${FASTBOOT:-$(command -v fastboot || echo "$HOME/Android/Sdk/platform-tools/fastboot")}"
 BOOT_IMG="$ROOT/out/boot_ai.img"
 CLIENT="$ROOT/host/aibridge_client.py"
 

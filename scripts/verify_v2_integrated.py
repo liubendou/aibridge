@@ -12,6 +12,7 @@ Verifies LIVE on real hardware:
 """
 import hashlib
 import os
+import shutil
 import re
 import struct
 import subprocess
@@ -20,15 +21,16 @@ import tempfile
 import threading
 import time
 
-sys.path.insert(0, "/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel/host")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "host"))
 from aibridge_client import (
     AIBridgeClient,
     AIB_TELEM_MASK_BINDER,
     AIB_TELEM_MASK_CRASH,
 )
 
-ADB = "/home/lbd/Android/Sdk/platform-tools/adb"
-PROBE_LOCAL = "/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel/out/target_probe"
+ADB = os.environ.get("ADB") or shutil.which("adb") or os.path.expanduser("~/Android/Sdk/platform-tools/adb")
+PROBE_LOCAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out/target_probe")
 PROBE_REMOTE = "/data/local/tmp/target_probe_v2"
 
 

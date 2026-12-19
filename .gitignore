@@ -12,7 +12,7 @@ __pycache__/
 dist/
 build/
 .venv/
+.pytest_cache/
 *.ppm
-assets/promo/*.mp4
-assets/promo/*.wav
-assets/promo/*.mp3
+assets/promo/
+launch_kit/

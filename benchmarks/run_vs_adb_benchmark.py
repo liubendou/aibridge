@@ -12,15 +12,14 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "host"))
-from aibridge_client import AIBridgeClient
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from aibridge import AIBridgeClient
+from aibridge._common import adb_base
 
 
 def _adb_cmd(serial: str, *args: str) -> list[str]:
-    base = ["adb"]
-    if serial:
-        base += ["-s", serial]
-    return base + list(args)
+    return adb_base(serial) + list(args)
 
 
 def detect_device_label(serial: str) -> str:
@@ -51,8 +50,8 @@ def bench_adb(serial: str) -> dict:
     return {"rtt_ms": round(adb_rtt_ms, 2), "tap_ms": round(adb_tap_ms, 2), "frame_ms": round(adb_frame_ms, 2)}
 
 
-def bench_aibridge(backend: str, serial: str) -> tuple[str, dict]:
-    cli = AIBridgeClient(backend=backend, serial=serial)
+def bench_aibridge(backend: str, serial: str, wireless: str = "") -> tuple[str, dict]:
+    cli = AIBridgeClient(backend=backend, serial=serial, wireless=wireless)
     try:
         active_backend = cli.backend
         for _ in range(10):
@@ -76,6 +75,7 @@ def bench_aibridge(backend: str, serial: str) -> tuple[str, dict]:
             "rtt_ms": round(rtt_ms, 3),
             "tap_ms": round(tap_ms, 3),
             "frame_ms": round(meta["grab_ms"], 3),
+            "frame_resolution": f"{meta['width']}x{meta['height']} RGB565",
             "idle_frame_ms": round(idle_meta["grab_ms"], 3),
         }
     finally:
@@ -84,16 +84,17 @@ def bench_aibridge(backend: str, serial: str) -> tuple[str, dict]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Benchmark Standard ADB vs AIBridge (Universal Multi-Device)")
-    ap.add_argument("--backend", choices=["auto", "kernel", "universal"], default="auto", help="AIBridge transport backend")
+    ap.add_argument("--backend", choices=["auto", "kernel", "root", "lite", "virtual", "universal"], default="auto", help="AIBridge transport backend")
     ap.add_argument("--serial", default="", help="Optional ADB device serial for multi-device setups")
+    ap.add_argument("--wireless", default="", help="Optional Android 11-16 Wireless Debugging host:port")
     ap.add_argument("--json", action="store_true", help="Emit machine-readable JSON output")
     ap.add_argument("-y", "--yes", "--non-interactive", action="store_true", help="Run non-interactively")
     ap.add_argument("--skip-adb", action="store_true", help="Benchmark only AIBridge")
     args = ap.parse_args()
 
     with contextlib.redirect_stdout(sys.stderr if args.json else sys.stdout):
-        active_backend, aib = bench_aibridge(args.backend, args.serial)
-        adb = None if args.skip_adb else bench_adb(args.serial)
+        active_backend, aib = bench_aibridge(args.backend, args.serial, args.wireless)
+        adb = None if args.skip_adb else bench_adb(args.serial or args.wireless)
     out = {
         "device": detect_device_label(args.serial),
         "backend": active_backend,

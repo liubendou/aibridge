@@ -9,13 +9,15 @@ verify_v3_fbe_frame_reflex.py - Live hardware verification for v3 pillars:
 """
 import hashlib
 import os
+import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import time
 
-sys.path.insert(0, "/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel/host")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "host"))
 from aibridge_client import (
     AIBridgeClient,
     AIB_REFLEX_MODE_OFF,
@@ -23,9 +25,9 @@ from aibridge_client import (
     AIB_REFLEX_MODE_ANY_CHANGE,
 )
 
-ADB = "/home/lbd/Android/Sdk/platform-tools/adb"
-FEEDER_JAR = "/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel/out/aib_feeder.jar"
-FRAME_PREVIEW = "/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel/out/live_frame_preview.ppm"
+ADB = os.environ.get("ADB") or shutil.which("adb") or os.path.expanduser("~/Android/Sdk/platform-tools/adb")
+FEEDER_JAR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out/aib_feeder.jar")
+FRAME_PREVIEW = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out/live_frame_preview.ppm")
 
 
 def save_rgb565_ppm(path: str, w: int, h: int, raw: bytes):

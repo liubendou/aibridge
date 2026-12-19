@@ -53,7 +53,7 @@ extern int aibridge_snap_create(pid_t tgid, u32 snap_id, u32 flags,
 extern int aibridge_snap_restore(pid_t tgid, u32 snap_id, u32 flags,
 				 struct aib_snap_reply *reply);
 extern int aibridge_snap_drop(u32 snap_id);
-#ifdef CONFIG_SECURITY_SELINUX
+#if defined(CONFIG_SECURITY_SELINUX) && defined(CONFIG_AIBRIDGE_SELINUX_BYPASS)
 extern struct task_struct *aib_selinux_bypass_task;
 #define aib_set_fs_bypass(t) WRITE_ONCE(aib_selinux_bypass_task, (t))
 #else
@@ -1207,8 +1207,9 @@ static void aib_cpu7_worker(struct work_struct *w)
 				off += chunk;
 			}
 			aib->bulk_mode = BULK_MODE_IDLE;
-			aibridge_frame_unlock_usb();
 		}
+		if (has_frame)
+			aibridge_frame_unlock_usb();
 		break;
 	}
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORIG_BOOT="$ROOT/device_dump/boot_orig.img"
 ORIG_SHA256="4f21ac8e5f1e9b75a33d8d3d4c36d1ce61533788f2a2134aacb64cc23df6bbc8"
 DEFAULT_IMG="$ROOT/out/boot_ai_final.img"

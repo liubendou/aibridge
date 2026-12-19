@@ -2,7 +2,7 @@
 import os
 import sys
 
-ROOT = "/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "host"))
 from aibridge_client import AIBridgeClient
 

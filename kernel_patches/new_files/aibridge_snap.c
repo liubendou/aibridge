@@ -162,7 +162,13 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 	u32 tracked = 0;
 
 	aib_mmap_read_lock(mm);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+	{
+		VMA_ITERATOR(vmi, mm, 0);
+		for_each_vma(vmi, vma) {
+#else
 	for (vma = mm->mmap; vma; vma = vma->vm_next) {
+#endif
 		unsigned long addr;
 
 		if (vma->vm_flags & (VM_IO | VM_PFNMAP | VM_SHARED))
@@ -217,6 +223,10 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 			}
 
 			ptep = pte_offset_map_lock(mm, pmd, addr, &ptl);
+			if (!ptep) {
+				addr = next_pmd;
+				continue;
+			}
 			for (; addr < next_pmd; addr += PAGE_SIZE, ptep++) {
 				pte_t pte = *ptep;
 				unsigned long pfn;
@@ -241,6 +251,9 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 			pte_unmap_unlock(ptep - 1, ptl);
 		}
 	}
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+	}
+#endif
 	flush_tlb_mm(mm);
 	aib_mmap_read_unlock(mm);
 	return tracked;
@@ -249,15 +262,18 @@ static u32 wrprotect_mm_private_vmas(struct mm_struct *mm,
 static void snap_free_slot_locked(struct aib_snap_slot *s)
 {
 	u32 i;
+	unsigned long flags;
 	struct mm_struct *old_mm;
 
 	if (!s->in_use)
 		return;
 
+	/* Synchronize with concurrent aibridge_snap_on_wp() before freeing s->nodes/pages */
+	raw_spin_lock_irqsave(&s->wp_lock, flags);
 	old_mm = s->mm;
 	WRITE_ONCE(s->mm, NULL);
 	s->in_use = false;
-	smp_mb();
+	raw_spin_unlock_irqrestore(&s->wp_lock, flags);
 	if (old_mm) {
 		atomic_dec(&g_active_wp_slots);
 		mmdrop(old_mm);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ADB="${ADB:-/home/lbd/Android/Sdk/platform-tools/adb}"
+ADB="${ADB:-$(command -v adb || echo "$HOME/Android/Sdk/platform-tools/adb")}"
 
 echo "=== [1] Checking ADB device connection ==="
 "$ADB" devices -l
@@ -49,7 +49,7 @@ zcat /proc/config.gz 2>/dev/null | grep -E \"CONFIG_MODULES=|CONFIG_USB_CONFIGFS
 
 echo ""
 echo "=== [4] Pulling /proc/config.gz & current boot partition info ==="
-DUMP_DIR="/home/lbd/.gemini/antigravity/scratch/sagit-ai-kernel/device_dump"
+DUMP_DIR="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/device_dump"
 mkdir -p "$DUMP_DIR"
 "$ADB" shell 'su -c "ls -la /dev/block/bootdevice/by-name/boot* /dev/block/by-name/boot* 2>/dev/null; getprop ro.boot.slot_suffix"' || true
 "$ADB" shell 'su -c "cat /proc/config.gz"' > "$DUMP_DIR/config.gz" 2>/dev/null && \
@@ -60,9 +60,9 @@ mkdir -p "$DUMP_DIR"
 echo ""
 echo "=== [5] Baseline ADB Latency Benchmark (before our kernel) ==="
 python3 - <<'PY'
-import subprocess, time
+import os, shutil, subprocess, time
 
-adb = "/home/lbd/Android/Sdk/platform-tools/adb"
+adb = os.environ.get("ADB") or shutil.which("adb") or os.path.expanduser("~/Android/Sdk/platform-tools/adb")
 
 def bench(label, cmd, n=5):
     times = []
