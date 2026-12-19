@@ -1,4 +1,3 @@
-import android.content.AttributionSource;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.PixelFormat;
@@ -7,6 +6,10 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
+import android.net.Credentials;
+import android.net.LocalServerSocket;
+import android.net.LocalSocket;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
@@ -29,6 +32,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.lang.reflect.Constructor;
@@ -39,6 +43,7 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -67,6 +72,7 @@ public class AibUniversalAgent {
     private static final int OP_PING             = 0x0001;
     private static final int OP_PONG             = 0x0002;
     private static final int OP_SYS_INFO         = 0x0003;
+    private static final int OP_AUTH             = 0x0004;
     private static final int OP_ASYNC_EVENT      = 0x00F0;
     private static final int OP_ERR              = 0x00FF;
     private static final int OP_INPUT_TOUCH      = 0x0101;
@@ -95,6 +101,14 @@ public class AibUniversalAgent {
     private static volatile int realScreenH = 1920;
     private static volatile int frameW = 270;
     private static volatile int frameH = 480;
+
+    // Strong reference preventing GC from finalizing/releasing the VirtualDisplay
+    @SuppressWarnings("unused")
+    private static volatile Object heldVirtualDisplay = null;
+    private static volatile String frameCaptureError = "";
+    private static volatile boolean loggedFrameError = false;
+    private static volatile boolean inputBlockedByOem = false;
+    private static volatile byte[] requiredAuthToken = null;
 
     // Shared latest RGB565 frame buffer
     private static final Object frameLock = new Object();
@@ -129,25 +143,34 @@ public class AibUniversalAgent {
         MemChunk(long addr, byte[] data) { this.addr = addr; this.data = data; }
     }
 
+    // Separate API 31+ subclass so Android 8-11 (API 26-30) never resolves AttributionSource
     static class ShellContext extends ContextWrapper {
-        private final AttributionSource attrSource;
         ShellContext(Context base) {
             super(base);
-            String pkg = (Process.myUid() == 0) ? "android" : "com.android.shell";
-            this.attrSource = new AttributionSource.Builder(Process.myUid())
-                    .setPackageName(pkg)
-                    .build();
         }
         @Override public String getPackageName() { return (Process.myUid() == 0) ? "android" : "com.android.shell"; }
         @Override public String getOpPackageName() { return getPackageName(); }
-        @Override public AttributionSource getAttributionSource() { return attrSource; }
         @Override public Context getApplicationContext() { return this; }
+    }
+
+    static class ShellContextApi31 extends ShellContext {
+        private final android.content.AttributionSource attrSource;
+        ShellContextApi31(Context base) {
+            super(base);
+            this.attrSource = new android.content.AttributionSource.Builder(Process.myUid())
+                    .setPackageName(getPackageName())
+                    .build();
+        }
+        @Override public android.content.AttributionSource getAttributionSource() { return attrSource; }
     }
 
     private static Context createAgentContext() throws Exception {
         Class<?> atCls = Class.forName("android.app.ActivityThread");
         Object at = atCls.getMethod("systemMain").invoke(null);
         Context base = (Context) atCls.getMethod("getSystemContext").invoke(at);
+        if (Build.VERSION.SDK_INT >= 31) {
+            return new ShellContextApi31(base);
+        }
         return new ShellContext(base);
     }
 
@@ -166,8 +189,17 @@ public class AibUniversalAgent {
         }
     }
 
-    private static void injectTouch(int action, float x, float y) {
-        if (inputMgrObj == null || injectInputMethod == null) return;
+    private static int classifyInvokeError(Throwable t) {
+        Throwable cur = t;
+        while (cur != null) {
+            if (cur instanceof SecurityException) return -13; // -EACCES
+            cur = cur.getCause();
+        }
+        return -1; // -EPERM
+    }
+
+    private static int injectTouch(int action, float x, float y) {
+        if (inputMgrObj == null || injectInputMethod == null) return -13;
         long now = SystemClock.uptimeMillis();
         int motionAction;
         if (action == 1) {
@@ -183,8 +215,16 @@ public class AibUniversalAgent {
         MotionEvent ev = MotionEvent.obtain(touchDownTime, now, motionAction, x, y, 0);
         ev.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         try {
-            injectInputMethod.invoke(inputMgrObj, ev, 0);
-        } catch (Throwable ignored) {
+            Object ok = injectInputMethod.invoke(inputMgrObj, ev, 0);
+            if (ok instanceof Boolean && !((Boolean) ok)) {
+                inputBlockedByOem = true;
+                return -13;
+            }
+            return 0;
+        } catch (Throwable t) {
+            int rc = classifyInvokeError(t);
+            if (rc == -13) inputBlockedByOem = true;
+            return rc;
         } finally {
             ev.recycle();
         }
@@ -214,14 +254,18 @@ public class AibUniversalAgent {
         }
     }
 
-    private static void injectKey(int keyCode, int value) {
-        if (inputMgrObj == null || injectInputMethod == null) return;
+    private static int injectKey(int keyCode, int value) {
+        if (inputMgrObj == null || injectInputMethod == null) return -13;
         long now = SystemClock.uptimeMillis();
         int act = (value != 0) ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP;
         KeyEvent ev = new KeyEvent(now, now, act, keyCode, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD);
         try {
-            injectInputMethod.invoke(inputMgrObj, ev, 0);
-        } catch (Throwable ignored) {}
+            Object ok = injectInputMethod.invoke(inputMgrObj, ev, 0);
+            if (ok instanceof Boolean && !((Boolean) ok)) return -13;
+            return 0;
+        } catch (Throwable t) {
+            return classifyInvokeError(t);
+        }
     }
 
     private static void runGestureAsync(final int mode, final int durMs, final int ivUs, final int holdMs,
@@ -322,11 +366,32 @@ public class AibUniversalAgent {
         return true;
     }
 
-    private static void evalReflexLocked() {
-        if (!rArmed || reflexMode == 0) return;
+    static class ReflexAction {
+        final int tapX, tapY;
+        final boolean asyncPush;
+        final long seq;
+        final int mad, r, g, b;
+        ReflexAction(int tapX, int tapY, boolean asyncPush, long seq, int mad, int r, int g, int b) {
+            this.tapX = tapX; this.tapY = tapY; this.asyncPush = asyncPush;
+            this.seq = seq; this.mad = mad; this.r = r; this.g = g; this.b = b;
+        }
+        void dispatch() {
+            if (tapX >= 0 && tapY >= 0) {
+                injectTouch(1, tapX, tapY);
+                injectTouch(0, tapX, tapY);
+            }
+            if (asyncPush) {
+                pushAsyncEvent(ASYNC_REFLEX_HIT, 0, seq, mad,
+                        "rgb=(" + r + "," + g + "," + b + ") tap=(" + tapX + "," + tapY + ")");
+            }
+        }
+    }
+
+    private static ReflexAction evalReflexLocked() {
+        if (!rArmed || reflexMode == 0) return null;
         byte[] grid = new byte[32];
         int[] rgb = new int[3];
-        if (!computeRoiGridLocked(rX, rY, rW, rH, grid, rgb)) return;
+        if (!computeRoiGridLocked(rX, rY, rW, rH, grid, rgb)) return null;
         rScanned++;
         rLastR = rgb[0]; rLastG = rgb[1]; rLastB = rgb[2];
         boolean hit = false;
@@ -349,15 +414,9 @@ public class AibUniversalAgent {
             rTriggered = true;
             rTriggerTsNs = System.nanoTime();
             if ((rFlags & 1) != 0) rArmed = false;
-            if (rTapX >= 0 && rTapY >= 0) {
-                injectTouch(1, rTapX, rTapY);
-                injectTouch(0, rTapX, rTapY);
-            }
-            if ((rFlags & 2) != 0) {
-                pushAsyncEvent(ASYNC_REFLEX_HIT, 0, frameSeq, rLastMad,
-                        "rgb=(" + rLastR + "," + rLastG + "," + rLastB + ") tap=(" + rTapX + "," + rTapY + ")");
-            }
+            return new ReflexAction(rTapX, rTapY, (rFlags & 2) != 0, frameSeq, rLastMad, rLastR, rLastG, rLastB);
         }
+        return null;
     }
 
     private static void sendFrame(OutputStream out, int opcode, int seq, byte[] payload) throws IOException {
@@ -405,12 +464,20 @@ public class AibUniversalAgent {
         return new String(arr, off, end - off, StandardCharsets.UTF_8);
     }
 
-    private static void handleClient(Socket sock) {
+    /** Strip ARM64 TBI top-byte tag so RandomAccessFile.seek() accepts Android 11+ Scudo/MTE pointers. */
+    private static long untagAddr(long addr) {
+        return addr & 0x00FFFFFFFFFFFFFFL;
+    }
+
+    private static void handleStreams(InputStream rawIn, OutputStream rawOut, boolean preAuthenticated, java.io.Closeable closable) {
+        OutputStream out = null;
         try {
-            sock.setTcpNoDelay(true);
-            DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream(), 65536));
-            OutputStream out = new BufferedOutputStream(sock.getOutputStream(), 65536);
-            activeOut = out;
+            DataInputStream in = new DataInputStream(new BufferedInputStream(rawIn, 65536));
+            out = new BufferedOutputStream(rawOut, 65536);
+            boolean authed = preAuthenticated || (requiredAuthToken == null);
+            synchronized (pushLock) {
+                if (authed) activeOut = out;
+            }
             byte[] hdrBytes = new byte[HDR_SIZE];
 
             while (true) {
@@ -425,9 +492,23 @@ public class AibUniversalAgent {
                 if (magic != AIBRIDGE_MAGIC || plen < 0 || plen > 64 * 1024 * 1024) break;
                 byte[] body = new byte[plen];
                 if (plen > 0) in.readFully(body);
+                if (!authed) {
+                    if (op == OP_AUTH && requiredAuthToken != null && MessageDigest.isEqual(body, requiredAuthToken)) {
+                        authed = true;
+                        synchronized (pushLock) { activeOut = out; }
+                        sendFrame(out, OP_PONG, seq, null);
+                        continue;
+                    }
+                    sendErr(out, seq, op, -13);
+                    break;
+                }
                 ByteBuffer bb = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN);
 
                 switch (op) {
+                    case OP_AUTH:
+                        sendFrame(out, OP_PONG, seq, null);
+                        break;
+
                     case OP_PING:
                         sendFrame(out, OP_PONG, seq, body);
                         break;
@@ -435,10 +516,11 @@ public class AibUniversalAgent {
                     case OP_SYS_INFO: {
                         int cpus = Runtime.getRuntime().availableProcessors();
                         int feat = (Process.myUid() == 0) ? 0x2FF : 0x20F; /* bit9=UniversalAgent */
+                        if (heldVirtualDisplay != null) feat |= 0x400; /* bit10=VirtualDisplay frame capture active */
                         ByteBuffer rep = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
                         rep.putInt(Math.max(0, cpus - 1));
                         rep.putInt(cpus);
-                        rep.putInt(realScreenW);
+                        rep.putInt(0); /* time_active_slots (N/A in userspace agent) */
                         rep.putInt(feat);
                         rep.putLong(SystemClock.elapsedRealtimeNanos());
                         sendFrame(out, OP_SYS_INFO, seq, rep.array());
@@ -457,25 +539,31 @@ public class AibUniversalAgent {
                     }
 
                     case OP_INPUT_TOUCH: {
+                        if (plen < 12) { sendErr(out, seq, op, -22); break; }
                         bb.get(); // slot
                         int act = bb.get() & 0xFF;
                         bb.getShort(); // pressure
                         int x = bb.getInt();
                         int y = bb.getInt();
-                        injectTouch(act, x, y);
-                        sendFrame(out, OP_PONG, seq, null);
+                        int rc = injectTouch(act, x, y);
+                        if (rc != 0) sendErr(out, seq, op, rc);
+                        else sendFrame(out, OP_PONG, seq, null);
                         break;
                     }
 
                     case OP_INPUT_KEY: {
+                        if (plen < 4) { sendErr(out, seq, op, -22); break; }
                         int code = bb.getShort() & 0xFFFF;
                         int val = bb.getShort() & 0xFFFF;
-                        injectKey(code, val);
-                        sendFrame(out, OP_PONG, seq, null);
+                        int rc = injectKey(code, val);
+                        if (rc != 0) sendErr(out, seq, op, rc);
+                        else sendFrame(out, OP_PONG, seq, null);
                         break;
                     }
 
                     case OP_INPUT_GESTURE: {
+                        if (plen < 40) { sendErr(out, seq, op, -22); break; }
+                        if (inputMgrObj == null || injectInputMethod == null || inputBlockedByOem) { sendErr(out, seq, op, -13); break; }
                         int mode = bb.get() & 0xFF;
                         bb.get();
                         int dur = bb.getShort() & 0xFFFF;
@@ -491,6 +579,10 @@ public class AibUniversalAgent {
                     }
 
                     case OP_FRAME_GRAB: {
+                        if (heldVirtualDisplay == null && latestRgb565 == null) {
+                            sendErr(out, seq, op, -38); /* -ENOSYS: ROM restricted VirtualDisplay; use screencap */
+                            break;
+                        }
                         long lastSeq = (plen >= 8) ? bb.getLong() : 0;
                         byte[] pix = null;
                         int fw, fh;
@@ -524,6 +616,8 @@ public class AibUniversalAgent {
                     }
 
                     case OP_REFLEX_ARM: {
+                        if (plen < 28) { sendErr(out, seq, op, -22); break; }
+                        ReflexAction hitAction = null;
                         synchronized (frameLock) {
                             reflexMode = bb.getInt();
                             rX = bb.getShort() & 0xFFFF; rY = bb.getShort() & 0xFFFF;
@@ -534,8 +628,9 @@ public class AibUniversalAgent {
                             if (bb.remaining() >= 32) bb.get(rGridTmpl);
                             rTriggered = false; rScanned = 0; rHaveBase = false; rLastMad = 0;
                             rArmed = (reflexMode != 0);
-                            if (rArmed) evalReflexLocked();
+                            if (rArmed) hitAction = evalReflexLocked();
                         }
+                        if (hitAction != null) hitAction.dispatch();
                         sendFrame(out, OP_PONG, seq, null);
                         break;
                     }
@@ -564,6 +659,7 @@ public class AibUniversalAgent {
                     }
 
                     case OP_FS_TCP_PUSH: {
+                        if (plen < 260) { sendErr(out, seq, op, -22); break; }
                         long t0 = System.nanoTime();
                         int mode = bb.getInt();
                         String path = readCStr(body, 4, 256);
@@ -584,23 +680,34 @@ public class AibUniversalAgent {
                         String path = readCStr(body, 0, 256);
                         File f = new File(path);
                         if (!f.exists()) { sendErr(out, seq, op, -2); break; }
-                        byte[] data = new byte[(int) Math.min(f.length(), 32 * 1024 * 1024)];
-                        try (FileInputStream fis = new FileInputStream(f)) {
-                            int off = 0, n;
-                            while (off < data.length && (n = fis.read(data, off, data.length - off)) > 0) off += n;
+                        long flen = f.length();
+                        if (flen > 32L * 1024 * 1024) { sendErr(out, seq, op, -27); break; } // -EFBIG
+                        byte[] data;
+                        if (flen == 0) {
+                            data = readSmallFile(path);
+                        } else {
+                            data = new byte[(int) flen];
+                            try (FileInputStream fis = new FileInputStream(f)) {
+                                int off = 0, n;
+                                while (off < data.length && (n = fis.read(data, off, data.length - off)) > 0) off += n;
+                                if (off < data.length) data = java.util.Arrays.copyOf(data, off);
+                            }
                         }
                         sendFrame(out, OP_FS_TCP_PULL, seq, data);
                         break;
                     }
 
                     case OP_MEM_READ: {
+                        if (plen < 16) { sendErr(out, seq, op, -22); break; }
                         int pid = bb.getInt(), len = bb.getInt();
-                        long addr = bb.getLong();
+                        long addr = untagAddr(bb.getLong());
+                        if (len < 0) { sendErr(out, seq, op, -22); break; }
                         byte[] buf = new byte[Math.min(len, 4096)];
                         try (RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "r")) {
                             raf.seek(addr);
-                            int n = raf.read(buf);
-                            sendFrame(out, OP_MEM_READ, seq, (n > 0 && n < buf.length) ? java.util.Arrays.copyOf(buf, n) : buf);
+                            int n = (buf.length > 0) ? raf.read(buf) : 0;
+                            byte[] outBytes = (n <= 0) ? new byte[0] : (n < buf.length ? java.util.Arrays.copyOf(buf, n) : buf);
+                            sendFrame(out, OP_MEM_READ, seq, outBytes);
                         } catch (Throwable e) {
                             sendErr(out, seq, op, -13);
                         }
@@ -609,9 +716,11 @@ public class AibUniversalAgent {
 
                     case OP_MEM_WRITE:
                     case OP_MEM_PATCH_EXEC: {
+                        if (plen < 24) { sendErr(out, seq, op, -22); break; }
                         int pid = bb.getInt(), len = bb.getInt();
-                        long addr = bb.getLong();
+                        long addr = untagAddr(bb.getLong());
                         bb.getInt(); bb.getInt();
+                        if (len < 0 || 24 + len > body.length) { sendErr(out, seq, op, -22); break; }
                         try (RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "rw")) {
                             raf.seek(addr);
                             raf.write(body, 24, len);
@@ -625,6 +734,7 @@ public class AibUniversalAgent {
                     }
 
                     case OP_SNAP_CREATE: {
+                        if (plen < 8) { sendErr(out, seq, op, -22); break; }
                         long t0 = System.nanoTime();
                         int pid = bb.getInt(), sid = bb.getInt();
                         try {
@@ -637,8 +747,8 @@ public class AibUniversalAgent {
                                     if (!ln.contains("rw-p") || ln.contains("/dev/")) continue;
                                     String[] parts = ln.split("\\s+");
                                     String[] rng = parts[0].split("-");
-                                    long s = Long.parseUnsignedLong(rng[0], 16);
-                                    long e = Long.parseUnsignedLong(rng[1], 16);
+                                    long s = untagAddr(Long.parseUnsignedLong(rng[0], 16));
+                                    long e = untagAddr(Long.parseUnsignedLong(rng[1], 16));
                                     long sz = e - s;
                                     if (sz <= 0 || sz > 4 * 1024 * 1024) continue;
                                     byte[] d = new byte[(int) sz];
@@ -651,7 +761,7 @@ public class AibUniversalAgent {
                                     if (pages >= 4096) break;
                                 }
                             }
-                            snapSlots.put(sid, chunks);
+                            synchronized (snapSlots) { snapSlots.put(sid, chunks); }
                             ByteBuffer rep = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
                             rep.putInt(sid).putInt(pages).putInt(1).putInt(pages).putLong(System.nanoTime() - t0);
                             sendFrame(out, OP_SNAP_CREATE, seq, rep.array());
@@ -662,9 +772,11 @@ public class AibUniversalAgent {
                     }
 
                     case OP_SNAP_RESTORE: {
+                        if (plen < 8) { sendErr(out, seq, op, -22); break; }
                         long t0 = System.nanoTime();
                         int pid = bb.getInt(), sid = bb.getInt();
-                        List<MemChunk> chunks = snapSlots.get(sid);
+                        List<MemChunk> chunks;
+                        synchronized (snapSlots) { chunks = snapSlots.get(sid); }
                         if (chunks == null) { sendErr(out, seq, op, -2); break; }
                         int pages = 0;
                         try (RandomAccessFile raf = new RandomAccessFile("/proc/" + pid + "/mem", "rw")) {
@@ -683,8 +795,10 @@ public class AibUniversalAgent {
                     }
 
                     case OP_SNAP_DROP: {
+                        if (plen < 8) { sendErr(out, seq, op, -22); break; }
                         bb.getInt();
-                        snapSlots.remove(bb.getInt());
+                        int sid = bb.getInt();
+                        synchronized (snapSlots) { snapSlots.remove(sid); }
                         ByteBuffer rep = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN);
                         sendFrame(out, OP_SNAP_DROP, seq, rep.array());
                         break;
@@ -697,7 +811,10 @@ public class AibUniversalAgent {
             }
         } catch (Throwable ignored) {
         } finally {
-            try { sock.close(); } catch (Throwable ignored) {}
+            synchronized (pushLock) {
+                if (activeOut == out) activeOut = null;
+            }
+            try { closable.close(); } catch (Throwable ignored) {}
         }
     }
 
@@ -766,111 +883,186 @@ public class AibUniversalAgent {
 
     public static void main(String[] args) throws Exception {
         int targetW = (args.length >= 1) ? Integer.parseInt(args[0]) : 270;
-        int port    = (args.length >= 2) ? Integer.parseInt(args[1]) : 27183;
+        String bindSpec = (args.length >= 2) ? args[1] : "abstract:aibridge_agent";
         String kernelFramePath = (args.length >= 3) ? args[2] : "/proc/aibridge_frame";
 
         Looper.prepareMainLooper();
         initInputManager();
 
-        Context ctx = createAgentContext();
-        Constructor<DisplayManager> ctor = DisplayManager.class.getDeclaredConstructor(Context.class);
-        ctor.setAccessible(true);
-        DisplayManager dm = ctor.newInstance(ctx);
-
-        // Auto-detect real display resolution on ANY phone / foldable / tablet!
+        // Frame capture is best-effort on unrooted stock ROMs: Android 14-16 OEM builds may restrict
+        // VirtualDisplay mirroring for uid=2000; keep the control/input/FS server running regardless.
         try {
-            Display disp = dm.getDisplay(Display.DEFAULT_DISPLAY);
-            if (disp != null) {
-                Point pt = new Point();
-                disp.getRealSize(pt);
-                if (pt.x >= 200 && pt.y >= 200) {
-                    realScreenW = pt.x;
-                    realScreenH = pt.y;
-                }
-            }
-        } catch (Throwable ignored) {}
+            Context ctx = createAgentContext();
+            Constructor<DisplayManager> ctor = DisplayManager.class.getDeclaredConstructor(Context.class);
+            ctor.setAccessible(true);
+            DisplayManager dm = ctor.newInstance(ctx);
 
-        frameW = targetW;
-        frameH = Math.max(16, (int) Math.round((double) targetW * realScreenH / Math.max(1, realScreenW)));
-        frameH = (frameH + 1) & ~1; // keep even height for hardware scalers
-
-        final int rgb565Bytes = frameW * frameH * 2;
-        final byte[] kernelPacket = new byte[16 + rgb565Bytes];
-        ByteBuffer kh = ByteBuffer.wrap(kernelPacket, 0, 16).order(ByteOrder.LITTLE_ENDIAN);
-        kh.putInt(AIBRIDGE_MAGIC).putShort((short) frameW).putShort((short) frameH)
-          .putInt(FMT_RGB565).putInt(rgb565Bytes);
-
-        FileOutputStream tmpKOut = null;
-        if (new File(kernelFramePath).exists()) {
-            try { tmpKOut = new FileOutputStream(kernelFramePath); } catch (Throwable ignored) {}
-        }
-        final FileOutputStream kernelOut = tmpKOut;
-
-        final ImageReader reader = ImageReader.newInstance(frameW, frameH, PixelFormat.RGBA_8888, 2);
-        HandlerThread ht = new HandlerThread("aib_capture");
-        ht.start();
-        final byte[] rowTmp = new byte[frameW * 4 + 512];
-        final byte[] frameScratch = new byte[rgb565Bytes];
-
-        reader.setOnImageAvailableListener(r -> {
-            Image img = r.acquireLatestImage();
-            if (img == null) return;
+            // Auto-detect real display resolution on ANY phone / foldable / tablet!
             try {
-                Image.Plane plane = img.getPlanes()[0];
-                ByteBuffer buf = plane.getBuffer();
-                int rowStride = plane.getRowStride();
-                int pixelStride = plane.getPixelStride();
-                int dst = 0;
-                for (int y = 0; y < frameH; y++) {
-                    buf.position(y * rowStride);
-                    int copyLen = Math.min(rowStride, rowTmp.length);
-                    buf.get(rowTmp, 0, copyLen);
-                    int src = 0;
-                    for (int x = 0; x < frameW; x++) {
-                        int red = rowTmp[src] & 0xFF;
-                        int grn = rowTmp[src + 1] & 0xFF;
-                        int blu = rowTmp[src + 2] & 0xFF;
-                        int p565 = ((red & 0xF8) << 8) | ((grn & 0xFC) << 3) | (blu >>> 3);
-                        frameScratch[dst++] = (byte) (p565 & 0xFF);
-                        frameScratch[dst++] = (byte) ((p565 >>> 8) & 0xFF);
-                        src += pixelStride;
+                Display disp = dm.getDisplay(Display.DEFAULT_DISPLAY);
+                if (disp != null) {
+                    Point pt = new Point();
+                    disp.getRealSize(pt);
+                    if (pt.x >= 200 && pt.y >= 200) {
+                        realScreenW = pt.x;
+                        realScreenH = pt.y;
                     }
                 }
-                synchronized (frameLock) {
-                    if (latestRgb565 == null || latestRgb565.length != rgb565Bytes)
-                        latestRgb565 = new byte[rgb565Bytes];
-                    System.arraycopy(frameScratch, 0, latestRgb565, 0, rgb565Bytes);
-                    frameSeq++;
-                    frameTsNs = System.nanoTime();
-                    evalReflexLocked();
-                }
-                if (kernelOut != null) {
-                    System.arraycopy(frameScratch, 0, kernelPacket, 16, rgb565Bytes);
-                    kernelOut.write(kernelPacket, 0, kernelPacket.length);
-                }
-            } catch (Throwable ignored) {
-            } finally {
-                img.close();
+            } catch (Throwable ignored) {}
+
+            frameW = targetW;
+            frameH = Math.max(16, (int) Math.round((double) targetW * realScreenH / Math.max(1, realScreenW)));
+            frameH = (frameH + 1) & ~1; // keep even height for hardware scalers
+
+            final int rgb565Bytes = frameW * frameH * 2;
+            final byte[] kernelPacket = new byte[16 + rgb565Bytes];
+            ByteBuffer kh = ByteBuffer.wrap(kernelPacket, 0, 16).order(ByteOrder.LITTLE_ENDIAN);
+            kh.putInt(AIBRIDGE_MAGIC).putShort((short) frameW).putShort((short) frameH)
+              .putInt(FMT_RGB565).putInt(rgb565Bytes);
+
+            FileOutputStream tmpKOut = null;
+            if (new File(kernelFramePath).exists()) {
+                try { tmpKOut = new FileOutputStream(kernelFramePath); } catch (Throwable ignored) {}
             }
-        }, new Handler(ht.getLooper()));
+            final FileOutputStream kernelOut = tmpKOut;
 
-        createVirtualDisplay(dm, frameW, frameH, reader.getSurface());
+            final ImageReader reader = ImageReader.newInstance(frameW, frameH, PixelFormat.RGBA_8888, 2);
+            HandlerThread ht = new HandlerThread("aib_capture");
+            ht.start();
+            final byte[][] rowTmpHolder = new byte[][] { new byte[frameW * 4 + 512] };
+            final byte[] frameScratch = new byte[rgb565Bytes];
 
-        // Start persistent binary protocol server for Tier 2 (Root) & Tier 3 (Unrooted Shell)
-        if (port > 0) {
-            new Thread(() -> {
-                try (ServerSocket srv = new ServerSocket(port, 8, InetAddress.getByName("127.0.0.1"))) {
-                    System.out.println("[AibUniversalAgent] Ready! screen=" + realScreenW + "x" + realScreenH
-                            + " frame=" + frameW + "x" + frameH + " uid=" + Process.myUid()
-                            + " kernel_feed=" + (kernelOut != null) + " tcp=127.0.0.1:" + port);
-                    while (true) {
-                        Socket c = srv.accept();
-                        new Thread(() -> handleClient(c), "aib_conn").start();
+            reader.setOnImageAvailableListener(r -> {
+                Image img = r.acquireLatestImage();
+                if (img == null) return;
+                ReflexAction hitAction = null;
+                try {
+                    Image.Plane plane = img.getPlanes()[0];
+                    ByteBuffer buf = plane.getBuffer();
+                    int rowStride = plane.getRowStride();
+                    int pixelStride = plane.getPixelStride();
+                    int minRowBytes = (frameW - 1) * pixelStride + 3;
+                    int wantTmp = Math.max(rowStride, minRowBytes);
+                    if (rowTmpHolder[0].length < wantTmp) {
+                        rowTmpHolder[0] = new byte[wantTmp];
+                    }
+                    byte[] rowTmp = rowTmpHolder[0];
+                    int dst = 0;
+                    for (int y = 0; y < frameH; y++) {
+                        buf.position(y * rowStride);
+                        int copyLen = Math.min(rowStride, buf.remaining());
+                        if (copyLen < minRowBytes) return;
+                        buf.get(rowTmp, 0, copyLen);
+                        int src = 0;
+                        for (int x = 0; x < frameW; x++) {
+                            int red = rowTmp[src] & 0xFF;
+                            int grn = rowTmp[src + 1] & 0xFF;
+                            int blu = rowTmp[src + 2] & 0xFF;
+                            int p565 = ((red & 0xF8) << 8) | ((grn & 0xFC) << 3) | (blu >>> 3);
+                            frameScratch[dst++] = (byte) (p565 & 0xFF);
+                            frameScratch[dst++] = (byte) ((p565 >>> 8) & 0xFF);
+                            src += pixelStride;
+                        }
+                    }
+                    synchronized (frameLock) {
+                        if (latestRgb565 == null || latestRgb565.length != rgb565Bytes)
+                            latestRgb565 = new byte[rgb565Bytes];
+                        System.arraycopy(frameScratch, 0, latestRgb565, 0, rgb565Bytes);
+                        frameSeq++;
+                        frameTsNs = System.nanoTime();
+                        hitAction = evalReflexLocked();
+                    }
+                    if (hitAction != null) {
+                        hitAction.dispatch();
+                    }
+                    if (kernelOut != null) {
+                        System.arraycopy(frameScratch, 0, kernelPacket, 16, rgb565Bytes);
+                        kernelOut.write(kernelPacket, 0, kernelPacket.length);
                     }
                 } catch (Throwable t) {
-                    System.err.println("[AibUniversalAgent] TCP server error: " + t);
+                    if (!loggedFrameError) {
+                        loggedFrameError = true;
+                        System.err.println("[AibUniversalAgent] Frame capture error: " + t);
+                    }
+                } finally {
+                    img.close();
                 }
-            }, "aib_tcp_srv").start();
+            }, new Handler(ht.getLooper()));
+
+            heldVirtualDisplay = createVirtualDisplay(dm, frameW, frameH, reader.getSurface());
+        } catch (Throwable t) {
+            frameCaptureError = t.toString();
+            System.err.println("[AibUniversalAgent] VirtualDisplay unavailable (continuing without RGB565 stream; use adb screencap): " + t);
+        }
+
+        // Start authenticated persistent binary protocol server:
+        //   - Default: localabstract Unix socket verifying peer UID in {0 (root), 2000 (shell/adbd)}
+        //   - Opt-in legacy TCP (`tcp:<port>`): requires AIBRIDGE_TOKEN env var (>= 16 chars)
+        if (!"0".equals(bindSpec) && !"none".equalsIgnoreCase(bindSpec)) {
+            if (bindSpec.startsWith("abstract:")) {
+                final String sockName = bindSpec.substring("abstract:".length());
+                new Thread(() -> {
+                    try (LocalServerSocket srv = new LocalServerSocket(sockName)) {
+                        System.out.println("[AibUniversalAgent] Ready! screen=" + realScreenW + "x" + realScreenH
+                                + " frame=" + frameW + "x" + frameH + " uid=" + Process.myUid()
+                                + " capture=" + (heldVirtualDisplay != null ? "ok" : ("disabled:" + frameCaptureError))
+                                + " localabstract=" + sockName);
+                        while (true) {
+                            LocalSocket c = srv.accept();
+                            int peerUid = -1;
+                            try {
+                                Credentials creds = c.getPeerCredentials();
+                                peerUid = (creds != null) ? creds.getUid() : -1;
+                            } catch (Throwable ignored) {}
+                            if (peerUid != 0 && peerUid != Process.SHELL_UID) {
+                                System.err.println("[AibUniversalAgent] Rejected unauthorized peer uid=" + peerUid);
+                                try { c.close(); } catch (Throwable ignored) {}
+                                continue;
+                            }
+                            final LocalSocket client = c;
+                            new Thread(() -> {
+                                try {
+                                    handleStreams(client.getInputStream(), client.getOutputStream(), true, client);
+                                } catch (IOException ignored) {
+                                    try { client.close(); } catch (Throwable ignored2) {}
+                                }
+                            }, "aib_conn").start();
+                        }
+                    } catch (Throwable t) {
+                        System.err.println("[AibUniversalAgent] LocalServerSocket error: " + t);
+                    }
+                }, "aib_unix_srv").start();
+            } else {
+                String portStr = bindSpec.startsWith("tcp:") ? bindSpec.substring(4) : bindSpec;
+                final int port = Integer.parseInt(portStr);
+                String envTok = System.getenv("AIBRIDGE_TOKEN");
+                if (envTok == null || envTok.trim().length() < 16) {
+                    throw new IllegalStateException("TCP bind mode requires AIBRIDGE_TOKEN (>= 16 chars); use abstract:aibridge_agent instead.");
+                }
+                requiredAuthToken = envTok.trim().getBytes(StandardCharsets.UTF_8);
+                if (port > 0) {
+                    new Thread(() -> {
+                        try (ServerSocket srv = new ServerSocket(port, 8, InetAddress.getByName("127.0.0.1"))) {
+                            System.out.println("[AibUniversalAgent] Ready (token-auth TCP)! screen=" + realScreenW + "x" + realScreenH
+                                    + " frame=" + frameW + "x" + frameH + " uid=" + Process.myUid()
+                                    + " tcp=127.0.0.1:" + port);
+                            while (true) {
+                                final Socket c = srv.accept();
+                                new Thread(() -> {
+                                    try {
+                                        c.setTcpNoDelay(true);
+                                        handleStreams(c.getInputStream(), c.getOutputStream(), false, c);
+                                    } catch (IOException ignored) {
+                                        try { c.close(); } catch (Throwable ignored2) {}
+                                    }
+                                }, "aib_conn").start();
+                            }
+                        } catch (Throwable t) {
+                            System.err.println("[AibUniversalAgent] TCP server error: " + t);
+                        }
+                    }, "aib_tcp_srv").start();
+                }
+            }
         }
         Looper.loop();
     }

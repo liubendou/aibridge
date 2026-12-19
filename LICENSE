@@ -1,10 +1,10 @@
-# Dual Licensing Notice
+# Licensing Notice
 
-1. **Linux Kernel Patches & Kernel Modules** (`kernel_patches/**`):
-   Licensed under the **GNU General Public License v2.0 only (`GPL-2.0-only`)**, matching the upstream Linux kernel license.
+1. **Core `aibridge` Package & All Userspace Code (MIT License)**
+   The published PyPI package (`aibridge`, both wheel and sdist) and all userspace directories in this repository (`aibridge/**`, `host/**`, `scripts/**`, `device/**`, `benchmarks/**`, `skills/**`, `templates/**`, `data/**`, `examples/**`, `docs/**`, `tests/**`) are licensed under the **MIT License** below. They do **not** require root, bootloader unlocking, or any kernel code.
 
-2. **Userspace Host Python SDK, Multiplexer Daemon, MCP Server, Benchmarks, and Agent Skills** (`host/**`, `benchmarks/**`, `skills/**`, `device/**`, `scripts/**`):
-   Licensed under the **MIT License** below (or at your option, `GPL-2.0-only`).
+2. **Optional Linux Kernel Patches & UAPI Header (`GPL-2.0-only`, excluded from PyPI)**
+   The optional companion directories `kernel_patches/**` and `include/uapi/linux/**` (see [docs/KERNEL_AND_ROOT_EDITION.md](./docs/KERNEL_AND_ROOT_EDITION.md)) are licensed under the **GNU General Public License v2.0 only (`GPL-2.0-only`)**, matching the upstream Linux kernel license. They are excluded from `aibridge` PyPI builds via `MANIFEST.in`. The full verbatim license text is in [LICENSES/GPL-2.0-only.txt](./LICENSES/GPL-2.0-only.txt).
 
 ---
 

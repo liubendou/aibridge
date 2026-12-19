@@ -16,7 +16,7 @@ JAR="$MODDIR/aibridge_agent.jar"
 
 while true; do
     if [ -f "$JAR" ]; then
-        CLASSPATH="$JAR" taskset "$PRIME_MASK" /system/bin/app_process / AibUniversalAgent 270 27183 /proc/aibridge_frame >/dev/null 2>&1
+        CLASSPATH="$JAR" taskset "$PRIME_MASK" /system/bin/app_process / AibUniversalAgent 270 abstract:aibridge_agent /proc/aibridge_frame >/dev/null 2>&1
     fi
     sleep 2
 done &

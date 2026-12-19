@@ -12,21 +12,88 @@ Integrated Kernel Primitives:
   6. Real-Time Kernel Telemetry Radar (Binder Transactions + Fatal Crash PC/FaultAddr)
   7. Zero-ADB Direct Kernel File Push/Pull & EP2 64KB Wire-Speed Bulk DMA Streaming
 """
+from __future__ import annotations
+
 import argparse
+import base64
 import collections
 import contextlib
 import ctypes
+import ctypes.util
 import json
 import os
-import pickle
+import platform
 import socket
 import struct
 import subprocess
 import sys
 import time
+from pathlib import Path
 
-MUX_SOCK_PATH = "/tmp/aibridge_mux.sock"
+try:
+    from aibridge._common import (
+        OEM_TOUCH_HINTS,
+        adb_base,
+        default_mux_sock_path,
+        get_oem_install_hint,
+        get_oem_touch_hint,
+        resolve_data_file,
+        validate_serial,
+    )
+except ImportError:
+    _ROOT = str(Path(__file__).resolve().parent.parent)
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
+    from aibridge._common import (
+        OEM_TOUCH_HINTS,
+        adb_base,
+        default_mux_sock_path,
+        get_oem_install_hint,
+        get_oem_touch_hint,
+        resolve_data_file,
+        validate_serial,
+    )
+
+MUX_SOCK_PATH = default_mux_sock_path()
+MAX_MUX_MSG_BYTES = 128 * 1024 * 1024  # 128 MiB cap for local mux frames
 UNIVERSAL_TCP_PORT = 27183
+UNIVERSAL_ABSTRACT_SOCK = "aibridge_agent"
+MAX_TCP_PUSH_BYTES = 60 * 1024 * 1024  # agent caps single frame at 64 MiB
+
+LIBUSB_ERROR_TIMEOUT = -7
+
+
+class AgentCommandError(RuntimeError):
+    """Structured non-transport error returned by the device agent or kernel driver."""
+
+    def __init__(self, err_code: int, orig_op: int):
+        self.err_code = err_code
+        self.orig_op = orig_op
+        super().__init__(f"Device error {err_code} for opcode 0x{orig_op:04x}")
+
+
+def mux_encode_value(obj):
+    if isinstance(obj, (bytes, bytearray, memoryview)):
+        return {"__aib_b64__": base64.b64encode(bytes(obj)).decode("ascii")}
+    if isinstance(obj, tuple):
+        return {"__aib_tuple__": [mux_encode_value(x) for x in obj]}
+    if isinstance(obj, list):
+        return [mux_encode_value(x) for x in obj]
+    if isinstance(obj, dict):
+        return {str(k): mux_encode_value(v) for k, v in obj.items()}
+    return obj
+
+
+def mux_decode_value(obj):
+    if isinstance(obj, list):
+        return [mux_decode_value(x) for x in obj]
+    if isinstance(obj, dict):
+        if len(obj) == 1 and "__aib_b64__" in obj:
+            return base64.b64decode(obj["__aib_b64__"])
+        if len(obj) == 1 and "__aib_tuple__" in obj:
+            return tuple(mux_decode_value(x) for x in obj["__aib_tuple__"])
+        return {k: mux_decode_value(v) for k, v in obj.items()}
+    return obj
 
 AIBRIDGE_MAGIC = 0x41494252
 AIBRIDGE_PROTO_VER = 5
@@ -35,6 +102,7 @@ AIB_ASYNC_SEQ = 0xFFFFFFFF
 AIB_OP_PING             = 0x0001
 AIB_OP_PONG             = 0x0002
 AIB_OP_SYS_INFO         = 0x0003
+AIB_OP_AUTH             = 0x0004
 AIB_OP_ASYNC_EVENT      = 0x00F0
 AIB_OP_ERR              = 0x00FF
 AIB_OP_INPUT_TOUCH      = 0x0101
@@ -186,28 +254,6 @@ class LibusbConfigDescriptor(ctypes.Structure):
     ]
 
 
-OEM_TOUCH_HINTS = {
-    "xiaomi": "小米/红米 (HyperOS/MIUI) 未解BL提示：请在「开发者选项」同时打开「USB 调试（安全设置）」，即可解锁免 Root 高速触控注入。",
-    "redmi": "小米/红米 (HyperOS/MIUI) 未解BL提示：请在「开发者选项」同时打开「USB 调试（安全设置）」，即可解锁免 Root 高速触控注入。",
-    "poco": "POCO (HyperOS/MIUI) 未解BL提示：请在「开发者选项」同时打开「USB 调试（安全设置）」。",
-    "oppo": "OPPO/一加/真我 (ColorOS) 未解BL提示：请在「开发者选项」底部打开「禁止权限监控」，即可解锁免 Root 高速触控注入。",
-    "oneplus": "一加/OPPO (ColorOS/OxygenOS) 未解BL提示：请在「开发者选项」打开「禁止权限监控」。",
-    "realme": "真我 realme UI 未解BL提示：请在「开发者选项」打开「禁止权限监控」。",
-    "vivo": "vivo/iQOO (OriginOS) 未解BL提示：请在「开发者选项」打开「USB 模拟点击」。",
-    "iqoo": "iQOO/vivo (OriginOS) 未解BL提示：请在「开发者选项」打开「USB 模拟点击」。",
-    "huawei": "华为 (HarmonyOS/EMUI) 未解BL提示：请在「开发者选项」打开「仅充电模式下允许 ADB 调试」。",
-    "honor": "荣耀 (MagicOS) 未解BL提示：请在「开发者选项」打开「仅充电模式下允许 ADB 调试」。",
-}
-
-
-def get_oem_touch_hint(manufacturer: str) -> str:
-    low = (manufacturer or "").strip().lower()
-    for key, hint in OEM_TOUCH_HINTS.items():
-        if key in low:
-            return hint
-    return ""
-
-
 def classify_edition(backend: str, serial: str = "", manufacturer: str = "", model: str = "", is_qemu: bool = False) -> str:
     """Map active transport + device properties onto the 4 AIBridge editions: Kernel | Root | Virtual | Lite."""
     if backend in ("mux", "kernel_usb"):
@@ -238,6 +284,7 @@ class AIBridgeClient:
         """
         self.mux_sock = None
         self.tcp_sock = None
+        self._forwarded_local_port = 0
         self.backend = "unknown"
         self.edition = "Unknown"
         self.manufacturer = ""
@@ -245,8 +292,8 @@ class AIBridgeClient:
         self.android_release = ""
         self.oem_hint = ""
         self._input_fallback_adb = False
-        self.serial = serial or os.environ.get("ANDROID_SERIAL", "")
-        self.wireless = wireless.strip()
+        self.serial = validate_serial(serial or os.environ.get("ANDROID_SERIAL", ""))
+        self.wireless = validate_serial(wireless)
         self.async_queue = collections.deque(maxlen=256)
         self.lib = None
         self.ctx = None
@@ -257,23 +304,44 @@ class AIBridgeClient:
         self.rx_buf = None
 
         if self.wireless:
-            subprocess.run(["adb", "connect", self.wireless], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False)
+            cp = subprocess.run(
+                adb_base() + ["connect", self.wireless],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=10, check=False,
+            )
+            c_out = (cp.stdout or "").strip()
+            if cp.returncode != 0 or any(k in c_out.lower() for k in ("failed to connect", "cannot connect", "connection refused", "unable to connect")):
+                raise ConnectionError(
+                    f"Wireless ADB connect to {self.wireless} failed: {c_out}. "
+                    "On Android 11-16, pair once first with `aibridge pair <pair_ip:port> <6digit_code> --connect <connect_ip:port>`."
+                )
             if not self.serial:
                 self.serial = self.wireless
 
-        if use_mux and backend == "auto" and not self.wireless and os.path.exists(MUX_SOCK_PATH):
+        mux_path = default_mux_sock_path()
+        if (
+            use_mux
+            and backend == "auto"
+            and not self.wireless
+            and not self.serial
+            and hasattr(socket, "AF_UNIX")
+            and os.path.exists(mux_path)
+        ):
             try:
                 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                s.connect(MUX_SOCK_PATH)
+                s.settimeout(10.0)
+                s.connect(mux_path)
                 self.mux_sock = s
                 self.backend = "mux"
-                self.edition = "Kernel"
-                print(f"[AIBridge] Connected via Multiplexer {MUX_SOCK_PATH} (Edition: Kernel)")
+                try:
+                    self.edition = str(self._mux_call("get_edition"))
+                except Exception:
+                    self.edition = "Kernel"
+                print(f"[AIBridge] Connected via Multiplexer {mux_path} (Edition: {self.edition})")
                 return
             except OSError:
-                pass
+                self.mux_sock = None
 
-        if backend in ("auto", "kernel") and not self.wireless:
+        if backend in ("auto", "kernel") and not self.wireless and not (backend == "auto" and self.serial):
             try:
                 self._init_libusb()
                 self._connect_kernel_usb()
@@ -286,12 +354,35 @@ class AIBridgeClient:
                     raise
 
         if backend in ("auto", "universal", "root", "lite", "virtual"):
-            self._connect_universal_tcp(force_unrooted=(backend == "lite"))
+            force_unrooted = backend in ("lite", "virtual") or os.environ.get("AIBRIDGE_NO_ROOT") == "1"
+            self._connect_universal_tcp(force_unrooted=force_unrooted)
             return
         raise RuntimeError(f"Unsupported backend: {backend}")
 
+    def get_edition(self) -> str:
+        return self.edition
+
     def _init_libusb(self):
-        self.lib = ctypes.CDLL("libusb-1.0.so.0")
+        sys_name = platform.system().lower()
+        candidates = []
+        if sys_name == "linux":
+            candidates.append("libusb-1.0.so.0")
+        elif sys_name == "darwin":
+            candidates.extend(["libusb-1.0.dylib", "/opt/homebrew/lib/libusb-1.0.dylib", "/usr/local/lib/libusb-1.0.dylib"])
+        elif sys_name == "windows":
+            candidates.append("libusb-1.0.dll")
+        found = ctypes.util.find_library("usb-1.0")
+        if found and found not in candidates:
+            candidates.append(found)
+        last_err = None
+        for lib_name in candidates:
+            try:
+                self.lib = ctypes.CDLL(lib_name)
+                break
+            except OSError as e:
+                last_err = e
+        if self.lib is None:
+            raise OSError(f"Could not load libusb-1.0 ({last_err})")
         self.lib.libusb_init.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
         self.lib.libusb_get_device_list.argtypes = [
             ctypes.c_void_p,
@@ -347,17 +438,14 @@ class AIBridgeClient:
             self.ctx = None
 
     def _adb_cmd(self, *args):
-        base = ["adb"]
-        if self.serial:
-            base += ["-s", self.serial]
-        return base + list(args)
+        return adb_base(self.serial) + list(args)
 
     def _tcp_recv_exact(self, n: int) -> bytes:
         buf = bytearray()
         while len(buf) < n:
             chunk = self.tcp_sock.recv(n - len(buf))
             if not chunk:
-                raise RuntimeError("Universal agent TCP connection closed")
+                raise ConnectionError("Universal agent connection closed")
             buf.extend(chunk)
         return bytes(buf)
 
@@ -368,6 +456,9 @@ class AIBridgeClient:
             s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             s.connect(("127.0.0.1", port))
             self.tcp_sock = s
+            tok = os.environ.get("AIBRIDGE_TOKEN", "").strip()
+            if tok:
+                self.ctrl_rpc(AIB_OP_AUTH, tok.encode("utf-8"), timeout_ms=1000)
             self.ctrl_rpc(AIB_OP_PING, b"hi", timeout_ms=1000)
             s.settimeout(5.0)
             return True
@@ -405,48 +496,113 @@ class AIBridgeClient:
         except Exception:
             self.edition = classify_edition(self.backend, self.serial)
 
-    def _connect_universal_tcp(self, port: int = UNIVERSAL_TCP_PORT, force_unrooted: bool = False):
-        subprocess.run(self._adb_cmd("forward", f"tcp:{port}", f"tcp:{port}"),
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        if not self._try_connect_tcp(port):
-            jar_local = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                "device", "prebuilt", "aibridge_agent.jar",
+    def _setup_universal_forward(self, remote_spec: str, preferred_port: int = 0) -> int:
+        if preferred_port > 0:
+            subprocess.run(
+                self._adb_cmd("forward", f"tcp:{preferred_port}", remote_spec),
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
             )
+            return preferred_port
+        p = subprocess.run(
+            self._adb_cmd("forward", "tcp:0", remote_spec),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10, check=False,
+        )
+        if p.returncode == 0 and p.stdout.strip().isdigit():
+            local_port = int(p.stdout.strip())
+            self._forwarded_local_port = local_port
+            return local_port
+        err = (p.stderr or p.stdout).strip()
+        hint = ""
+        low = err.lower()
+        if "unauthorized" in low:
+            hint = " Unlock your phone screen and tap 'Allow USB debugging'."
+        elif "no devices" in low or "not found" in low:
+            hint = " Plug in a phone with USB Debugging, start an AVD (`aibridge vm status`), or run `aibridge pair` for Wi-Fi debugging."
+        elif "offline" in low:
+            hint = " Re-plug the USB cable or toggle USB Debugging off/on (or run `adb reconnect offline`)."
+        elif "more than one" in low:
+            hint = " Multiple devices connected; pass `--serial <id>` (see `aibridge devices`)."
+        raise ConnectionError(f"adb forward failed for {remote_spec}: {err}.{hint}")
+
+    def _connect_universal_tcp(self, port: int = 0, force_unrooted: bool = False):
+        use_legacy_tcp = os.environ.get("AIBRIDGE_LEGACY_TCP", "") == "1"
+        remote_spec = f"tcp:{port or UNIVERSAL_TCP_PORT}" if use_legacy_tcp else f"localabstract:{UNIVERSAL_ABSTRACT_SOCK}"
+        local_port = self._setup_universal_forward(remote_spec, preferred_port=(port or UNIVERSAL_TCP_PORT) if use_legacy_tcp else 0)
+        if not self._try_connect_tcp(local_port):
+            jar_local = str(resolve_data_file("device", "prebuilt", "aibridge_agent.jar"))
             if not os.path.isfile(jar_local):
-                raise RuntimeError(f"Universal agent jar not found: {jar_local}")
-            subprocess.run(self._adb_cmd("push", jar_local, "/data/local/tmp/aibridge_agent.jar"),
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-            # Try root launch unless Lite (unrooted) mode was explicitly requested
-            has_su = False if force_unrooted else (
-                subprocess.run(
-                    self._adb_cmd("shell", "su -c id"),
-                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False
-                ).stdout.find("uid=0") >= 0
+                raise FileNotFoundError(
+                    f"Universal agent jar not found: {jar_local}. "
+                    "Set AIBRIDGE_HOME or run python3 scripts/build_agent_jar.py."
+                )
+            remote_jar = "/data/local/tmp/aibridge_agent.jar"
+            remote_log = "/data/local/tmp/aibridge_agent.log"
+            # Remove prior read-only copy before push, then chmod 0444 (required by Android 14+ Safer DCL)
+            subprocess.run(self._adb_cmd("shell", "rm", "-f", remote_jar), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+            subprocess.run(
+                self._adb_cmd("push", jar_local, remote_jar),
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=20, check=True,
             )
+            subprocess.run(self._adb_cmd("shell", "chmod", "0444", remote_jar), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+            # Probe `su` quickly without triggering errors/delays on stock unrooted phones
+            has_su = False
+            if not force_unrooted:
+                try:
+                    su_res = subprocess.run(
+                        self._adb_cmd("shell", "sh -c 'command -v su >/dev/null 2>&1 && su -c id'"),
+                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=4, check=False,
+                    )
+                    has_su = "uid=0" in su_res.stdout
+                except subprocess.TimeoutExpired:
+                    has_su = False
+            bind_arg = f"tcp:{port or UNIVERSAL_TCP_PORT}" if use_legacy_tcp else f"abstract:{UNIVERSAL_ABSTRACT_SOCK}"
             launch = (
-                f"su -c 'nohup sh -c \"CLASSPATH=/data/local/tmp/aibridge_agent.jar "
-                f"/system/bin/app_process / AibUniversalAgent 270 {port} /proc/aibridge_frame "
-                f">/dev/null 2>&1\" </dev/null >/dev/null 2>&1 &'"
+                f"su -c 'nohup sh -c \"CLASSPATH={remote_jar} "
+                f"/system/bin/app_process / AibUniversalAgent 270 {bind_arg} /proc/aibridge_frame "
+                f">{remote_log} 2>&1\" </dev/null >/dev/null 2>&1 &'"
                 if has_su else
-                f"nohup sh -c 'CLASSPATH=/data/local/tmp/aibridge_agent.jar "
-                f"/system/bin/app_process / AibUniversalAgent 270 {port} /proc/aibridge_frame "
-                f">/dev/null 2>&1' </dev/null >/dev/null 2>&1 &"
+                f"nohup sh -c 'CLASSPATH={remote_jar} "
+                f"/system/bin/app_process / AibUniversalAgent 270 {bind_arg} /proc/aibridge_frame "
+                f">{remote_log} 2>&1' </dev/null >/dev/null 2>&1 &"
             )
-            subprocess.Popen(self._adb_cmd("shell", launch),
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                subprocess.run(
+                    self._adb_cmd("shell", launch),
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, check=False,
+                )
+            except subprocess.TimeoutExpired:
+                pass
             for _ in range(30):
                 time.sleep(0.15)
-                if self._try_connect_tcp(port):
+                if self._try_connect_tcp(local_port):
                     break
             else:
-                raise RuntimeError("Failed to start AibUniversalAgent on device")
+                log_tail = ""
+                with contextlib.suppress(Exception):
+                    lp = subprocess.run(self._adb_cmd("shell", "tail", "-n", "20", remote_log), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=4)
+                    log_tail = lp.stdout.strip()
+                self._remove_forward()
+                detail = f" Device log: {log_tail}" if log_tail else ""
+                raise ConnectionError(
+                    "Failed to start AibUniversalAgent on device (note: standard MCP `--profile studio` tools work via pure ADB without this agent)."
+                    + detail
+                )
 
         _, _, _, body = self.ctrl_rpc(AIB_OP_SYS_INFO)
         _, _, _, feat, _ = struct.unpack(SYSINFO_FMT, body)
         self.backend = "universal_root" if (feat & 0xF0) == 0xF0 else "universal_shell"
         self._probe_device_props()
-        print(f"[AIBridge] Connected Universal Android Agent (Edition: {self.edition} | {self.backend}) on 127.0.0.1:{port}")
+        print(f"[AIBridge] Connected Universal Android Agent (Edition: {self.edition} | {self.backend}) on 127.0.0.1:{local_port}")
+
+    def _remove_forward(self):
+        if self._forwarded_local_port:
+            p = self._forwarded_local_port
+            self._forwarded_local_port = 0
+            with contextlib.suppress(Exception):
+                subprocess.run(
+                    self._adb_cmd("forward", "--remove", f"tcp:{p}"),
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
+                )
 
     def _connect_kernel_usb(self):
         dev_list = ctypes.POINTER(ctypes.c_void_p)()
@@ -499,24 +655,31 @@ class AIBridgeClient:
         raise RuntimeError("AIBridge USB interface (0xFF/0xA1/0x01) not found")
 
     def _mux_call(self, cmd: str, *args, **kwargs):
-        raw = pickle.dumps({"cmd": cmd, "args": args, "kwargs": kwargs}, protocol=pickle.HIGHEST_PROTOCOL)
+        payload = mux_encode_value({"cmd": cmd, "args": list(args), "kwargs": kwargs})
+        raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        if len(raw) > MAX_MUX_MSG_BYTES:
+            raise ValueError(f"Mux message too large: {len(raw)} bytes")
         self.mux_sock.sendall(struct.pack("<I", len(raw)) + raw)
         hdr = bytearray()
         while len(hdr) < 4:
             c = self.mux_sock.recv(4 - len(hdr))
             if not c:
-                raise RuntimeError("Mux connection closed")
+                raise ConnectionError("Mux connection closed")
             hdr.extend(c)
         (n,) = struct.unpack("<I", hdr)
+        if n > MAX_MUX_MSG_BYTES:
+            raise ConnectionError(f"Mux response exceeds limit: {n} bytes")
         body = bytearray()
         while len(body) < n:
             c = self.mux_sock.recv(n - len(body))
             if not c:
-                raise RuntimeError("Mux connection closed")
+                raise ConnectionError("Mux connection closed")
             body.extend(c)
-        resp = pickle.loads(body)
-        if not resp["ok"]:
-            raise RuntimeError(resp["err"])
+        resp = mux_decode_value(json.loads(body.decode("utf-8")))
+        if not resp.get("ok"):
+            if resp.get("err_type") == "TimeoutError":
+                raise TimeoutError(resp.get("err", "Mux operation timed out"))
+            raise RuntimeError(resp.get("err", "Mux error"))
         return resp["res"]
 
     def __enter__(self):
@@ -528,13 +691,17 @@ class AIBridgeClient:
 
     def close(self):
         if self.mux_sock:
-            self.mux_sock.close()
+            with contextlib.suppress(OSError):
+                self.mux_sock.close()
             self.mux_sock = None
             return
         if self.tcp_sock:
-            self.tcp_sock.close()
+            with contextlib.suppress(OSError):
+                self.tcp_sock.close()
             self.tcp_sock = None
+            self._remove_forward()
             return
+        self._remove_forward()
         self._cleanup_libusb()
 
     @staticmethod
@@ -556,7 +723,9 @@ class AIBridgeClient:
             hdr_b = self._tcp_recv_exact(HDR_SIZE)
             magic, ver, r_op, r_seq, plen, ts_ns = struct.unpack_from(HDR_FMT, hdr_b, 0)
             if magic != AIBRIDGE_MAGIC:
-                raise RuntimeError(f"bad magic: 0x{magic:08x}")
+                raise ConnectionError(f"bad magic: 0x{magic:08x}")
+            if plen > 64 * 1024 * 1024:
+                raise ConnectionError(f"frame payload too large: {plen}")
             body = self._tcp_recv_exact(plen) if plen > 0 else b""
             return r_op, r_seq, ts_ns, body
 
@@ -564,25 +733,37 @@ class AIBridgeClient:
         rc = self.lib.libusb_bulk_transfer(
             self.handle, self.ctrl_in, self.rx_buf, 4096, ctypes.byref(rx_len), timeout_ms
         )
+        if rc == LIBUSB_ERROR_TIMEOUT:
+            raise TimeoutError("ctrl bulk IN timed out")
         if rc != 0:
-            raise RuntimeError(f"ctrl bulk IN failed: {rc}")
+            raise ConnectionError(f"ctrl bulk IN failed: {rc}")
+        if rx_len.value < HDR_SIZE:
+            raise ConnectionError(f"truncated ctrl packet: {rx_len.value} < {HDR_SIZE}")
         raw = self.rx_buf.raw[: rx_len.value]
         magic, ver, r_op, r_seq, plen, ts_ns = struct.unpack_from(HDR_FMT, raw, 0)
         if magic != AIBRIDGE_MAGIC:
-            raise RuntimeError(f"bad magic: 0x{magic:08x}")
+            raise ConnectionError(f"bad magic: 0x{magic:08x}")
+        if HDR_SIZE + plen > rx_len.value:
+            raise ConnectionError(f"truncated ctrl payload: {rx_len.value} < {HDR_SIZE + plen}")
         body = raw[HDR_SIZE : HDR_SIZE + plen]
         return r_op, r_seq, ts_ns, body
 
-    def _recv_ctrl(self, timeout_ms: int = 5000):
+    def _recv_ctrl(self, timeout_ms: int = 5000, expected_seq: int | None = None):
+        deadline = time.perf_counter() + timeout_ms / 1000.0
         while True:
-            r_op, r_seq, ts_ns, body = self._recv_ctrl_raw(timeout_ms)
+            rem_ms = max(10, int((deadline - time.perf_counter()) * 1000))
+            r_op, r_seq, ts_ns, body = self._recv_ctrl_raw(rem_ms)
             if r_op == AIB_OP_ASYNC_EVENT or r_seq == AIB_ASYNC_SEQ:
                 if len(body) >= struct.calcsize(ASYNC_EV_FMT):
                     self.async_queue.append(self._parse_async(ts_ns, body))
                 continue
+            if expected_seq is not None and r_seq != expected_seq:
+                if time.perf_counter() >= deadline:
+                    raise TimeoutError(f"Timed out waiting for seq={expected_seq} (last saw {r_seq})")
+                continue
             if r_op == AIB_OP_ERR and len(body) >= 8:
                 err_code, orig_op = struct.unpack_from(ERR_FMT, body, 0)
-                raise RuntimeError(f"Kernel error {err_code} for opcode 0x{orig_op:04x}")
+                raise AgentCommandError(err_code, orig_op)
             return r_op, r_seq, ts_ns, body
 
     def wait_async_event(self, timeout_ms: int = 3000) -> dict:
@@ -617,14 +798,16 @@ class AIBridgeClient:
         )
         if self.tcp_sock:
             self.tcp_sock.sendall(pkt)
-            return self._recv_ctrl(timeout_ms)
+            return self._recv_ctrl(timeout_ms, expected_seq=seq)
         tx_len = ctypes.c_int(0)
         rc = self.lib.libusb_bulk_transfer(
             self.handle, self.ctrl_out, pkt, len(pkt), ctypes.byref(tx_len), timeout_ms
         )
+        if rc == LIBUSB_ERROR_TIMEOUT:
+            raise TimeoutError("ctrl bulk OUT timed out")
         if rc != 0:
-            raise RuntimeError(f"ctrl bulk OUT failed: {rc}")
-        return self._recv_ctrl(timeout_ms)
+            raise ConnectionError(f"ctrl bulk OUT failed: {rc}")
+        return self._recv_ctrl(timeout_ms, expected_seq=seq)
 
     def sysinfo(self):
         _, _, _, body = self.ctrl_rpc(AIB_OP_SYS_INFO)
@@ -670,20 +853,28 @@ class AIBridgeClient:
         )
         return avg
 
+    def _adb_input_fallback(self, *input_args: str, timeout: int = 8) -> None:
+        p = subprocess.run(
+            self._adb_cmd("shell", "input", *input_args),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout, check=False,
+        )
+        out = (p.stdout or "").strip()
+        if p.returncode != 0 or "SecurityException" in out or "INJECT_EVENTS" in out:
+            hint = self.oem_hint or get_oem_touch_hint(self.manufacturer)
+            raise PermissionError(f"Touch injection blocked on device: {out or 'exit ' + str(p.returncode)}. {hint}".strip())
+
     def touch(self, action: int, x: int, y: int, slot: int = 0, pressure: int = 128):
         if self._input_fallback_adb and self.tcp_sock:
             if action == 1:
-                subprocess.run(self._adb_cmd("shell", "input", "tap", str(x), str(y)),
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+                self._adb_input_fallback("tap", str(x), str(y), timeout=5)
             return None
         try:
             return self.ctrl_rpc(AIB_OP_INPUT_TOUCH, struct.pack(TOUCH_FMT, slot, action, pressure, x, y, slot + 1))
-        except RuntimeError:
-            if self.tcp_sock and self.edition in ("Lite", "Virtual"):
+        except AgentCommandError as e:
+            if e.err_code in (-1, -13) and self.tcp_sock and self.edition in ("Lite", "Virtual"):
                 self._input_fallback_adb = True
                 if action == 1:
-                    subprocess.run(self._adb_cmd("shell", "input", "tap", str(x), str(y)),
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False)
+                    self._adb_input_fallback("tap", str(x), str(y), timeout=5)
                 return None
             raise
 
@@ -730,10 +921,7 @@ class AIBridgeClient:
         hold_end_ms: int = 0, interval_us: int = 2000,
     ):
         if self._input_fallback_adb and self.tcp_sock:
-            subprocess.run(
-                self._adb_cmd("shell", "input", "swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms)),
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
-            )
+            self._adb_input_fallback("swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms), timeout=10)
             return None
         if cx < 0:
             cx = (x0 + x1) // 2
@@ -746,13 +934,10 @@ class AIBridgeClient:
         )
         try:
             return self.ctrl_rpc(AIB_OP_INPUT_GESTURE, pkt)
-        except RuntimeError:
-            if self.tcp_sock and self.edition in ("Lite", "Virtual"):
+        except AgentCommandError as e:
+            if e.err_code in (-1, -13) and self.tcp_sock and self.edition in ("Lite", "Virtual"):
                 self._input_fallback_adb = True
-                subprocess.run(
-                    self._adb_cmd("shell", "input", "swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms)),
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False,
-                )
+                self._adb_input_fallback("swipe", str(x0), str(y0), str(x1), str(y1), str(duration_ms), timeout=10)
                 return None
             raise
 
@@ -810,6 +995,8 @@ class AIBridgeClient:
     def bulk_sink_bench(self, total_mb: int = 8):
         if self.mux_sock:
             return self._mux_call("bulk_sink_bench", total_mb)
+        if self.tcp_sock or not self.data_out:
+            raise NotImplementedError("EP2 bulk DMA sink benchmark is only supported in Kernel USB edition")
         total = total_mb * 1024 * 1024
         self.ctrl_rpc(AIB_OP_BULK_SINK_BENCH, struct.pack(BULK_ARM_FMT, total, 0))
         chunk = bytes(65536)
@@ -822,7 +1009,9 @@ class AIBridgeClient:
                 self.handle, self.data_out, chunk, sz, ctypes.byref(tx_len), 5000
             )
             if rc != 0:
-                raise RuntimeError(f"EP2 bulk OUT failed rc={rc}")
+                raise ConnectionError(f"EP2 bulk OUT failed rc={rc}")
+            if tx_len.value <= 0:
+                raise ConnectionError("EP2 bulk OUT stalled (0 bytes transferred)")
             sent += tx_len.value
         _, _, _, body = self._recv_ctrl(5000)
         done, k_ns = struct.unpack(BULK_DONE_FMT, body)
@@ -845,12 +1034,19 @@ class AIBridgeClient:
         path_b = remote_path.encode()[:255].ljust(256, b"\x00")
         t0 = time.perf_counter()
         if self.tcp_sock:
+            if len(data) > MAX_TCP_PUSH_BYTES:
+                raise ValueError(
+                    f"File too large for single-frame universal agent push ({len(data)} > {MAX_TCP_PUSH_BYTES} bytes); "
+                    "use `adb push` or Kernel USB DMA."
+                )
             _, _, _, body = self.ctrl_rpc(
-                AIB_OP_FS_TCP_PUSH, struct.pack("<I256s", mode, path_b) + data, timeout_ms=15000
+                AIB_OP_FS_TCP_PUSH, struct.pack("<I256s", mode, path_b) + data, timeout_ms=30000
             )
             done, _ = struct.unpack(BULK_DONE_FMT, body)
             dt = time.perf_counter() - t0
             return done, dt * 1000.0, (done / 1048576.0) / max(dt, 1e-6)
+        if not self.data_out:
+            raise ConnectionError("Kernel USB interface lacks EP2 bulk OUT endpoint")
         self.ctrl_rpc(AIB_OP_FS_OPEN, struct.pack(FS_OPEN_FMT, 1, mode, path_b))
         try:
             self.ctrl_rpc(AIB_OP_BULK_PUSH_ARM, struct.pack(BULK_ARM_FMT, len(data), 0))
@@ -862,7 +1058,9 @@ class AIBridgeClient:
                     self.handle, self.data_out, chunk, len(chunk), ctypes.byref(tx_len), 5000
                 )
                 if rc != 0:
-                    raise RuntimeError(f"EP2 push failed rc={rc}")
+                    raise ConnectionError(f"EP2 push failed rc={rc}")
+                if tx_len.value <= 0:
+                    raise ConnectionError("EP2 push stalled (0 bytes transferred)")
                 off += tx_len.value
             _, _, _, body = self._recv_ctrl(5000)
             done, k_ns = struct.unpack(BULK_DONE_FMT, body)
@@ -884,6 +1082,8 @@ class AIBridgeClient:
         exact_bytes = st["size"] if max_bytes <= 0 else min(st["size"], max_bytes)
         if exact_bytes == 0:
             return b""
+        if not self.data_in:
+            raise ConnectionError("Kernel USB interface lacks EP2 bulk IN endpoint")
         path_b = remote_path.encode()[:255].ljust(256, b"\x00")
         self.ctrl_rpc(AIB_OP_FS_OPEN, struct.pack(FS_OPEN_FMT, 0, 0, path_b))
         out = bytearray()
@@ -896,7 +1096,7 @@ class AIBridgeClient:
                     self.handle, self.data_in, self.rx_buf, want, ctypes.byref(rx_len), 5000
                 )
                 if rc != 0:
-                    raise RuntimeError(f"EP2 pull failed rc={rc}")
+                    raise ConnectionError(f"EP2 pull failed rc={rc}")
                 out.extend(self.rx_buf.raw[: rx_len.value])
                 if rx_len.value == 0:
                     break
@@ -917,6 +1117,8 @@ class AIBridgeClient:
             if self.tcp_sock:
                 pixels = body[hdr_sz : hdr_sz + blen]
             else:
+                if not self.data_in:
+                    raise ConnectionError("Kernel USB interface lacks EP2 bulk IN endpoint")
                 buf = bytearray()
                 rx_len = ctypes.c_int(0)
                 while len(buf) < blen:
@@ -925,7 +1127,7 @@ class AIBridgeClient:
                         self.handle, self.data_in, self.rx_buf, want, ctypes.byref(rx_len), 3000
                     )
                     if rc != 0:
-                        raise RuntimeError(f"EP2 frame bulk IN failed rc={rc}")
+                        raise ConnectionError(f"EP2 frame bulk IN failed rc={rc}")
                     buf.extend(self.rx_buf.raw[: rx_len.value])
                     if rx_len.value == 0:
                         break

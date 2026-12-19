@@ -1,36 +1,35 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "aibridge"
-version = "3.3.0"
-description = "Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal, micro-SFX/AGSL shader kit, perf/visual-diff QA & 36-tool MCP server across 4 editions."
+version = "3.4.0"
+description = "Unrooted-first Android dev accelerator & MCP server: 1-call build/install/launch/screenshot loop, Gradle build-speed optimizer, 24-point audit, 16KB ELF64 verifier, and OEM/Wi-Fi device tools."
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MIT AND GPL-2.0-only"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "liubendou" }]
 keywords = [
   "mcp",
   "mcp-server",
   "android",
-  "android-kernel",
-  "android-15",
-  "gki",
-  "magisk",
-  "kernelsu",
+  "android-development",
+  "gradle",
+  "jetpack-compose",
+  "adb",
   "ai-agent",
   "claude-code",
   "cursor",
-  "adb-alternative",
-  "mobile-automation",
-  "usb-gadget",
-  "copy-on-write"
+  "16kb-page-size",
+  "mobile-qa"
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
   "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS :: MacOS X",
   "Programming Language :: Python :: 3",
   "Programming Language :: C",
   "Programming Language :: Java",
@@ -44,14 +43,20 @@ Repository = "https://github.com/liubendou/aibridge"
 Issues = "https://github.com/liubendou/aibridge/issues"
 
 [project.scripts]
-aibridge = "host.aibridge_client:main"
-aibridge-mcp = "host.aibridge_mcp:main"
+aibridge = "aibridge.cli:main"
+aibridge-mcp = "aibridge.host.aibridge_mcp:main"
+aibridge-muxd = "aibridge.host.aibridge_muxd:main"
 
 [tool.setuptools]
-packages = ["host", "scripts"]
-include-package-data = true
+packages = ["aibridge", "aibridge.host", "aibridge.scripts"]
+package-dir = { "aibridge" = "aibridge", "aibridge.host" = "host", "aibridge.scripts" = "scripts" }
+include-package-data = false
 
 [tool.setuptools.data-files]
 "share/aibridge/data" = ["data/oss_catalog.json"]
 "share/aibridge/templates" = ["templates/APP_SPEC_TEMPLATE.md"]
 "share/aibridge/device/prebuilt" = ["device/prebuilt/aibridge_agent.jar"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["kernel_src", "toolchain", "third_party", "out", "device_dump", "build", "dist", "examples", ".git"]

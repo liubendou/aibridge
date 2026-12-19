@@ -27,6 +27,13 @@ import java.nio.ByteOrder;
  *   1. In-kernel CPU 7 Local Visual Reflex (< 50us auto-tap, 0 USB traffic)
  *   2. Zero-ADB 35 MiB/s EP2 DMA frame grab (~8ms vs 625ms adb screencap!)
  */
+/**
+ * @deprecated Legacy Xiaomi Mi 6 / Android 15 standalone feeder (writes /dev/aibridge_frame).
+ * Use {@link AibUniversalAgent} instead (built via `scripts/build_agent_jar.py`), which supports
+ * Android 8-16, dynamic screen resolution, UID-authenticated `localabstract:aibridge_agent`,
+ * and `/proc/aibridge_frame` feeding.
+ */
+@Deprecated
 public class AibFrameFeeder {
     private static final int AIBRIDGE_MAGIC = 0x41494252;
     private static final int FMT_RGB565 = 1;

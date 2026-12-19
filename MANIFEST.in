@@ -1,0 +1,14 @@
+include LICENSE README.md README.zh-CN.md CHANGELOG.md pyproject.toml setup.py
+include data/oss_catalog.json templates/APP_SPEC_TEMPLATE.md device/prebuilt/aibridge_agent.jar
+prune kernel_patches
+prune include
+prune kernel_src
+prune toolchain
+prune third_party
+prune out
+prune device_dump
+prune dist
+prune launch_kit
+prune assets
+prune tools
+prune LICENSES
