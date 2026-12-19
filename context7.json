@@ -1,8 +1,8 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "AIBridge",
-  "description": "Zero-pitfall 2026 Android/KMP/Flutter indie dev studio, 112-library OSS arsenal, micro-SFX/AGSL shader kit, perf/visual-diff QA & 36-tool MCP server across 4 editions (Virtual, Lite, Root, Kernel).",
-  "folders": ["host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates", "docs", "data", "tests", "examples"],
+  "description": "Unrooted-first Android dev accelerator & MCP server (default studio profile: 23 tools, zero root/kernel required): 1-call aib_run loop, Gradle speedup optimizer, 24-point audit, 16KB ELF64 verifier, and OEM/Wi-Fi device tools.",
+  "folders": ["aibridge", "host", "kernel_patches", "device", "benchmarks", "skills", "scripts", "templates", "docs", "data", "tests", "examples"],
   "excludeFolders": [".git", ".github", "assets", "kernel_src", "toolchain", "third_party", "out", "device_dump", "dist"],
   "excludeFiles": [],
   "rules": [
@@ -12,6 +12,7 @@
     "Use aib_oss_catalog (112 verified Android/KMP/Flutter libraries) and aib_assets_gen (6 royalty-free micro-SFX .wav + 5 AGSL shaders) instead of hand-guessing Maven versions or writing unsafe raw MediaPlayer code.",
     "Always run aib_security_audit (24-point static audit), aib_apk_audit (16KB ELF64 page-alignment check), aib_perf_probe (cold-start & Jank %), and aib_ui_diff (SSIM visual diff) before shipping.",
     "When no physical Android device is attached, use aib_vm_manage (Virtual edition AVD/Redroid + 1-2s VM snapshots) or connect a locked-BL phone over Wi-Fi with --wireless <ip:port> (Lite edition).",
+    "Use aib_run for the inner edit loop (ABI-filtered debug build, --fastdeploy install, optional deep_link launch, inline PNG screenshot, and error logcat in a single call) and aib_speedup to diagnose/optimize slow Gradle builds on existing projects.",
     "Always invoke CLI commands with --json --yes for non-interactive machine-readable output."
   ]
 }

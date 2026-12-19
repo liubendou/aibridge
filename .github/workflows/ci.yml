@@ -14,8 +14,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile Python modules
-        run: python3 -m py_compile host/*.py benchmarks/*.py scripts/*.py
+      - name: Compile Python modules & shell scripts
+        run: |
+          python3 -m py_compile aibridge/*.py host/*.py benchmarks/*.py scripts/*.py tests/*.py setup.py
+          bash -n scripts/*.sh device/*.sh
+      - name: Build Wheel & Verify Isolated Installation
+        run: |
+          python3 -m pip install --upgrade "setuptools>=77.0.3" wheel
+          python3 -m pip wheel --no-build-isolation --no-deps . -w /tmp/aib_dist
+          python3 -c "import glob, zipfile; zf=zipfile.ZipFile(glob.glob('/tmp/aib_dist/aibridge-*.whl')[0]); assert not any('kernel_patches' in n or 'GPL-2.0' in n for n in zf.namelist()), zf.namelist()"
+          python3 -m venv /tmp/aib_venv
+          /tmp/aib_venv/bin/pip install --no-deps /tmp/aib_dist/aibridge-*.whl
+          cd /tmp
+          /tmp/aib_venv/bin/python -c "import aibridge; from aibridge.scripts import aib_catalog, aib_speedup; assert aib_catalog.load_catalog()['libraries']"
+          /tmp/aib_venv/bin/python -c "import importlib.util; assert importlib.util.find_spec('host') is None and importlib.util.find_spec('scripts') is None"
+          test "$(/tmp/aib_venv/bin/aibridge --version)" = "aibridge 3.4.0"
+          /tmp/aib_venv/bin/aibridge doctor --skip-network --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'overall' in d and 'checks' in d"
+          printf '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' | /tmp/aib_venv/bin/aibridge-mcp | python3 -c "import json,sys; d=json.loads(sys.stdin.readline()); assert len(d['result']['tools'])==23"
+          printf '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' | /tmp/aib_venv/bin/aibridge-mcp --profile all | python3 -c "import json,sys; d=json.loads(sys.stdin.readline()); assert len(d['result']['tools'])==43"
       - name: Verify Universal Android DEX Agent & Module Packager
         run: |
           python3 - <<'EOF'
@@ -25,7 +41,7 @@ jobs:
           print("Verified device/prebuilt/aibridge_agent.jar contains classes.dex.")
           EOF
           python3 scripts/build_universal_module.py
-      - name: Verify 36-Tool MCP, 112-Lib Multi-Stack OSS Arsenal, Micro-SFX/AGSL, Perf/Diff, 4 Editions & 24-Point Auditor
+      - name: Verify Unrooted-First MCP (23 default / 43 all), Speedup, OSS Arsenal, Perf/Diff & 24-Point Auditor
         run: |
           python3 -m unittest discover -s tests -v
           python3 - <<'EOF'
@@ -70,8 +86,8 @@ jobs:
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "aib_oss_catalog", "arguments": {"action": "list"}}}) + "\n")
               p.stdin.close()
               lines = [json.loads(line) for line in p.stdout if line.strip()]
-              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.3.0"}, lines[0]
-              assert len(lines[1]["result"]["tools"]) == 36, len(lines[1]["result"]["tools"])
+              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.4.0"}, lines[0]
+              assert len(lines[1]["result"]["tools"]) == 23, len(lines[1]["result"]["tools"])
               assert json.loads(lines[3]["result"]["content"][0]["text"])["ok"] is True
               sec = json.loads(lines[4]["result"]["content"][0]["text"])
               assert sec["ok"] is True and sec["score"] == 100, sec
@@ -80,7 +96,7 @@ jobs:
               assert json.loads(lines[7]["result"]["content"][0]["text"])["ok"] is True
               cat = json.loads(lines[8]["result"]["content"][0]["text"])
               assert cat["ok"] is True and cat["total_catalog_libraries"] >= 100, cat
-          print("Verified 36 AIBridge MCP tools + 112-lib Multi-Stack OSS Arsenal + Micro-SFX/AGSL + Perf/Diff + 4 editions + 24-point auditor cleanly.")
+          print("Verified AIBridge v3.4.0 default studio MCP (23 tools) + speedup + OSS arsenal + 24-point auditor cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |
@@ -100,5 +116,35 @@ jobs:
               assert res["ok"] is True and res["kernel_version"] == "6.1.99" and res["gki_era"] is True, res
               assert res["hooks"]["usb_kconfig"] == "patched", res["hooks"]
               assert res["hooks"]["display_tracker"]["hook"] == "patched", res["hooks"]
+              usb_mk = open(os.path.join(tmp, "drivers/usb/gadget/function/Makefile")).read()
+              time_mk = open(os.path.join(tmp, "kernel/time/Makefile")).read()
+              assert "obj-$(CONFIG_USB_F_FS) += usb_f_fs.o\n" in usb_mk, usb_mk
+              assert "obj-y += time.o\n" in time_mk, time_mk
+              assert "+= usb_f_aibridge.o += " not in usb_mk, usb_mk
+              assert res["hooks"]["mm_cow_snapshot"] == "manual_hook_required", res["hooks"]
           print("Verified universal kernel patcher cleanly on synthetic GKI 6.1.99 tree.")
           EOF
+
+  matrix-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.9"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.12"
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run zero-dependency unittest suite
+        run: python -m unittest discover -s tests -v

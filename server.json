@@ -1,18 +1,22 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.liubendou/aibridge",
-  "description": "Zero-pitfall 2026 Android/KMP/Flutter dev studio, 112-library OSS arsenal, micro-SFX/AGSL shader generator, perf/visual-diff QA & 36-tool MCP server across 4 editions (Virtual, Lite, Root, Kernel).",
-  "version": "3.3.0",
+  "title": "AIBridge — Android Dev Accelerator & MCP Server",
+  "description": "Unrooted-first Android dev accelerator & MCP server: 1-call build/install/launch/screenshot loop, Gradle speedup, 24-point audit, and 16KB APK check.",
+  "version": "3.4.0",
   "repository": {
     "url": "https://github.com/liubendou/aibridge",
     "source": "github"
   },
   "packages": [
     {
-      "registry_name": "pypi",
-      "name": "aibridge",
-      "version": "3.3.0",
-      "runtime": "python"
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "aibridge",
+      "version": "3.4.0",
+      "transport": {
+        "type": "stdio"
+      }
     }
   ]
 }

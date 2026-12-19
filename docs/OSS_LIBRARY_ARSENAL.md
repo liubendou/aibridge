@@ -2,7 +2,7 @@
 
 > 版本目录：`2026.12` · 全部支持通过 `aib_oss_catalog` MCP 工具或 `python3 scripts/aib_catalog.py install` 一键无损注入任意 Android 工程（自动补全 `gradle/libs.versions.toml`、`app/build.gradle.kts`、R8 `proguard-rules.pro`、JitPack 按需配置及可运行 Kotlin 微交互/微音效模板）。
 
-## 一、8 套一键组合预设包（开箱即用）
+## 一、10 套一键组合预设包（开箱即用）
 
 ```bash
 # 创建新工程时一键自带 UI 质感 + 动效 + 微交互触觉 + 专业音频包：
@@ -72,7 +72,7 @@ python3 scripts/aib_catalog.py install --project ./MyApp --packs ui_delight,micr
 | ID | 开源库 | 2026 验证坐标 | 16KB 安全 | 生态 | 核心能力 |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | `reorderable` | [Reorderable (Drag & Drop)](https://github.com/Calvin-LL/Reorderable) | `sh.calvin.reorderable:reorderable:3.1.0` | ✅ | KMP/CMP | 支持 LazyColumn / LazyRow / LazyGrid 的无抖动拖拽重排，内置边缘自动滚动与抬起弹簧动画。 |
-| `swipe2` | [Swipe2 (Saket)](https://github.com/saket/swipe) | `me.saket.swipe2:swipe2:1.3.0` | ✅ | KMP/CMP | 类似 Apple Mail / Things 3 的列表项弹性左滑删除、右滑归档，自带图标放大弹出与阻尼回弹。 |
+| `swipe2` | [Swipe2 (Saket)](https://github.com/saket/swipe) | `me.saket.swipe:swipe:1.3.0` | ✅ | KMP/CMP | 类似 Apple Mail / Things 3 的列表项弹性左滑删除、右滑归档，自带图标放大弹出与阻尼回弹。 |
 | `cascade_menu` | [Cascade Compose](https://github.com/saket/cascade) | `me.saket.cascade:cascade-compose:2.3.0` | ✅ | Android | 优雅解决多级子菜单切换，自带共享高度缩放与左右滑动微动画。 |
 | `dynamicanimation` | [AndroidX DynamicAnimation](https://github.com/androidx/androidx) | `androidx.dynamicanimation:dynamicanimation:1.1.0` | ✅ | Android | 基于真实弹簧刚度与阻尼方程的物理动画引擎，确保手势中途打断依然速度连续零瞬移。 |
 | `lazycolumn_scrollbar` | [LazyColumnScrollbar](https://github.com/nanihadesuka/LazyColumnScrollbar) | `com.github.nanihadesuka.LazyColumnScrollbar:lazycolumnscrollbar:3.0.0` | ✅ | Android | 弥补 Compose 长列表默认缺滚动条痛点，支持拖动快滚、按压变粗微动效与悬浮气泡字母/日期指示器。 |
@@ -142,7 +142,7 @@ python3 scripts/aib_catalog.py install --project ./MyApp --packs ui_delight,micr
 
 | ID | 开源库 | 2026 验证坐标 | 16KB 安全 | 生态 | 核心能力 |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| `litert` | [Google LiteRT (On-Device AI)](https://github.com/google-ai-edge/LiteRT) | `com.google.ai.edge.litert:litert:2.4.0` | ✅ | Android | TFLite 继任者，原生 16KB 对齐并支持高通/天玑 NPU 与 GPU 硬件加速，毫秒级运行图像分类/语音/OCR 模型。 |
+| `litert` | [Google LiteRT (On-Device AI)](https://github.com/google-ai-edge/LiteRT) | `com.google.ai.edge.litert:litert:2.5.0` | ✅ | Android | TFLite 继任者，原生 16KB 对齐并支持高通/天玑 NPU 与 GPU 硬件加速，毫秒级运行图像分类/语音/OCR 模型。 |
 | `mediapipe_genai` | [MediaPipe LLM Inference (GenAI)](https://github.com/google-ai-edge/mediapipe) | `com.google.mediapipe:tasks-genai:0.10.35` | ✅ | Android | 让 Gemma / Qwen 等端侧小参数模型直接在手机 GPU 上完全离线流式生成，零云端延迟零隐私外泄。 |
 | `maplibre` | [MapLibre Native Android](https://github.com/maplibre/maplibre-native) | `org.maplibre.gl:android-sdk:13.8.0` | ✅ | Android | 完全开源无商业账单陷阱的 Vulkan 硬件加速矢量地图，支持离线瓦片、运动轨迹绘制与自定义风格。 |
 | `biometric` | [AndroidX Biometric](https://github.com/androidx/androidx) | `androidx.biometric:biometric:1.4.0` | ✅ | Android | 给日记、密码箱、记账本快速接入系统原生指纹/人脸/锁屏密码二次验证。 |
