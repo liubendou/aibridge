@@ -950,7 +950,8 @@ fun ok(s: String) { val msg = "Hello!!!!!!!!" }
         with tempfile.TemporaryDirectory() as tmp:
             sdk = Path(tmp) / "sdk"
             (sdk / "ndk" / "29.0.14206865" / "toolchains" / "llvm" / "prebuilt").mkdir(parents=True)
-            with mock.patch.object(aib_doctor.shutil, "which", side_effect=lambda x: f"/usr/bin/{x}"), \
+            with mock.patch.dict(os.environ, {"ANDROID_NDK_HOME": "", "ANDROID_NDK_ROOT": "", "NDK_HOME": ""}, clear=False), \
+                 mock.patch.object(aib_doctor.shutil, "which", side_effect=lambda x: f"/usr/bin/{x}"), \
                  mock.patch.object(aib_doctor, "_run", return_value=(0, "aarch64-linux-android\nx86_64-unknown-linux-gnu")):
                 jni_ok = aib_doctor.detect_native_jni_toolchains(str(sdk))
             self.assertEqual(jni_ok["status"], "ok")

@@ -28,7 +28,7 @@ jobs:
           cd /tmp
           /tmp/aib_venv/bin/python -c "import aibridge; from aibridge.scripts import aib_catalog, aib_speedup; assert aib_catalog.load_catalog()['libraries']"
           /tmp/aib_venv/bin/python -c "import importlib.util; assert importlib.util.find_spec('host') is None and importlib.util.find_spec('scripts') is None"
-          test "$(/tmp/aib_venv/bin/aibridge --version)" = "aibridge 3.4.0"
+          test "$(/tmp/aib_venv/bin/aibridge --version)" = "aibridge 3.5.0"
           /tmp/aib_venv/bin/aibridge doctor --skip-network --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'overall' in d and 'checks' in d"
           printf '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' | /tmp/aib_venv/bin/aibridge-mcp | python3 -c "import json,sys; d=json.loads(sys.stdin.readline()); assert len(d['result']['tools'])==23"
           printf '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' | /tmp/aib_venv/bin/aibridge-mcp --profile all | python3 -c "import json,sys; d=json.loads(sys.stdin.readline()); assert len(d['result']['tools'])==43"
@@ -86,7 +86,7 @@ jobs:
               p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "aib_oss_catalog", "arguments": {"action": "list"}}}) + "\n")
               p.stdin.close()
               lines = [json.loads(line) for line in p.stdout if line.strip()]
-              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.4.0"}, lines[0]
+              assert lines[0]["result"]["serverInfo"] == {"name": "aibridge", "version": "3.5.0"}, lines[0]
               assert len(lines[1]["result"]["tools"]) == 23, len(lines[1]["result"]["tools"])
               assert json.loads(lines[3]["result"]["content"][0]["text"])["ok"] is True
               sec = json.loads(lines[4]["result"]["content"][0]["text"])
@@ -96,7 +96,7 @@ jobs:
               assert json.loads(lines[7]["result"]["content"][0]["text"])["ok"] is True
               cat = json.loads(lines[8]["result"]["content"][0]["text"])
               assert cat["ok"] is True and cat["total_catalog_libraries"] >= 100, cat
-          print("Verified AIBridge v3.4.0 default studio MCP (23 tools) + speedup + OSS arsenal + 24-point auditor cleanly.")
+          print("Verified AIBridge v3.5.0 default studio MCP (23 tools) + speedup + OSS arsenal + 24-point auditor cleanly.")
           EOF
       - name: Verify Universal Kernel Patcher on Synthetic GKI 6.1 Tree
         run: |
@@ -131,7 +131,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python-version: "3.9"
+            python-version: "3.10"
           - os: ubuntu-latest
             python-version: "3.12"
           - os: macos-latest
