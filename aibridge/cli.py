@@ -283,6 +283,8 @@ def _cmd_run(argv: list[str]) -> int:
     ap.add_argument("--wait-ms", type=int, default=800)
     ap.add_argument("--save-screenshot", default="", help="Optional path to write the post-launch PNG")
     ap.add_argument("--ui-tree", action="store_true", help="Also capture compact interactive UI tree")
+    ap.add_argument("--assert-ui", dest="assert_ui", action="append", default=[], help="Assert UI tree contains substring (repeatable, case-insensitive)")
+    ap.add_argument("--sideloadable", action="store_true", help="Skip -Pandroid.injected.build.abi so APK is manually sideloadable")
     ap.add_argument("--no-abi-filter", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
@@ -301,6 +303,8 @@ def _cmd_run(argv: list[str]) -> int:
         "wait_ms": args.wait_ms,
         "save_screenshot": args.save_screenshot,
         "include_ui_tree": args.ui_tree,
+        "assert_ui_contains": args.assert_ui,
+        "sideloadable": args.sideloadable,
         "include_screenshot": bool(args.save_screenshot),
         "return_image": False,
         "abi_filter": not args.no_abi_filter,

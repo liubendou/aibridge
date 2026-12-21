@@ -26,7 +26,7 @@
 - Zero-flash RAM boot test: `./scripts/flash_boot_safe.sh --ram-boot out/boot_ai_final.img`
 
 ## Directory Map
-- `aibridge/`: Packaged Python namespace (`__init__.py`, `_common.py` shared `VERSION = "3.4.0"` / resource lookup / OEM hints / validation / PNG helpers, and `cli.py` unified `aibridge` CLI).
+- `aibridge/`: Packaged Python namespace (`__init__.py`, `_common.py` shared `VERSION = "3.5.0"` / resource lookup / OEM hints / validation / PNG helpers, and `cli.py` unified `aibridge` CLI).
 - `host/`: Zero-dependency Python SDK (`aibridge_client.py` with Android 14+ `chmod 0444` DCL launch & pure-ADB fallback), MCP server (`aibridge_mcp.py`, defaulting to `--profile studio` with 23 unrooted-safe pure-ADB tools incl. `aib_run` & `aib_speedup`; optional `lite`=30, `root`=38, `kernel`/`all`=43), JSON/base64 Unix-socket multiplexer (`aibridge_muxd.py`), and workspace sync (`pc_workspace_sync.py`).
 - `data/`: Machine-readable 112-library 2026 Android/KMP/Flutter open-source catalog & 10 preset packs (`oss_catalog.json`).
 - `examples/aibridge-showcase/`: Live-compiled 100/100 audited & 16KB-verified Showcase Android app demonstrating Micro-UX/Haptics, 6 procedural WAV micro-SFX, and 5 AGSL RuntimeShaders.

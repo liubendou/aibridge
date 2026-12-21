@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-aib_apk_check.py - Pure-Python APK / AAB Release & 16KB Memory Page Alignment Auditor (v3.2)
+aib_apk_check.py - Pure-Python APK / AAB Release & 16KB Memory Page Alignment Auditor (v3.5.0)
 Checks Google Play API 35+ mandatory 16KB ELF64 PT_LOAD alignment + ZIP entry alignment for
-arm64-v8a & x86_64 native .so libraries, inspects DEX/size, and scans APK assets for leaked
-keystores or secrets — with zero external readelf/objdump dependencies.
+arm64-v8a & x86_64 native .so libraries, inspects binary AXML AndroidManifest flags
+(`testOnly`, `debuggable`, `sideloadable`), detects emulator ABI bloat (`x86_64` alongside
+`arm64-v8a`), inspects DEX/size, and scans APK assets for leaked keystores or secrets —
+with zero external readelf/objdump/aapt2 dependencies.
 
 Usage:
   python3 scripts/aib_apk_check.py /path/to/app-release.apk --json --yes
@@ -23,6 +25,17 @@ PAGE_16K = 16384
 ELF_MAGIC = b"\x7fELF"
 PT_LOAD = 1
 
+RES_XML_TYPE = 0x0003
+RES_STRING_POOL_TYPE = 0x0001
+RES_XML_RESOURCE_MAP_TYPE = 0x0180
+RES_XML_START_ELEMENT_TYPE = 0x0102
+
+ATTR_ID_DEBUGGABLE = 0x0101000F
+ATTR_ID_TEST_ONLY = 0x01010272
+
+TYPE_STRING = 0x03
+TYPE_INT_BOOLEAN = 0x12
+
 SECRET_PATTERNS = [
     ("Google/Firebase API Key (verify package/SHA-1 restrictions)", "MEDIUM", re.compile(rb"AIza[0-9A-Za-z\-_]{35}")),
     ("OpenAI / Anthropic Secret Key", "CRITICAL", re.compile(rb"sk-(?:proj-|ant-)?[A-Za-z0-9_\-]{24,}")),
@@ -31,6 +44,115 @@ SECRET_PATTERNS = [
 ]
 
 _ASSET_ENTRY_RE = re.compile(r"^(?:[^/]+/)?(?:assets|res/raw)/")
+_ABI_ENTRY_RE = re.compile(r"^(?:[^/]+/)?lib/([^/]+)/[^/]+\.so$")
+
+
+def _read_utf8_len(buf: bytes, pos: int) -> tuple[int, int]:
+    if pos >= len(buf):
+        return 0, pos
+    b = buf[pos]
+    if b & 0x80:
+        if pos + 1 >= len(buf):
+            return 0, len(buf)
+        return ((b & 0x7F) << 8) | buf[pos + 1], pos + 2
+    return b, pos + 1
+
+
+def _read_utf16_len(buf: bytes, pos: int) -> tuple[int, int]:
+    if pos + 2 > len(buf):
+        return 0, len(buf)
+    v = struct.unpack_from("<H", buf, pos)[0]
+    if v & 0x8000:
+        if pos + 4 > len(buf):
+            return 0, len(buf)
+        v2 = struct.unpack_from("<H", buf, pos + 2)[0]
+        return ((v & 0x7FFF) << 16) | v2, pos + 4
+    return v, pos + 2
+
+
+def _parse_string_pool(axml: bytes, chunk_pos: int, hdr_size: int, chunk_size: int) -> list[str]:
+    if chunk_pos + 28 > len(axml) or hdr_size < 28:
+        return []
+    str_count, _style_count, flags, strings_start, _styles_start = struct.unpack_from("<IIIII", axml, chunk_pos + 8)
+    is_utf8 = (flags & 0x100) != 0
+    offsets_pos = chunk_pos + hdr_size
+    data_base = chunk_pos + strings_start
+    chunk_end = min(len(axml), chunk_pos + chunk_size)
+    if offsets_pos + str_count * 4 > chunk_end or data_base > chunk_end:
+        return []
+
+    out: list[str] = []
+    for i in range(str_count):
+        rel_off = struct.unpack_from("<I", axml, offsets_pos + i * 4)[0]
+        s_pos = data_base + rel_off
+        if s_pos >= chunk_end:
+            out.append("")
+            continue
+        if is_utf8:
+            _char_len, s_pos = _read_utf8_len(axml, s_pos)
+            byte_len, s_pos = _read_utf8_len(axml, s_pos)
+            raw = axml[s_pos : min(chunk_end, s_pos + byte_len)]
+            out.append(raw.decode("utf-8", errors="replace"))
+        else:
+            unit_len, s_pos = _read_utf16_len(axml, s_pos)
+            byte_len = unit_len * 2
+            raw = axml[s_pos : min(chunk_end, s_pos + byte_len)]
+            out.append(raw.decode("utf-16le", errors="replace"))
+    return out
+
+
+def inspect_manifest_flags(axml: bytes) -> dict:
+    """Parse binary AndroidManifest.xml (AXML) in pure Python for application testOnly/debuggable flags."""
+    if len(axml) < 8:
+        return {"parsed": False, "test_only": False, "debuggable": False}
+    root_type, root_hdr_size, root_size = struct.unpack_from("<HHI", axml, 0)
+    if root_type != RES_XML_TYPE or root_hdr_size < 8:
+        return {"parsed": False, "test_only": False, "debuggable": False}
+
+    strings: list[str] = []
+    res_map: list[int] = []
+    test_only = False
+    debuggable = False
+    limit = min(len(axml), root_size) if root_size >= root_hdr_size else len(axml)
+
+    pos = root_hdr_size
+    while pos + 8 <= limit:
+        ctype, chdr_size, csize = struct.unpack_from("<HHI", axml, pos)
+        if csize < 8 or chdr_size < 8 or pos + csize > limit:
+            break
+        if ctype == RES_STRING_POOL_TYPE:
+            strings = _parse_string_pool(axml, pos, chdr_size, csize)
+        elif ctype == RES_XML_RESOURCE_MAP_TYPE:
+            map_start = pos + chdr_size
+            count = (pos + csize - map_start) // 4
+            if count > 0:
+                res_map = list(struct.unpack_from(f"<{count}I", axml, map_start))
+        elif ctype == RES_XML_START_ELEMENT_TYPE:
+            body = pos + chdr_size
+            if body + 20 <= pos + csize:
+                _ns_idx, name_idx, attr_start, attr_size, attr_count = struct.unpack_from("<iiHHH", axml, body)
+                elem_name = strings[name_idx] if 0 <= name_idx < len(strings) else ""
+                if elem_name == "application" and attr_size >= 20:
+                    attrs_base = body + attr_start
+                    for i in range(attr_count):
+                        aoff = attrs_base + i * attr_size
+                        if aoff + 20 > pos + csize:
+                            break
+                        _a_ns, a_name, _a_raw, _a_sz, _a_res0, a_type, a_data = struct.unpack_from("<iiiHBBI", axml, aoff)
+                        attr_res_id = res_map[a_name] if 0 <= a_name < len(res_map) else 0
+                        attr_name = strings[a_name] if 0 <= a_name < len(strings) else ""
+
+                        is_true = (
+                            (a_type == TYPE_INT_BOOLEAN and a_data != 0)
+                            or (a_type == TYPE_STRING and 0 <= a_data < len(strings) and strings[a_data].strip().lower() == "true")
+                        )
+                        if attr_res_id == ATTR_ID_TEST_ONLY or attr_name == "testOnly":
+                            test_only = is_true
+                        elif attr_res_id == ATTR_ID_DEBUGGABLE or attr_name == "debuggable":
+                            debuggable = is_true
+        pos += csize
+
+    return {"parsed": True, "test_only": test_only, "debuggable": debuggable}
 
 
 def parse_elf64_load_alignments(data: bytes) -> dict:
@@ -92,13 +214,29 @@ def audit_apk(artifact_path: Path) -> dict:
     so_reports: list[dict] = []
     dex_files: list[str] = []
     leaked_assets: list[str] = []
+    abis: set[str] = set()
+    x86_64_bytes = 0
+    manifest_flags = {"parsed": False, "test_only": False, "debuggable": False}
 
     with open(artifact_path, "rb") as raw_fp, zipfile.ZipFile(raw_fp, "r") as zf:
+        names = set(zf.namelist())
+        if not is_aab and "AndroidManifest.xml" in names:
+            with zf.open("AndroidManifest.xml", "r") as mf:
+                axml_bytes = mf.read(4 * 1024 * 1024)
+            manifest_flags = inspect_manifest_flags(axml_bytes)
+
         for info in zf.infolist():
             name = info.filename
             low = name.lower()
             if name.endswith(".dex"):
                 dex_files.append(name)
+
+            m_abi = _ABI_ENTRY_RE.match(name)
+            if m_abi:
+                abi = m_abi.group(1)
+                abis.add(abi)
+                if abi == "x86_64":
+                    x86_64_bytes += info.file_size
 
             # Check for accidentally packaged keystores or private keys
             if low.endswith((".jks", ".keystore", ".p12", ".pem")):
@@ -169,6 +307,29 @@ def audit_apk(artifact_path: Path) -> dict:
                         "fix": "Use AGP 8.5.1+ / 9.0+ with zipalign -P 16 -f 4 so uncompressed .so files align on 16KB boundaries.",
                     })
 
+    test_only = bool(manifest_flags.get("test_only", False))
+    debuggable = bool(manifest_flags.get("debuggable", False))
+    sorted_abis = sorted(abis)
+
+    if test_only:
+        findings.append({
+            "id": "APK-05-TEST-ONLY",
+            "severity": "MEDIUM",
+            "entry": "AndroidManifest.xml",
+            "title": "APK has android:testOnly=\"true\" — manual sideloading will fail on devices",
+            "fix": "Remove android:testOnly=\"true\" or rebuild without AGP -Pandroid.injected.build.abi (use aib_run sideloadable=true or assembleRelease).",
+        })
+
+    if not is_aab and "arm64-v8a" in abis and "x86_64" in abis:
+        bloat_mib = round(x86_64_bytes / (1024 * 1024), 2)
+        findings.append({
+            "id": "APK-06-EMULATOR-ABI-BLOAT",
+            "severity": "INFO",
+            "entry": "lib/x86_64/",
+            "title": f"APK bundles unused x86_64 emulator native libraries alongside arm64-v8a ({bloat_mib} MiB bloat)",
+            "fix": 'Add `ndk { abiFilters += listOf("arm64-v8a") }` inside android.defaultConfig in app/build.gradle.kts (or ship per-ABI splits / AAB).',
+        })
+
     critical_or_high = [f for f in findings if f["severity"] in ("CRITICAL", "HIGH")]
     return {
         "ok": len(critical_or_high) == 0,
@@ -177,6 +338,10 @@ def audit_apk(artifact_path: Path) -> dict:
         "size_bytes": size_bytes,
         "size_mib": round(size_bytes / (1024 * 1024), 2),
         "dex_count": len(dex_files),
+        "abis": sorted_abis,
+        "test_only": test_only,
+        "debuggable": debuggable,
+        "sideloadable": not test_only,
         "native_64bit_so_count": len(so_reports),
         "all_16kb_aligned": all(s["elf_16k_ok"] and s["zip_16k_ok"] for s in so_reports),
         "native_64bit_libs": so_reports,
@@ -197,8 +362,8 @@ def main() -> int:
         print(json.dumps(res, indent=2, ensure_ascii=False))
     else:
         print(f"=== AIBridge APK/AAB Binary Audit: {'PASS' if res['ok'] else 'FAIL'} ===")
-        print(f"File: {res['artifact']} ({res['size_mib']} MiB | {res['dex_count']} DEX | {res['native_64bit_so_count']} 64-bit .so)")
-        print(f"16KB Page Alignment: {'OK' if res['all_16kb_aligned'] else 'FAILED'}")
+        print(f"File: {res['artifact']} ({res['size_mib']} MiB | {res['dex_count']} DEX | {res['native_64bit_so_count']} 64-bit .so | ABIs={','.join(res['abis']) or 'none'})")
+        print(f"16KB Page Alignment: {'OK' if res['all_16kb_aligned'] else 'FAILED'} | Sideloadable: {'YES' if res['sideloadable'] else 'NO (testOnly)'} | Debuggable: {res['debuggable']}")
         for f in res["findings"]:
             print(f"  [{f['severity']}] {f['id']} ({f['entry']}) - {f['title']}")
             print(f"      Fix: {f['fix']}")

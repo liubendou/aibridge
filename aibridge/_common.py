@@ -19,7 +19,7 @@ import zlib
 from pathlib import Path
 from typing import Iterable
 
-VERSION = "3.4.0"
+VERSION = "3.5.0"
 
 _PKG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 _ACTIVITY_RE = re.compile(r"^[A-Za-z0-9_.$]+(/[A-Za-z0-9_.$]+)?$")

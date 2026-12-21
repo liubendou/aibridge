@@ -413,6 +413,76 @@ def detect_gradle_daemons(clean: bool = False) -> dict:
     }
 
 
+def detect_native_jni_toolchains(sdk_dir: str = "") -> dict:
+    """Detect optional Rust + Android NDK JNI cross-compilation toolchain (non-failing info check)."""
+    ndk_candidates: list[str] = []
+    for env_key in ("ANDROID_NDK_HOME", "ANDROID_NDK_ROOT", "NDK_HOME"):
+        val = os.environ.get(env_key, "").strip()
+        if val and os.path.isdir(val):
+            ndk_candidates.append(val)
+    if sdk_dir:
+        ndk_root = os.path.join(sdk_dir, "ndk")
+        if os.path.isdir(ndk_root):
+            for entry in sorted(os.listdir(ndk_root), key=_semver_sort_key, reverse=True):
+                cand = os.path.join(ndk_root, entry)
+                if os.path.isdir(cand):
+                    ndk_candidates.append(cand)
+        legacy_ndk = os.path.join(sdk_dir, "ndk-bundle")
+        if os.path.isdir(legacy_ndk):
+            ndk_candidates.append(legacy_ndk)
+
+    ndk_dir = ""
+    ndk_version = ""
+    for cand in ndk_candidates:
+        if os.path.isdir(os.path.join(cand, "toolchains", "llvm", "prebuilt")):
+            ndk_dir = cand
+            ndk_version = os.path.basename(cand.rstrip(os.sep))
+            break
+
+    rustc = shutil.which("rustc") or ""
+    cargo = shutil.which("cargo") or ""
+    rustup = shutil.which("rustup") or ""
+    rust_targets: list[str] = []
+    if rustup:
+        rc, out = _run([rustup, "target", "list", "--installed"], timeout=6)
+        if rc == 0:
+            rust_targets = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    has_aarch64_android = "aarch64-linux-android" in rust_targets
+
+    missing: list[str] = []
+    recommended_cmds: list[str] = []
+    if not ndk_dir:
+        missing.append("Android NDK")
+        recommended_cmds.append('sdkmanager "ndk;29.0.14206865"')
+    if not rustc or not cargo:
+        missing.append("Rust toolchain (rustc/cargo)")
+        recommended_cmds.append("curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh")
+    if rustup and not has_aarch64_android:
+        missing.append("aarch64-linux-android Rust target")
+        recommended_cmds.append("rustup target add aarch64-linux-android")
+    elif not rustup and not has_aarch64_android:
+        missing.append("aarch64-linux-android Rust target")
+
+    ready = bool(ndk_dir and rustc and cargo and has_aarch64_android)
+    note = (
+        f"Rust/NDK JNI ready (NDK={ndk_version}, aarch64-linux-android installed)."
+        if ready
+        else f"Optional Rust/NDK JNI missing: {', '.join(missing)}."
+    )
+    return {
+        "status": "ok" if ready else "info",
+        "ready": ready,
+        "ndk_dir": ndk_dir,
+        "ndk_version": ndk_version,
+        "rustc": rustc,
+        "cargo": cargo,
+        "rust_targets": rust_targets,
+        "has_aarch64_android": has_aarch64_android,
+        "note": note,
+        "recommended_cmds": recommended_cmds,
+    }
+
+
 def detect_devices_and_aibridge() -> dict:
     jar_path = resolve_data_file("device", "prebuilt", "aibridge_agent.jar")
     adb = find_adb()
@@ -494,7 +564,18 @@ def run_doctor(skip_network: bool = False, auto_fix: bool = False, clean_daemons
     except Exception as e:
         vm = {"status": "warn", "note": str(e)}
 
-    checks = {"jdk": jdk, "android_sdk": sdk, "disk": disk, "gradle_daemons": daemons, "virtual_edition": vm, "network": net, "devices": dev}
+    native_jni = detect_native_jni_toolchains(sdk.get("sdk_dir", ""))
+
+    checks = {
+        "jdk": jdk,
+        "android_sdk": sdk,
+        "native_jni": native_jni,
+        "disk": disk,
+        "gradle_daemons": daemons,
+        "virtual_edition": vm,
+        "network": net,
+        "devices": dev,
+    }
     statuses = [c["status"] for c in checks.values()]
     overall = "fail" if "fail" in statuses else ("warn" if "warn" in statuses else "ok")
     fixes = []

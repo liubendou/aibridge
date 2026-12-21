@@ -209,6 +209,7 @@ def scaffold_project(
     bootstrap_wrapper: bool = True,
     packs: list[str] | None = None,
     libs: list[str] | None = None,
+    with_rust_jni: bool = False,
     force: bool = False,
 ) -> dict:
     if not re.match(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", package_name):
@@ -239,6 +240,11 @@ def scaffold_project(
     kt_app_name = _escape_kotlin_string(app_name)
 
     # 1. .gitignore (strict secret & keystore leak protection)
+    extra_gitignore = (
+        "\n# Rust JNI build artifacts\napp/src/main/jniLibs/\nrust/target/\n"
+        if with_rust_jni
+        else ""
+    )
     _write(
         out_dir / ".gitignore",
         """# Gradle & Android build outputs
@@ -264,7 +270,7 @@ google-services.json
 .idea/
 *.iml
 .DS_Store
-""",
+""" + extra_gitignore,
     )
 
     # 2. local.properties (auto-configured sdk.dir)
@@ -378,6 +384,11 @@ kotlin {
     }
 }
 """
+    ndk_block = (
+        '        ndk {\n            abiFilters += listOf("arm64-v8a")\n        }\n'
+        if with_rust_jni
+        else ""
+    )
     _write(
         out_dir / "app" / "build.gradle.kts",
         f"""import java.io.FileInputStream
@@ -407,7 +418,7 @@ android {{
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }}
+{ndk_block}    }}
 
     signingConfigs {{
         if (releaseStorePath.isNotBlank() && rootProject.file(releaseStorePath).isFile) {{
@@ -470,12 +481,17 @@ keyAlias=upload
 keyPassword=CHANGE_ME
 """,
     )
+    proguard_extra = (
+        f"\n# Keep Rust JNI bridge methods\n-keep class {package_name}.bridge.NativeBridge {{ *; }}\n"
+        if with_rust_jni
+        else ""
+    )
     _write(
         out_dir / "app" / "proguard-rules.pro",
         f"""# Keep source file & line numbers for readable crash stack traces
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
-""",
+{proguard_extra}""",
     )
 
     # 9. AndroidManifest.xml (Android 16/17 adaptive-safe: no portrait lock, predictive back, allowBackup=false)
@@ -833,7 +849,159 @@ zipStorePath=wrapper/dists
                 "Install Gradle once (`brew install gradle` / `sdk install gradle` / Android Studio) and run `gradle wrapper` inside the project."
             )
 
-    # 15. Optional 2026 OSS Library Arsenal packs / libs injection
+    # 15. Optional 16KB-aligned Rust JNI native engine scaffold
+    rust_jni_files: list[str] = []
+    if with_rust_jni:
+        jni_pkg = package_name.replace("_", "_1").replace(".", "_")
+        lib_base = re.sub(r"[^a-z0-9_]", "_", package_name.split(".")[-1].lower()) or "native_core"
+        if lib_base[0].isdigit():
+            lib_base = f"app_{lib_base}"
+        lib_so_name = f"{lib_base}_jni"
+
+        _write(
+            out_dir / "rust" / ".cargo" / "config.toml",
+            """[target.aarch64-linux-android]
+# Mandatory 16KB ELF64 page alignment for Android 15+/Google Play API 35+
+# Linker/CC/AR are auto-configured by scripts/build-rust-android.sh from ANDROID_NDK_HOME/ANDROID_HOME.
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+""",
+        )
+        _write(
+            out_dir / "rust" / "Cargo.toml",
+            f"""[package]
+name = "{lib_so_name}"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "{lib_so_name}"
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+""",
+        )
+        _write(
+            out_dir / "rust" / "src" / "lib.rs",
+            f"""#[cfg(target_os = "android")]
+mod android_jni {{
+    use jni::objects::JClass;
+    use jni::sys::jstring;
+    use jni::JNIEnv;
+
+    #[no_mangle]
+    pub extern "system" fn Java_{jni_pkg}_bridge_NativeBridge_nativeVersion(
+        env: JNIEnv,
+        _class: JClass,
+    ) -> jstring {{
+        env.new_string("0.1.0")
+            .map(|s| s.into_raw())
+            .unwrap_or(std::ptr::null_mut())
+    }}
+}}
+
+pub fn engine_version() -> &'static str {{
+    "0.1.0"
+}}
+
+#[cfg(test)]
+mod tests {{
+    use super::*;
+
+    #[test]
+    fn returns_version() {{
+        assert_eq!(engine_version(), "0.1.0");
+    }}
+}}
+""",
+        )
+        _write(
+            java_root / "bridge" / "NativeBridge.kt",
+            f"""package {package_name}.bridge
+
+object NativeBridge {{
+    val loaded: Boolean = runCatching {{
+        System.loadLibrary("{lib_so_name}")
+        true
+    }}.getOrDefault(false)
+
+    @JvmStatic
+    external fun nativeVersion(): String
+
+    fun versionOrFallback(): String = if (loaded) {{
+        runCatching {{ nativeVersion() }}.getOrDefault("error")
+    }} else {{
+        "unavailable"
+    }}
+}}
+""",
+        )
+        build_sh = out_dir / "scripts" / "build-rust-android.sh"
+        _write(
+            build_sh,
+            f"""#!/usr/bin/env bash
+set -euo pipefail
+
+JSON_MODE=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) JSON_MODE=1 ;;
+    -y|--yes|--non-interactive) ;;
+  esac
+done
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+SDK_DIR="${{ANDROID_HOME:-${{ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}}}"
+NDK_DIR="${{ANDROID_NDK_HOME:-${{NDK_HOME:-}}}}"
+
+if [[ -z "$NDK_DIR" && -d "$SDK_DIR/ndk" ]]; then
+  NDK_DIR="$(ls -1d "$SDK_DIR/ndk"/* 2>/dev/null | sort -V | tail -n 1 || true)"
+fi
+
+if [[ -z "$NDK_DIR" || ! -d "$NDK_DIR/toolchains/llvm/prebuilt" ]]; then
+  MSG="Android NDK not found. Install via sdkmanager \\"ndk;29.0.14206865\\" or set ANDROID_NDK_HOME."
+  if [[ "$JSON_MODE" == "1" ]]; then
+    printf '{{"ok":false,"error":"%s"}}\\n' "$MSG"
+  else
+    echo "[ERROR] $MSG" >&2
+  fi
+  exit 1
+fi
+
+HOST_TAG="$(ls -1 "$NDK_DIR/toolchains/llvm/prebuilt" | head -n 1)"
+NDK_BIN="$NDK_DIR/toolchains/llvm/prebuilt/$HOST_TAG/bin"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android24-clang"
+export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android24-clang"
+export CXX_aarch64_linux_android="$NDK_BIN/aarch64-linux-android24-clang++"
+export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+
+cd "$ROOT_DIR/rust"
+cargo build --release --target aarch64-linux-android
+
+OUT_DIR="$ROOT_DIR/app/src/main/jniLibs/arm64-v8a"
+mkdir -p "$OUT_DIR"
+SO_OUT="$OUT_DIR/lib{lib_so_name}.so"
+cp "target/aarch64-linux-android/release/lib{lib_so_name}.so" "$SO_OUT"
+
+if [[ "$JSON_MODE" == "1" ]]; then
+  SIZE_BYTES="$(wc -c < "$SO_OUT" | tr -d ' ')"
+  printf '{{"ok":true,"so_path":"%s","size_bytes":%s,"ndk_dir":"%s"}}\\n' "$SO_OUT" "$SIZE_BYTES" "$NDK_DIR"
+else
+  echo "[OK] Built 16KB-aligned JNI library: $SO_OUT"
+fi
+""",
+        )
+        os.chmod(build_sh, 0o755)
+        rust_jni_files = [
+            "rust/.cargo/config.toml",
+            "rust/Cargo.toml",
+            "rust/src/lib.rs",
+            f"app/src/main/java/{pkg_path.as_posix()}/bridge/NativeBridge.kt",
+            "scripts/build-rust-android.sh",
+        ]
+
+    # 16. Optional 2026 OSS Library Arsenal packs / libs injection
     catalog_result = None
     if packs or libs:
         catalog_result = aib_catalog.install_into_project(
@@ -854,6 +1022,8 @@ zipStorePath=wrapper/dists
         "versions": prof,
         "sdk_dir": sdk_dir,
         "china_mirror": china_mirror,
+        "with_rust_jni": with_rust_jni,
+        "rust_jni_files": rust_jni_files,
         "wrapper_bootstrapped": wrapper_bootstrapped,
         "wrapper_note": wrapper_note,
         "icon_files": icon_files,
@@ -862,7 +1032,7 @@ zipStorePath=wrapper/dists
             []
             if wrapper_bootstrapped or not bootstrap_wrapper
             else [f"cd {out_dir} && gradle wrapper --gradle-version {prof['gradle']}"]
-        ) + [f"aibridge audit {out_dir} --json"],
+        ) + (["./scripts/build-rust-android.sh --yes --json"] if with_rust_jni else []) + [f"aibridge audit {out_dir} --json"],
     }
 
 
@@ -875,6 +1045,7 @@ def main() -> int:
     ap.add_argument("--china-mirror", action="store_true", help="Pre-configure Aliyun Maven mirrors in settings.gradle.kts")
     ap.add_argument("--packs", default="", help="Comma-separated OSS preset packs (e.g. ui_delight,motion_fx,micro_ux,audio_pro)")
     ap.add_argument("--libs", default="", help="Comma-separated individual OSS library IDs from data/oss_catalog.json")
+    ap.add_argument("--with-rust-jni", action="store_true", help="Include a 16KB ELF64-aligned Rust cdylib JNI bridge template")
     ap.add_argument("--no-wrapper-bootstrap", action="store_true", help="Skip invoking local gradle wrapper bootstrap")
     ap.add_argument("--force", action="store_true", help="Overwrite files if --out already exists and is non-empty")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
@@ -892,6 +1063,7 @@ def main() -> int:
         bootstrap_wrapper=not args.no_wrapper_bootstrap,
         packs=packs or None,
         libs=libs or None,
+        with_rust_jni=args.with_rust_jni,
         force=args.force,
     )
     if args.json:

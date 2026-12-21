@@ -2,6 +2,22 @@
 
 All notable changes to AIBridge are documented in this file.
 
+## [3.5.0] — 2026-12-21
+
+### Driven by Real-World Unrooted Android 16 Production Usage ([`liubendou/localmesh-router`](https://github.com/liubendou/localmesh-router))
+- **Pure-Python Binary AXML Manifest & ABI Bloat Auditor (`scripts/aib_apk_check.py`)**:
+  - Added zero-dependency binary AXML parser (`inspect_manifest_flags`) reading `RES_STRING_POOL_TYPE`, `RES_XML_RESOURCE_MAP_TYPE`, and `RES_XML_START_ELEMENT_TYPE` directly from `AndroidManifest.xml` to report `test_only`, `debuggable`, `sideloadable`, and `abis`.
+  - Emits `MEDIUM APK-05-TEST-ONLY` when AGP `-Pandroid.injected.build.abi` or `android:testOnly="true"` blocks manual sideloading.
+  - Emits `INFO APK-06-EMULATOR-ABI-BLOAT` when `.apk` bundles unused `x86_64` native libraries alongside `arm64-v8a` (reporting exact MiB savings; guided `localmesh-router` from `54.00 MiB` → `20.30 MiB`, −62.4%).
+- **First-Class Rust JNI + NDK Toolchain Support (`aib_env_doctor` & `aib_project_scaffold`)**:
+  - `aib_env_doctor` adds non-blocking `checks["native_jni"]` probing Android NDK (`$ANDROID_NDK_HOME` / `$ANDROID_HOME/ndk/*`), `rustc`/`cargo`, and the `aarch64-linux-android` Rust target.
+  - `aib_project_scaffold` adds `with_rust_jni=True` / `--with-rust-jni`, generating a 100/100-audited 16 KB-aligned Rust JNI template (`rust/.cargo/config.toml` with `-Wl,-z,max-page-size=16384`, portable `scripts/build-rust-android.sh`, `NativeBridge.kt`, ProGuard `-keep`, and `abiFilters("arm64-v8a")`).
+- **Unrooted OEM Resilience & Live Runtime Assertions (`aib_apk_install`, `aib_app_launch`, `aib_run`)**:
+  - `aib_apk_install` adds `allow_test_only=True` (`-t`), `timeout_sec=90` catching `TimeoutExpired` cleanly, and `fallback_push_download=True` pushing to `/sdcard/Download/<apk>` when OEM confirmation dialogs (e.g., vivo OriginOS / MIUI) time out or return `INSTALL_FAILED_USER_RESTRICTED`.
+  - `aib_app_launch` and `aib_run` pass `--user 0` on `pm clear` / `am force-stop`, fixing multi-user/clone-app OEM errors (such as OriginOS `user 666`).
+  - `aib_run` adds `sideloadable=True` (omits `-Pandroid.injected.build.abi` so the built APK is cleanly shareable) and `assert_ui_contains` / `--assert-ui` (case-insensitive live UI-tree behavioral assertions returning `failed_stage="assert_ui"` + `missing_ui_texts` on mismatch).
+- **Regression Tests**: Expanded `tests/test_aibridge_studio.py` from 25 → **28 tests** (all passing in `<2s`).
+
 ## [3.4.0] — 2026-12-19
 
 ### Unrooted-First Positioning & Packaging

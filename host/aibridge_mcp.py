@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.4.0, Unrooted-First)
+aibridge_mcp.py - Zero-Dependency JSON-RPC 2.0 MCP Server for AIBridge (v3.5.0, Unrooted-First)
 Defaults to `--profile studio` (23 tools, 100% unrooted/pure-ADB safe — zero root or memory tools).
 Optional profiles: `studio` (23), `lite` (30), `root` (38), `kernel` / `all` (43) via `--profile` or `AIBRIDGE_PROFILE`.
 
@@ -387,6 +387,7 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         skip_build = bool(args.get("skip_build", False))
         apk_path = str(args.get("apk_path", "")).strip()
         abi_filter = bool(args.get("abi_filter", True))
+        sideloadable = bool(args.get("sideloadable", False))
         fast_deploy = bool(args.get("fast_deploy", True))
         clear_data = bool(args.get("clear_data", False))
         wait_ms = max(0, min(int(args.get("wait_ms", 800)), 10000))
@@ -397,13 +398,14 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         return_image = bool(args.get("return_image", True))
         save_screenshot = str(args.get("save_screenshot", "")).strip()
         include_ui_tree = bool(args.get("include_ui_tree", False))
+        assert_ui_contains = [str(x) for x in (args.get("assert_ui_contains") or []) if str(x).strip()]
         timeout_sec = int(args.get("timeout_sec", 300))
 
         stages: dict = {}
         abi_used = ""
         if not skip_build and not apk_path:
             extra = [str(x) for x in (args.get("extra_args") or [])]
-            if abi_filter and not any("android.injected.build.abi" in x for x in extra):
+            if abi_filter and not sideloadable and not any("android.injected.build.abi" in x for x in extra):
                 detected_abi = _get_device_prop(serial, "ro.product.cpu.abi")
                 if detected_abi and re.match(r"^[A-Za-z0-9_-]+$", detected_abi):
                     abi_used = detected_abi
@@ -490,8 +492,8 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         if deep_link:
             adb = _adb_base(serial)
             if clear_data:
-                subprocess.run(adb + ["shell", "pm", "clear", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
-            subprocess.run(adb + ["shell", "am", "force-stop", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+                subprocess.run(adb + ["shell", "pm", "clear", "--user", "0", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+            subprocess.run(adb + ["shell", "am", "force-stop", "--user", "0", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
             launch_res = handle_dev_tool("aib_open_url", {"url": deep_link, "package_name": pkg, "serial": serial})
             if launch_res.get("ok"):
                 for _ in range(8):
@@ -547,18 +549,35 @@ def handle_dev_tool(name: str, args: dict) -> dict:
             except Exception as e:
                 stages["screenshot"] = {"ok": False, "error": str(e)}
 
-        if include_ui_tree:
+        if include_ui_tree or assert_ui_contains:
             try:
-                stages["ui_tree"] = handle_dev_tool("aib_ui_tree", {"serial": serial, "interactive_only": True, "max_nodes": 80})
+                stages["ui_tree"] = handle_dev_tool("aib_ui_tree", {
+                    "serial": serial,
+                    "interactive_only": not bool(assert_ui_contains),
+                    "max_nodes": 200 if assert_ui_contains else 80,
+                })
             except Exception as e:
                 stages["ui_tree"] = {"ok": False, "error": str(e)}
+
+        missing_ui_texts: list[str] = []
+        if assert_ui_contains:
+            ui_tree_res = stages.get("ui_tree") or {}
+            if not ui_tree_res.get("ok"):
+                missing_ui_texts = list(assert_ui_contains)
+            else:
+                hay = "\n".join(
+                    f"{n.get('text', '')}\n{n.get('desc', '')}"
+                    for n in (ui_tree_res.get("nodes") or [])
+                ).lower()
+                missing_ui_texts = [needle for needle in assert_ui_contains if needle.lower() not in hay]
 
         has_crash = bool(log_res.get("has_crash", False))
         has_anr = bool(log_res.get("has_anr", False))
         summary = {
-            "ok": not (has_crash or has_anr),
+            "ok": not (has_crash or has_anr or missing_ui_texts),
             "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
             "abi_used": abi_used,
+            "sideloadable_build": sideloadable,
             "apk_path": apk_path,
             "package_name": pkg,
             "pid": pid,
@@ -570,6 +589,10 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         if has_crash or has_anr:
             summary["failed_stage"] = "runtime"
             summary["error"] = "Crash or ANR detected in logcat after launch; see stages.logcat.lines."
+        elif missing_ui_texts:
+            summary["failed_stage"] = "assert_ui"
+            summary["missing_ui_texts"] = missing_ui_texts
+            summary["error"] = f"UI assertion failed: missing {missing_ui_texts}"
         if img_part is not None:
             summary["_mcp_content"] = [img_part, {"type": "text", "text": json.dumps(summary, ensure_ascii=False)}]
         return summary
@@ -661,6 +684,7 @@ def handle_dev_tool(name: str, args: dict) -> dict:
             bootstrap_wrapper=bool(args.get("bootstrap_wrapper", True)),
             packs=list(args.get("packs") or []) or None,
             libs=list(args.get("libs") or []) or None,
+            with_rust_jni=bool(args.get("with_rust_jni", False)),
             force=bool(args.get("force", False)),
         )
 
@@ -794,12 +818,17 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         serial = validate_serial(str(args.get("serial", "")))
         replace = bool(args.get("replace", True))
         grant = bool(args.get("grant_permissions", True))
+        allow_test_only = bool(args.get("allow_test_only", True))
         want_fast = bool(args.get("fast_deploy", True)) and replace
+        timeout_sec = max(5, int(args.get("timeout_sec", 90)))
+        fallback_push_download = bool(args.get("fallback_push_download", False))
 
         def _build_install_cmd(use_fast: bool) -> list[str]:
             c = _adb_base(serial) + ["install"]
             if replace:
                 c.append("-r")
+            if allow_test_only:
+                c.append("-t")
             if grant:
                 c.append("-g")
             if use_fast:
@@ -809,18 +838,30 @@ def handle_dev_tool(name: str, args: dict) -> dict:
 
         t0 = time.perf_counter()
         used_fast = want_fast
-        proc = subprocess.run(_build_install_cmd(used_fast), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
-        out_txt = (proc.stdout or "").strip()
-        if used_fast and not (proc.returncode == 0 and "Success" in out_txt) and "INSTALL_FAILED_" not in out_txt:
-            # Older adb or devices without fastdeploy support: retry transparently with standard install
-            used_fast = False
-            proc = subprocess.run(_build_install_cmd(False), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+        timed_out = False
+        exit_code = -1
+        out_txt = ""
+        try:
+            proc = subprocess.run(_build_install_cmd(used_fast), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec)
+            exit_code = proc.returncode
             out_txt = (proc.stdout or "").strip()
-        ok = proc.returncode == 0 and "Success" in out_txt
+            if used_fast and not (exit_code == 0 and "Success" in out_txt) and "INSTALL_FAILED_" not in out_txt:
+                # Older adb or devices without fastdeploy support: retry transparently with standard install
+                used_fast = False
+                proc = subprocess.run(_build_install_cmd(False), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec)
+                exit_code = proc.returncode
+                out_txt = (proc.stdout or "").strip()
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            exit_code = -1
+            out_txt = f"adb install timed out after {timeout_sec}s (user confirmation prompt may be waiting on screen)."
+
+        ok = (not timed_out) and exit_code == 0 and ("Success" in out_txt)
         meta = _inspect_apk_metadata(apk_path)
         out: dict = {
             "ok": ok,
-            "exit_code": proc.returncode,
+            "exit_code": exit_code,
+            "timed_out": timed_out,
             "fast_deploy_used": used_fast and ok,
             "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
             "output": out_txt,
@@ -829,8 +870,25 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         out.update(meta)
         if not ok:
             hint = _install_failure_hint(out_txt, serial, meta.get("package_name", ""))
+            if not hint and timed_out:
+                mfr = _get_device_prop(serial, "ro.product.manufacturer")
+                hint = get_oem_install_hint(mfr)
             if hint:
                 out["hint"] = hint
+            if fallback_push_download and (timed_out or "INSTALL_FAILED_USER_RESTRICTED" in out_txt):
+                remote_path = f"/sdcard/Download/{os.path.basename(apk_path)}"
+                try:
+                    push_proc = subprocess.run(
+                        _adb_base(serial) + ["push", apk_path, remote_path],
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT,
+                        text=True,
+                        timeout=60,
+                    )
+                    if push_proc.returncode == 0:
+                        out["fallback_pushed_path"] = remote_path
+                except Exception:
+                    pass
         return out
 
     if name == "aib_app_launch":
@@ -840,9 +898,9 @@ def handle_dev_tool(name: str, args: dict) -> dict:
         adb = _adb_base(serial)
 
         if args.get("clear_data", False):
-            subprocess.run(adb + ["shell", "pm", "clear", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+            subprocess.run(adb + ["shell", "pm", "clear", "--user", "0", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
         if args.get("force_stop", False):
-            subprocess.run(adb + ["shell", "am", "force-stop", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+            subprocess.run(adb + ["shell", "am", "force-stop", "--user", "0", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
 
         t0 = time.perf_counter()
         if act:
@@ -1087,12 +1145,12 @@ TOOLS = [
     {"name": "aib_wait_async_event", "description": "Zero-polling wait for unsolicited push events (REFLEX_HIT, CRASH, GESTURE_DONE).", "inputSchema": {"type": "object", "properties": {"timeout_ms": {"type": "integer", "default": 3000}}}},
     {"name": "aib_display_set_size", "description": "Configure physical display width/height for resolution-independent touch scaling on any Android phone.", "inputSchema": {"type": "object", "properties": {"width": {"type": "integer"}, "height": {"type": "integer"}, "rotation": {"type": "integer", "default": 0}}, "required": ["width", "height"]}},
     {"name": "aib_gradle_build", "description": "Run a Gradle task (default assembleDebug) inside an Android project, extract concise compiler errors + loop circuit-breaker error_signature, monitor Gradle daemon RAM pile-up, and locate generated APKs/AABs.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "task": {"type": "string", "default": "assembleDebug"}, "extra_args": {"type": "array", "items": {"type": "string"}}, "clean_stale_daemons": {"type": "boolean", "default": False}, "timeout_sec": {"type": "integer", "default": 300}}, "required": ["project_dir"]}},
-    {"name": "aib_apk_install", "description": "Install an APK onto a connected unrooted/rooted Android device (-r -g --fastdeploy with auto-fallback), report package_name & launchable_activity via aapt2, and provide actionable OEM install hints on failure.", "inputSchema": {"type": "object", "properties": {"apk_path": {"type": "string"}, "grant_permissions": {"type": "boolean", "default": True}, "replace": {"type": "boolean", "default": True}, "fast_deploy": {"type": "boolean", "default": True}, "serial": {"type": "string", "default": ""}}, "required": ["apk_path"]}},
+    {"name": "aib_apk_install", "description": "Install an APK onto a connected unrooted/rooted Android device (-r -t -g --fastdeploy with auto-fallback), handle OEM install timeouts with optional push to /sdcard/Download/, report package_name & launchable_activity via aapt2, and provide actionable OEM install hints.", "inputSchema": {"type": "object", "properties": {"apk_path": {"type": "string"}, "grant_permissions": {"type": "boolean", "default": True}, "replace": {"type": "boolean", "default": True}, "allow_test_only": {"type": "boolean", "default": True}, "fast_deploy": {"type": "boolean", "default": True}, "timeout_sec": {"type": "integer", "default": 90}, "fallback_push_download": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}, "required": ["apk_path"]}},
     {"name": "aib_app_launch", "description": "Launch an Android app package/activity (optional clear_data or force_stop) and return its live PID.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string"}, "activity": {"type": "string", "default": ""}, "clear_data": {"type": "boolean", "default": False}, "force_stop": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}, "required": ["package_name"]}},
     {"name": "aib_logcat_tail", "description": "Fetch crash/ANR/package-filtered logcat tail for rapid runtime diagnosis without flooding context.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string", "default": ""}, "pid": {"type": "integer", "default": 0}, "level": {"type": "string", "default": "E"}, "lines": {"type": "integer", "default": 80}, "clear_after": {"type": "boolean", "default": False}, "serial": {"type": "string", "default": ""}}}},
     {"name": "aib_ui_tree", "description": "Dump and parse Android Accessibility UI tree into compact JSON nodes with text, res_id, bounds, and center [x, y] coordinates for aib_tap.", "inputSchema": {"type": "object", "properties": {"serial": {"type": "string", "default": ""}, "max_nodes": {"type": "integer", "default": 120}, "interactive_only": {"type": "boolean", "default": False}}}},
     {"name": "aib_env_doctor", "description": "Zero-pitfall Android environment doctor: checks full JDK/javac match, Android SDK/licenses/build-tools, disk space, Gradle Daemon RAM pile-up, Maven mirror latency, and connected Android devices. Pass auto_fix=true or clean_daemons=true to self-heal.", "inputSchema": {"type": "object", "properties": {"skip_network": {"type": "boolean", "default": False}, "auto_fix": {"type": "boolean", "default": False}, "clean_daemons": {"type": "boolean", "default": False}}}},
-    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 15-17 adaptive + UDF + R8 + Golden AGP 9/8 catalog) with optional 2026 OSS preset packs (ui_delight, motion_fx, micro_ux, audio_pro, ai_chat, data_pro, media_camera, perf_qa, kmp_pro, security_obs) and individual libraries.", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}, "force": {"type": "boolean", "default": False}}, "required": ["app_name", "package_name", "out_dir"]}},
+    {"name": "aib_project_scaffold", "description": "Scaffold a 100/100 audited modern Android project (Compose + Material 3 + Edge-to-Edge + collectAsStateWithLifecycle + Android 15-17 adaptive + UDF + R8 + Golden AGP 9/8 catalog) with optional 16KB Rust JNI bridge (with_rust_jni), 2026 OSS preset packs, and individual libraries.", "inputSchema": {"type": "object", "properties": {"app_name": {"type": "string"}, "package_name": {"type": "string"}, "out_dir": {"type": "string"}, "profile": {"type": "string", "default": "auto"}, "china_mirror": {"type": "boolean", "default": False}, "bootstrap_wrapper": {"type": "boolean", "default": True}, "with_rust_jni": {"type": "boolean", "default": False}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}, "force": {"type": "boolean", "default": False}}, "required": ["app_name", "package_name", "out_dir"]}},
     {"name": "aib_oss_catalog", "description": "Curated 2026 Multi-Stack Open-Source Library Arsenal (112 libraries across 15 domains: Android/Compose UI, Glass, Animation, Micro-UX, Audio/Waveforms/Oboe/Vosk, Vision, Charts, Nav3/MVI, KMP, 3D Filament/SceneView, Security/Sentry & Flutter 2026) with 10 preset packs, recommender, legacy dep audit, and idempotent Gradle/ProGuard/Kotlin/SFX/AGSL injection.", "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["list", "search", "recommend", "install", "inspect"]}, "category": {"type": "string", "default": ""}, "ecosystem": {"type": "string", "default": ""}, "query": {"type": "string", "default": ""}, "prompt": {"type": "string", "default": ""}, "project_dir": {"type": "string", "default": ""}, "module": {"type": "string", "default": "", "description": "Optional Gradle module name (default: auto-detect app / composeApp / shared)."}, "packs": {"type": "array", "items": {"type": "string"}}, "libs": {"type": "array", "items": {"type": "string"}}, "kmp_only": {"type": "boolean", "default": False}, "safe_16kb_only": {"type": "boolean", "default": False}, "write_starters": {"type": "boolean", "default": True}, "max_libs": {"type": "integer", "default": 12}}, "required": ["action"]}},
     {"name": "aib_assets_gen", "description": "Generate 6 royalty-free micro-SFX .wav files (tap/toggle/pop/confirm/success/error) into app/src/main/res/raw/ and 5 Android 13+ AGSL RuntimeShader Compose modifiers (auroraMeshBackground, liquidGlowBorder, tactileRippleOverlay, frostedGrainOverlay, liquidProgressFill) with automatic Android 8-12 fallbacks.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "include_sfx": {"type": "boolean", "default": True}, "include_shaders": {"type": "boolean", "default": True}, "overwrite": {"type": "boolean", "default": True}}, "required": ["project_dir"]}},
     {"name": "aib_perf_probe", "description": "Quantitative Android performance probe: measures cold-start TotalTime/WaitTime ms (am start -W), parses dumpsys gfxinfo for Jank %, P50/P90/P95/P99 frame times and A+/A/B/C smoothness grade, plus live PSS memory.", "inputSchema": {"type": "object", "properties": {"package_name": {"type": "string"}, "activity": {"type": "string", "default": ""}, "serial": {"type": "string", "default": ""}, "measure_cold_start": {"type": "boolean", "default": False}, "reset_stats": {"type": "boolean", "default": False}}, "required": ["package_name"]}},
@@ -1105,7 +1163,7 @@ TOOLS = [
     {"name": "aib_keyevent", "description": "Send an Android key event (HOME, BACK, ENTER, DEL, TAB, ESC, RECENTS, VOLUME_UP, VOLUME_DOWN, POWER, KEYCODE_*, or numeric code).", "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}, "serial": {"type": "string", "default": ""}}, "required": ["key"]}},
     {"name": "aib_screenshot", "description": "Capture a readable PNG screenshot (full-resolution via screencap by default, or fast RGB565->PNG when full_res=false) and optionally return it inline as MCP image/png content.", "inputSchema": {"type": "object", "properties": {"full_res": {"type": "boolean", "default": True}, "return_image": {"type": "boolean", "default": True}, "save_path": {"type": "string", "default": ""}, "serial": {"type": "string", "default": ""}}}},
     {"name": "aib_open_url", "description": "Open an HTTP(S) URL or custom-scheme Android deep link (ACTION_VIEW) on a connected device/emulator.", "inputSchema": {"type": "object", "properties": {"url": {"type": "string"}, "package_name": {"type": "string", "default": ""}, "serial": {"type": "string", "default": ""}}, "required": ["url"]}},
-    {"name": "aib_run", "description": "Fast 1-call Android inner loop (no root required): auto-detects connected device ABI for faster Gradle debug builds, installs via --fastdeploy, launches (optionally via deep_link straight to the edited screen), waits for first frame, and returns inline PNG screenshot + error logcat + optional UI tree.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "task": {"type": "string", "default": "assembleDebug"}, "serial": {"type": "string", "default": ""}, "package_name": {"type": "string", "default": ""}, "activity": {"type": "string", "default": ""}, "deep_link": {"type": "string", "default": ""}, "apk_path": {"type": "string", "default": ""}, "skip_build": {"type": "boolean", "default": False}, "abi_filter": {"type": "boolean", "default": True}, "fast_deploy": {"type": "boolean", "default": True}, "clear_data": {"type": "boolean", "default": False}, "wait_ms": {"type": "integer", "default": 800}, "include_screenshot": {"type": "boolean", "default": True}, "return_image": {"type": "boolean", "default": True}, "save_screenshot": {"type": "string", "default": ""}, "include_ui_tree": {"type": "boolean", "default": False}, "extra_args": {"type": "array", "items": {"type": "string"}}, "timeout_sec": {"type": "integer", "default": 300}}, "required": ["project_dir"]}},
+    {"name": "aib_run", "description": "Fast 1-call Android inner loop (no root required): auto-detects connected device ABI (or sideloadable=true to skip injected ABI), installs via --fastdeploy, launches (--user 0 safe), waits for first frame, and returns inline PNG screenshot + error logcat + optional UI tree / assert_ui_contains checks.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "task": {"type": "string", "default": "assembleDebug"}, "serial": {"type": "string", "default": ""}, "package_name": {"type": "string", "default": ""}, "activity": {"type": "string", "default": ""}, "deep_link": {"type": "string", "default": ""}, "apk_path": {"type": "string", "default": ""}, "skip_build": {"type": "boolean", "default": False}, "abi_filter": {"type": "boolean", "default": True}, "sideloadable": {"type": "boolean", "default": False}, "fast_deploy": {"type": "boolean", "default": True}, "clear_data": {"type": "boolean", "default": False}, "wait_ms": {"type": "integer", "default": 800}, "include_screenshot": {"type": "boolean", "default": True}, "return_image": {"type": "boolean", "default": True}, "save_screenshot": {"type": "string", "default": ""}, "include_ui_tree": {"type": "boolean", "default": False}, "assert_ui_contains": {"type": "array", "items": {"type": "string"}}, "extra_args": {"type": "array", "items": {"type": "string"}}, "timeout_sec": {"type": "integer", "default": 300}}, "required": ["project_dir"]}},
     {"name": "aib_speedup", "description": "Analyze any existing Android/Gradle project for build-speed bottlenecks (parallel, build cache, configuration cache, JVM heap, nonTransitiveRClass, kotlin.caching, legacy kapt, Jetifier, dynamic versions, zombie daemons). Pass apply=true to safely write reversible gradle.properties fixes.", "inputSchema": {"type": "object", "properties": {"project_dir": {"type": "string"}, "apply": {"type": "boolean", "default": False}}, "required": ["project_dir"]}},
 ]
 

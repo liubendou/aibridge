@@ -28,8 +28,9 @@
 | **已有老项目 Gradle 编译慢** | 扫描 `gradle.properties`、`libs.versions.toml` 与 Gradle 脚本：检查是否缺 `parallel` / `caching` / `configuration-cache` / `nonTransitiveRClass` / `kotlin.caching`、JVM 堆内存过小、残留 `kapt`、`enableJetifier=true`、动态 `+`/`-SNAPSHOT` 版本及僵尸 Daemon；`--apply` 只写入安全可回退的 `gradle.properties` 项 | `aibridge speedup --apply` / `aib_speedup` |
 | **未 Root 国产真机连不上 / 点不动 / 装不上** | 一键探测安卓版本、ABI、分辨率、`unauthorized`/`offline`/udev 修复方法、局域网 `adb mdns services` 无线调试设备、一键配对、本地端口反向映射，以及精确到品牌的开发者选项开关提示（小米、OPPO、一加、真我、vivo、iQOO、华为、荣耀、三星、魅族、努比亚、摩托罗拉） | `aibridge devices --diagnose`、`aibridge pair`、`aibridge reverse` |
 | **JDK 缺 `javac` / 镜像下载慢** | 识别 JRE/JDK 不匹配，免 `sudo` 安装带 SHA-256 校验的便携 Eclipse Temurin JDK 21（Linux/macOS），清理僵尸 Gradle Daemon，并实测 Google / Central / 阿里云镜像延迟 | `aibridge doctor --auto-fix` / `aib_env_doctor` |
-| **发版前踩雷（验包无需安装 Android SDK）** | 24 项静态体检（密钥/keystore、明文 HTTP、exported 组件、SSL/WebView、Android 14–17 适配、Compose 可变 `UiState`、音频句柄泄漏、无障碍、`Application.onCreate` 隐私合规前置拦截、R8 规则）+ 纯 Python ELF64 16 KB 页对齐校验 | `aibridge audit`、`aibridge apk-audit` |
-| **从零建 Compose 新工程** | 生成 AGP 9/8 + Compose + Material 3 + Edge-to-Edge 模板，自带自适应矢量图标与 API 24–25 PNG 回退、`keystore.properties.example` 签名模板、加速版 `gradle.properties`，可选注入常用开源库包与微音效/AGSL 着色器 | `aibridge scaffold`、`aibridge catalog`、`aibridge assets` |
+| **发版前踩雷（验包无需安装 Android SDK）** | 24 项静态体检 + 纯 Python **二进制 AXML 清单解析**（检测 `test_only` / `debuggable` / `sideloadable` 与 `APK-06` `x86_64` 冗余提示）+ ELF64 16 KB 页对齐校验 | `aibridge audit`、`aibridge apk-audit` |
+| **从零建 Compose / Rust JNI 新工程** | 生成 AGP 9/8 + Compose + Material 3 + Edge-to-Edge 模板（支持 `--with-rust-jni` 一键生成 16 KB 对齐 Rust JNI 模板、自适应图标、签名模板、加速版 `gradle.properties`、开源库包与微音效/AGSL 着色器） | `aibridge scaffold --with-rust-jni`、`aibridge catalog`、`aibridge assets` |
+| **真实生产级实测案例（[`liubendou/localmesh-router`](https://github.com/liubendou/localmesh-router)）** | 在未 Root Android 16 真机 **0 次启动 Android Studio** 完成全栈 Rust JNI + Compose 软路由/内网应用：同机 Gradle 构建 **`30.27s → 6.88s`**（4.4×，缓存 clean `2.59s`）、APK **`54.00 → 20.30 MiB`**（−62.4%，`10 DEX → 1 DEX`）、安全审计 **`100/100`**、**`5/5` 16 KB + `test_only=false` PASS** | [`localmesh-router` 实战实录](https://github.com/liubendou/localmesh-router/blob/main/docs/aibridge-case-study.md) |
 
 ---
 
@@ -96,10 +97,10 @@ npx skills add liubendou/aibridge
 
 每个工具均声明了标准 MCP `annotations`（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`）。默认 `studio` 档全部走标准 ADB，**不含** Root、内存读写或内核工具：
 
-- **编译与内循环（6）**：`aib_run`、`aib_speedup`、`aib_gradle_build`（含 JUnit XML 失败用例提取与 `error_signature`）、`aib_apk_install`（`--fastdeploy` + OEM 安装失败提示）、`aib_app_launch`、`aib_logcat_tail`
+- **编译与内循环（6）**：`aib_run`（支持 `sideloadable=true` 免 `testOnly` 构建与 `assert_ui_contains` 实时 UI 断言）、`aib_speedup`、`aib_gradle_build`（含 JUnit XML 失败用例提取与 `error_signature`）、`aib_apk_install`（`-t`、`--fastdeploy` 及国产 OEM 弹窗超时自动 `fallback_push_download` 推入 `/sdcard/Download/`）、`aib_app_launch`（兼容 `--user 0` 防 OriginOS `user 666` 报错）、`aib_logcat_tail`
 - **设备与界面交互（8）**：`aib_devices`（支持 `diagnose=true`）、`aib_screenshot`（内联 PNG）、`aib_ui_tree`（`--compressed` 重试与动画阻塞提示）、`aib_tap`、`aib_gesture_swipe`、`aib_input_text`、`aib_keyevent`、`aib_open_url`
-- **环境、脚手架与资源（4）**：`aib_env_doctor`、`aib_project_scaffold`、`aib_oss_catalog`、`aib_assets_gen`
-- **审计、性能与虚拟机（5）**：`aib_security_audit`、`aib_apk_audit`、`aib_perf_probe`、`aib_ui_diff`、`aib_vm_manage`（Apple Silicon 自动选 `arm64-v8a` AVD；Docker Redroid 仅支持 Linux）
+- **环境、脚手架与资源（4）**：`aib_env_doctor`（新增 Android NDK + Rust `aarch64-linux-android` 体检）、`aib_project_scaffold`（新增 `with_rust_jni=true` 16 KB 模板）、`aib_oss_catalog`、`aib_assets_gen`
+- **审计、性能与虚拟机（5）**：`aib_security_audit`、`aib_apk_audit`（纯 Python ELF64 16 KB + 二进制 AXML `testOnly`/`debuggable` + `x86_64` ABI 体积膨胀检查）、`aib_perf_probe`、`aib_ui_diff`、`aib_vm_manage`（Apple Silicon 自动选 `arm64-v8a` AVD；Docker Redroid 仅支持 Linux）
 
 如需可选的免 Root 常驻 DEX Agent、Root 内存快照或自定义内核挂钩，可显式传入 `--profile lite`（30）、`root`（38）或 `kernel` / `all`（43）——详见 [`docs/KERNEL_AND_ROOT_EDITION.md`](./docs/KERNEL_AND_ROOT_EDITION.md)。
 

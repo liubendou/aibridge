@@ -1,9 +1,9 @@
 ---
 name: aibridge
-description: Unrooted-first Android dev accelerator & MCP server (v3.4.0): 1-call aib_run inner loop, Gradle build-speed optimizer, 24-point audit, 16KB ELF64 verifier, OEM/Wi-Fi diagnostics, Compose scaffolder & OSS catalog.
+description: Unrooted-first Android dev accelerator & MCP server (v3.5.0): 1-call aib_run (with sideloadable & assert_ui_contains), Gradle speedup, 24-point audit, pure-Python AXML testOnly + 16KB ELF64 + ABI bloat verifier, Rust JNI 16KB scaffold, NDK/Rust doctor & OEM fallback.
 ---
 
-# AIBridge Skill (v3.4.0 · Unrooted-First · Pure MIT PyPI Package)
+# AIBridge Skill (v3.5.0 · Unrooted-First · Pure MIT PyPI Package)
 
 `AIBridge` accelerates everyday Android app development on **stock, locked-bootloader, unrooted Android 8–16 phones** (USB or Wi-Fi) and emulators — no root or kernel patching required. The MCP server defaults to **`--profile studio` (23 pure-ADB, unrooted-safe tools)** and complements Google's official `Android CLI`.
 
@@ -38,7 +38,7 @@ pip install -e .
 claude mcp add aibridge -- aibridge-mcp   # defaults to --profile studio (23 unrooted-safe tools)
 ```
 
-Default `--profile studio` tools (`serverInfo.name = "aibridge"`, `v3.4.0`):
+Default `--profile studio` tools (`serverInfo.name = "aibridge"`, `v3.5.0`):
 - **Inner Loop & Build (6)**: `aib_run`, `aib_speedup`, `aib_gradle_build`, `aib_apk_install`, `aib_app_launch`, `aib_logcat_tail`
 - **Device & UI Interaction (8)**: `aib_devices`, `aib_screenshot` (inline PNG), `aib_ui_tree`, `aib_tap`, `aib_gesture_swipe`, `aib_input_text`, `aib_keyevent`, `aib_open_url`
 - **Environment, Scaffold & Assets (4)**: `aib_env_doctor`, `aib_project_scaffold`, `aib_oss_catalog`, `aib_assets_gen`

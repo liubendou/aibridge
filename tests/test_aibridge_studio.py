@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automated zero-dependency regression test suite for AIBridge v3.4.0 (unrooted-first):
+Automated zero-dependency regression test suite for AIBridge v3.5.0 (unrooted-first):
   - 112-library 2026 Multi-Stack OSS Catalog (Android/KMP/Flutter/3D/Security) integrity, search, recommender, idempotent installer, plugin injection & inspector
   - Procedural zero-copyright Micro-SFX (.wav) & 5 AGSL RuntimeShader generator (aib_assets.py)
   - Scaffolder with adaptive launcher icons, signing template & UI / Animation / Micro-Interaction / Audio preset packs
@@ -273,7 +273,7 @@ Number Slow bitmap uploads: 0
             p.stdout.close()
             p.wait(timeout=15)
 
-            self.assertEqual(lines[0]["result"]["serverInfo"], {"name": "aibridge", "version": "3.4.0"})
+            self.assertEqual(lines[0]["result"]["serverInfo"], {"name": "aibridge", "version": "3.5.0"})
             # Default profile is `studio` (23 unrooted-safe pure-ADB tools)
             self.assertEqual(len(lines[1]["result"]["tools"]), 23)
             rec = json.loads(lines[2]["result"]["content"][0]["text"])
@@ -520,7 +520,7 @@ fun ok(s: String) { val msg = "Hello!!!!!!!!" }
         with contextlib.redirect_stdout(buf):
             rc = aib_cli.main(["--version"])
         self.assertEqual(rc, 0)
-        self.assertEqual(buf.getvalue().strip(), "aibridge 3.4.0")
+        self.assertEqual(buf.getvalue().strip(), "aibridge 3.5.0")
 
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -882,6 +882,200 @@ fun ok(s: String) { val msg = "Hello!!!!!!!!" }
             with self.assertRaises(ConnectionError) as wctx:
                 aibridge_client.AIBridgeClient(wireless="192.168.1.9:37891")
             self.assertIn("aibridge pair", str(wctx.exception))
+
+    def test_v35_axml_flags_and_emulator_abi_bloat(self):
+        # Build minimal synthetic binary AXML with UTF-8 string pool + resource map + <application>
+        def _utf8_str(s: str) -> bytes:
+            enc = s.encode("utf-8")
+            return bytes([len(s), len(enc)]) + enc + b"\x00"
+
+        def _make_axml(test_only: bool, debuggable: bool) -> bytes:
+            strs = ["testOnly", "debuggable", "application"]
+            encoded = [_utf8_str(s) for s in strs]
+            offsets = []
+            cur = 0
+            for e in encoded:
+                offsets.append(cur)
+                cur += len(e)
+            pool_data = b"".join(encoded)
+            while len(pool_data) % 4 != 0:
+                pool_data += b"\x00"
+            offsets_bytes = b"".join(struct.pack("<I", o) for o in offsets)
+            strings_start = 28 + len(offsets_bytes)
+            sp_size = strings_start + len(pool_data)
+            sp_chunk = struct.pack("<HHIIIIII", 0x0001, 28, sp_size, len(strs), 0, 0x100, strings_start, 0) + offsets_bytes + pool_data
+
+            res_map_ids = [0x01010272, 0x0101000F]
+            rm_size = 8 + 4 * len(res_map_ids)
+            rm_chunk = struct.pack("<HHI", 0x0180, 8, rm_size) + b"".join(struct.pack("<I", x) for x in res_map_ids)
+
+            attrs = (
+                struct.pack("<iiiHBBI", -1, 0, -1, 8, 0, 0x12, 0xFFFFFFFF if test_only else 0)
+                + struct.pack("<iiiHBBI", -1, 1, -1, 8, 0, 0x12, 0xFFFFFFFF if debuggable else 0)
+            )
+            elem_body = struct.pack("<iiHHHHHH", -1, 2, 20, 20, 2, 0, 0, 0) + attrs
+            # RES_XML_START_ELEMENT_TYPE header is 16 bytes (type, hdrSize, chunkSize, line, comment)
+            elem_chunk = struct.pack("<HHIII", 0x0102, 16, 16 + len(elem_body), 1, 0xFFFFFFFF) + elem_body
+            total = 8 + len(sp_chunk) + len(rm_chunk) + len(elem_chunk)
+            return struct.pack("<HHI", 0x0003, 8, total) + sp_chunk + rm_chunk + elem_chunk
+
+        flags_to = aib_apk_check.inspect_manifest_flags(_make_axml(True, True))
+        self.assertTrue(flags_to["parsed"])
+        self.assertTrue(flags_to["test_only"])
+        self.assertTrue(flags_to["debuggable"])
+
+        flags_ok = aib_apk_check.inspect_manifest_flags(_make_axml(False, False))
+        self.assertFalse(flags_ok["test_only"])
+        self.assertFalse(flags_ok["debuggable"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "mixed.apk"
+            with zipfile.ZipFile(apk, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("AndroidManifest.xml", _make_axml(True, True))
+                zf.writestr("lib/arm64-v8a/liba.so", _make_elf64(16384))
+                zf.writestr("lib/x86_64/liba.so", _make_elf64(16384) + b"\x00" * 1024)
+            rep = aib_apk_check.audit_apk(apk)
+            self.assertTrue(rep["test_only"])
+            self.assertTrue(rep["debuggable"])
+            self.assertFalse(rep["sideloadable"])
+            self.assertEqual(rep["abis"], ["arm64-v8a", "x86_64"])
+            ids = {f["id"] for f in rep["findings"]}
+            self.assertIn("APK-05-TEST-ONLY", ids)
+            self.assertIn("APK-06-EMULATOR-ABI-BLOAT", ids)
+
+    def test_v35_doctor_native_jni_and_scaffold_rust_jni(self):
+        from unittest import mock
+        import aib_doctor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = Path(tmp) / "sdk"
+            (sdk / "ndk" / "29.0.14206865" / "toolchains" / "llvm" / "prebuilt").mkdir(parents=True)
+            with mock.patch.object(aib_doctor.shutil, "which", side_effect=lambda x: f"/usr/bin/{x}"), \
+                 mock.patch.object(aib_doctor, "_run", return_value=(0, "aarch64-linux-android\nx86_64-unknown-linux-gnu")):
+                jni_ok = aib_doctor.detect_native_jni_toolchains(str(sdk))
+            self.assertEqual(jni_ok["status"], "ok")
+            self.assertTrue(jni_ok["has_aarch64_android"])
+            self.assertEqual(jni_ok["ndk_version"], "29.0.14206865")
+
+            with mock.patch.dict(os.environ, {"ANDROID_NDK_HOME": "", "ANDROID_NDK_ROOT": "", "NDK_HOME": ""}, clear=False), \
+                 mock.patch.object(aib_doctor.shutil, "which", return_value=None):
+                jni_missing = aib_doctor.detect_native_jni_toolchains(str(Path(tmp) / "empty-sdk"))
+            self.assertEqual(jni_missing["status"], "info")
+            self.assertFalse(jni_missing["ready"])
+            self.assertTrue(jni_missing["recommended_cmds"])
+
+            # Scaffold with_rust_jni=True must still score 100/100 on security audit
+            app_dir = Path(tmp) / "RustApp"
+            res = aib_scaffold.scaffold_project(
+                app_name="RustApp",
+                package_name="com.indie.rustapp",
+                out_dir=app_dir,
+                bootstrap_wrapper=False,
+                with_rust_jni=True,
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["with_rust_jni"])
+            self.assertTrue((app_dir / "rust/.cargo/config.toml").is_file())
+            self.assertIn("max-page-size=16384", (app_dir / "rust/.cargo/config.toml").read_text(encoding="utf-8"))
+            self.assertTrue((app_dir / "scripts/build-rust-android.sh").is_file())
+            self.assertTrue((app_dir / "app/src/main/java/com/indie/rustapp/bridge/NativeBridge.kt").is_file())
+            self.assertIn("app/src/main/jniLibs/", (app_dir / ".gitignore").read_text(encoding="utf-8"))
+            self.assertIn("-keep class com.indie.rustapp.bridge.NativeBridge { *; }", (app_dir / "app/proguard-rules.pro").read_text(encoding="utf-8"))
+            self.assertIn('abiFilters += listOf("arm64-v8a")', (app_dir / "app/build.gradle.kts").read_text(encoding="utf-8"))
+            audit = aib_security_audit.audit_project(app_dir)
+            self.assertEqual(audit["score"], 100, audit["findings"])
+
+    def test_v35_install_timeout_fallback_user0_sideloadable_and_assert_ui(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "test.apk"
+            apk.write_bytes(b"PK\x03\x04")
+
+            # 1. Timeout + fallback_push_download pushes to /sdcard/Download/
+            def timeout_then_push(cmd, **kw):
+                if "install" in cmd:
+                    raise subprocess.TimeoutExpired(cmd, kw.get("timeout", 90))
+                if "push" in cmd:
+                    return mock.Mock(returncode=0, stdout="1 file pushed.")
+                return mock.Mock(returncode=0, stdout="")
+
+            with mock.patch.object(aibridge_mcp, "_adb_base", return_value=["adb"]), \
+                 mock.patch.object(aibridge_mcp, "_get_device_prop", return_value="vivo"), \
+                 mock.patch.object(aibridge_mcp.subprocess, "run", side_effect=timeout_then_push), \
+                 mock.patch.object(aibridge_mcp, "_inspect_apk_metadata", return_value={"package_name": "com.indie.demo"}):
+                ir = aibridge_mcp.handle_dev_tool("aib_apk_install", {
+                    "apk_path": str(apk),
+                    "timeout_sec": 5,
+                    "fallback_push_download": True,
+                })
+            self.assertFalse(ir["ok"])
+            self.assertTrue(ir["timed_out"])
+            self.assertEqual(ir["fallback_pushed_path"], "/sdcard/Download/test.apk")
+
+            # 2. aib_app_launch uses --user 0 for pm clear and am force-stop
+            seen_cmds = []
+            def launch_run(cmd, **kw):
+                seen_cmds.append(cmd)
+                if "pidof" in cmd:
+                    return mock.Mock(returncode=0, stdout="555")
+                return mock.Mock(returncode=0, stdout="Events injected: 1")
+
+            with mock.patch.object(aibridge_mcp, "_adb_base", return_value=["adb"]), \
+                 mock.patch.object(aibridge_mcp.subprocess, "run", side_effect=launch_run):
+                lr = aibridge_mcp.handle_dev_tool("aib_app_launch", {
+                    "package_name": "com.indie.demo",
+                    "clear_data": True,
+                    "force_stop": True,
+                })
+            self.assertTrue(lr["ok"])
+            self.assertIn(["adb", "shell", "pm", "clear", "--user", "0", "com.indie.demo"], seen_cmds)
+            self.assertIn(["adb", "shell", "am", "force-stop", "--user", "0", "com.indie.demo"], seen_cmds)
+
+            # 3. aib_run sideloadable=True skips injected ABI & assert_ui_contains detects missing text
+            seen_build_args = {}
+            orig_handle = aibridge_mcp.handle_dev_tool
+
+            def dispatch_stub(name, args):
+                if name == "aib_run":
+                    return orig_handle(name, args)
+                if name == "aib_gradle_build":
+                    seen_build_args.update(args)
+                    return {"ok": True, "elapsed_ms": 50.0, "apks": [{"path": str(apk), "size_bytes": 4, "mtime": 1.0}], "errors": [], "failed_tests": [], "error_signature": ""}
+                if name == "aib_apk_install":
+                    return {"ok": True, "package_name": "com.indie.demo", "launchable_activity": ".MainActivity"}
+                if name == "aib_app_launch":
+                    return {"ok": True, "pid": 777, "output": "OK"}
+                if name == "aib_logcat_tail":
+                    return {"ok": True, "has_crash": False, "has_anr": False, "lines": []}
+                if name == "aib_ui_tree":
+                    return {"ok": True, "nodes": [{"text": "Hello Dashboard", "desc": "Start Button"}]}
+                raise AssertionError(f"Unexpected call {name}")
+
+            with mock.patch.object(aibridge_mcp, "handle_dev_tool", side_effect=dispatch_stub), \
+                 mock.patch.object(aibridge_mcp, "_get_device_prop", return_value="arm64-v8a"), \
+                 mock.patch.object(aibridge_mcp, "_adb_base", return_value=["adb"]), \
+                 mock.patch.object(aibridge_mcp.subprocess, "run", return_value=mock.Mock(returncode=0, stdout="")):
+                rr_ok = orig_handle("aib_run", {
+                    "project_dir": tmp,
+                    "sideloadable": True,
+                    "wait_ms": 0,
+                    "include_screenshot": False,
+                    "assert_ui_contains": ["dashboard", "start button"],
+                })
+                rr_fail = orig_handle("aib_run", {
+                    "project_dir": tmp,
+                    "sideloadable": True,
+                    "wait_ms": 0,
+                    "include_screenshot": False,
+                    "assert_ui_contains": ["dashboard", "NON_EXISTENT_LABEL"],
+                })
+            self.assertTrue(rr_ok["ok"], rr_ok)
+            self.assertTrue(rr_ok["sideloadable_build"])
+            self.assertFalse(any("android.injected.build.abi" in x for x in seen_build_args["extra_args"]))
+            self.assertFalse(rr_fail["ok"])
+            self.assertEqual(rr_fail["failed_stage"], "assert_ui")
+            self.assertEqual(rr_fail["missing_ui_texts"], ["NON_EXISTENT_LABEL"])
 
 
 if __name__ == "__main__":

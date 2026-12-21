@@ -3,7 +3,7 @@
   "name": "io.github.liubendou/aibridge",
   "title": "AIBridge — Android Dev Accelerator & MCP Server",
   "description": "Unrooted-first Android dev accelerator & MCP server: 1-call build/install/launch/screenshot loop, Gradle speedup, 24-point audit, and 16KB APK check.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "repository": {
     "url": "https://github.com/liubendou/aibridge",
     "source": "github"
@@ -13,7 +13,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "aibridge",
-      "version": "3.4.0",
+      "version": "3.5.0",
       "transport": {
         "type": "stdio"
       }

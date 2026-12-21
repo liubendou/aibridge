@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aib_catalog.py - 2026 Curated Android/Compose Open-Source Library Arsenal & Auto-Injector (AIBridge v3.3)
+aib_catalog.py - 2026 Curated Android/Compose Open-Source Library Arsenal & Auto-Injector (AIBridge v3.5.0)
 Provides 60+ verified 2026 libraries across 11 domains (UI Design, Animation, Visual FX/Glass/Particles,
 Micro-Interactions/Haptics, Audio/Waveforms/DSP/Offline ASR, Vision/CameraX, Charts/Markdown/RichEditor,
 Navigation 3/DI/MVI, Network/Storage, On-Device AI/Maps, Perf/QA) plus 8 one-click preset packs,

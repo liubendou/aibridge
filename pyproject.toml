@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aibridge"
-version = "3.4.0"
+version = "3.5.0"
 description = "Unrooted-first Android dev accelerator & MCP server: 1-call build/install/launch/screenshot loop, Gradle build-speed optimizer, 24-point audit, 16KB ELF64 verifier, and OEM/Wi-Fi device tools."
 readme = "README.md"
 requires-python = ">=3.9"
